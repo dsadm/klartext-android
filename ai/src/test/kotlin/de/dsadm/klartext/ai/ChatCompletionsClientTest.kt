@@ -140,6 +140,19 @@ class ChatCompletionsClientTest {
     }
 
     @Test
+    fun `the connection test sends a tiny request and reports success`() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body(documentedResponse).build())
+        assertNull(client().connectionTest())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `the connection test reports the provider error`() = runTest {
+        server.enqueue(errorResponse(401))
+        assertEquals(ProviderError.Unauthorized, client().connectionTest())
+    }
+
+    @Test
     fun `a key is never sent over plain http to another machine`() = runTest {
         val client = ChatClients.create(
             ProviderConfig(ProviderKind.OPENAI_COMPATIBLE, "http://192.168.1.20:11434/v1", "llama3.2"),
