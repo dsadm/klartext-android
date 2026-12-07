@@ -18,8 +18,11 @@ android {
         applicationId = "de.dsadm.klartext"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes the tag (v1.2.3 → -Pklartext.version=1.2.3); versionCode 1.2.3 → 10203.
+        val version = providers.gradleProperty("klartext.version").getOrElse("0.1.0")
+        val (major, minor, patch) = version.split(".").map(String::toInt)
+        versionCode = major * 10_000 + minor * 100 + patch
+        versionName = version
 
         ndk {
             // Parakeet needs 64-bit; x86_64 only for the emulator.

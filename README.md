@@ -47,6 +47,8 @@ Voraussetzungen: JDK 21, Android SDK mit Platform 37.2.
 ./gradlew test              # Unit-Tests
 ```
 
+Releases baut GitHub Actions: ein Tag wie `v0.1.1` pushen, der Workflow testet, baut eine signierte APK und hängt sie ans Release (z. B. für Obtainium). Der Signaturschlüssel liegt nur als Repository-Secret vor, nie im Repo.
+
 ### Eigener Server (Ollama, LM Studio)
 
 Wähle „Eigene Adresse“ und trag die Adresse ein, z. B. `http://localhost:11434/v1`. Unverschlüsseltes `http` erlaubt Android nur für `localhost`, `127.0.0.1`, `10.0.2.2` (Emulator) und Namen mit `.local`; alles andere braucht `https`. Ein API-Key wird nie unverschlüsselt an einen anderen Rechner geschickt.

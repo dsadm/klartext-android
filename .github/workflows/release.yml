@@ -1,0 +1,60 @@
+name: Release
+
+# Builds a signed APK for every version tag (v0.1.1, v0.2.0, …) and attaches it to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.2 build-tools;37.0.0 platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests
+        run: ./gradlew test
+
+      - name: Signierte Release-APK bauen
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KLARTEXT_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KLARTEXT_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KLARTEXT_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KLARTEXT_KEY_PASSWORD }}
+        run: |
+          signing="$RUNNER_TEMP/signing"
+          mkdir -p "$signing"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$signing/release.jks"
+          {
+            echo "storeFile=$signing/release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > "$signing/keystore.properties"
+          KLARTEXT_SIGNING="$signing/keystore.properties" ./gradlew :app:assembleRelease -Pklartext.version="${GITHUB_REF_NAME#v}"
+          rm -rf "$signing"
+
+      - name: Signatur prüfen
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep "SHA-256"
+          cp app/build/outputs/apk/release/app-release.apk "klartext-${GITHUB_REF_NAME#v}.apk"
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "klartext-${GITHUB_REF_NAME#v}.apk" \
+            --title "Klartext ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
