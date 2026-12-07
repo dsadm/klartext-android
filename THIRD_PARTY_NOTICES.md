@@ -1,0 +1,59 @@
+# Hinweise zu Drittanbieter-Komponenten
+
+Klartext enthält oder nutzt die folgenden Werke Dritter. Ihre Lizenzen gelten zusätzlich zur MIT-Lizenz von Klartext.
+
+## Blitztext
+
+Teile der plattformunabhängigen Logik (Zahlen, Uhrzeiten und E-Mail-Adressen aus gesprochener Sprache, Halluzinationsfilter, Nachbearbeitung, Einfügen am Cursor, Prompts der Modi, Wörterbuch-Austausch, Schweizer Schreibweise) und die zugehörigen Tests sind aus Swift nach Kotlin portiert.
+
+- Quelle: https://github.com/cmagnussen/blitztext-app
+- Lizenz: MIT
+
+Name, Logo, Icon und visuelle Identität von Blitztext sind nicht Teil dieser Lizenz und werden in Klartext nicht verwendet.
+
+```text
+MIT License
+
+Copyright (c) 2026 Blitztext contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## sherpa-onnx
+
+Lokale Spracherkennung auf dem Gerät.
+
+- Quelle: https://github.com/k2-fsa/sherpa-onnx
+- Lizenz: Apache License 2.0
+
+## NVIDIA Parakeet TDT 0.6B v3 (int8, ONNX-Export von sherpa-onnx)
+
+Das Spracherkennungsmodell. Es ist nicht in der App enthalten, sondern wird nach Zustimmung auf das Gerät geladen.
+
+- Quelle: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 und https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+- Lizenz: Creative Commons Attribution 4.0 (CC-BY-4.0), © NVIDIA Corporation
+
+## Schriften
+
+- **Fredoka**, © 2016 The Fredoka Project Authors, SIL Open Font License 1.1 – https://github.com/google/fonts/tree/main/ofl/fredoka
+- **Nunito**, © 2014 The Nunito Project Authors, SIL Open Font License 1.1 – https://github.com/google/fonts/tree/main/ofl/nunito
+
+## AndroidX, Jetpack Compose, Kotlin, Dagger/Hilt, OkHttp, kotlinx
+
+Apache License 2.0.
