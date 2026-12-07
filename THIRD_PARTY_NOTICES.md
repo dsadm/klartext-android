@@ -4,7 +4,7 @@ Klartext enthält oder nutzt die folgenden Werke Dritter. Ihre Lizenzen gelten z
 
 ## Blitztext
 
-Teile der plattformunabhängigen Logik (Zahlen, Uhrzeiten und E-Mail-Adressen aus gesprochener Sprache, Halluzinationsfilter, Nachbearbeitung, Einfügen am Cursor, Prompts der Modi, Wörterbuch-Austausch, Schweizer Schreibweise) und die zugehörigen Tests werden schrittweise aus Swift nach Kotlin portiert.
+Teile der plattformunabhängigen Logik (Zahlen, Uhrzeiten und E-Mail-Adressen aus gesprochener Sprache, Halluzinationsfilter, Nachbearbeitung, Einfügen am Cursor, Prompts der Modi, Wörterbuch-Austausch, Schweizer Schreibweise) und die zugehörigen Tests wurden aus Swift nach Kotlin portiert.
 
 - Quelle: https://github.com/cmagnussen/blitztext-app
 - Lizenz: MIT

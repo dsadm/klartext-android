@@ -14,11 +14,11 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 | DI | Hilt (`:app`; `:ime` ab Ticket 2), `:core` ohne DI-Abhängigkeit | Skill |
 | Navigation | Navigation 3 | Skill: neue Apps |
 | Persistenz | DataStore (Einstellungen, Modus pro App, Wörterbuch als JSON) | Kleine Datenmengen, kein Room nötig |
-| API-Key | AES-GCM-Schlüssel im **Android Keystore**, Key verschlüsselt in DataStore | `EncryptedSharedPreferences` ist deprecated; Keystore erfüllt die Vorgabe |
+| API-Key | AES-GCM-Schlüssel im **Android Keystore**, API-Key verschlüsselt (IV + Chiffretext) in privaten SharedPreferences, nie geloggt, nicht im gespeicherten Bildschirmzustand | `EncryptedSharedPreferences` ist deprecated; Keystore erfüllt die Vorgabe |
 | Backup | `allowBackup=false` + `dataExtractionRules` schließen Key-Daten und Modell aus | Skill `core-quality.md` (Keystore-Daten sind auf neuem Gerät unlesbar) |
 | Spracherkennung | sherpa-onnx (Android-AAR), Offline-Transducer, `sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` | Vorgabe |
 | Modell-Download | Einzeldateien (`encoder/decoder/joiner.int8.onnx`, `tokens.txt`) von fest gepinnter Revision, über Android **DownloadManager** in den app-eigenen Speicher, danach SHA-256-Prüfung pro Datei, erst dann „bereit“ | DownloadManager braucht **keine** zusätzlichen Berechtigungen (kein Foreground-Service, kein POST_NOTIFICATIONS) und überlebt Prozess-Tod; kein Entpacken nötig |
-| Netzwerk (KI) | OkHttp + kotlinx.serialization, nur HTTPS; Klartext-HTTP nur für vom Nutzer eingetragene lokale Server (Ollama) über `network_security_config` für `localhost`/private Adressen | Skill: kein app-weites Cleartext |
+| Netzwerk (KI) | OkHttp + kotlinx.serialization, nur HTTPS; Klartext-HTTP nur für vom Nutzer eingetragene lokale Server (Ollama) über `network_security_config` nur für `localhost`, `127.0.0.1`, `10.0.2.2` (Emulator) und `*.local`; ein API-Key geht nie unverschlüsselt an einen fremden Host | Skill: kein app-weites Cleartext |
 | Schriften | Fredoka (600/700) und Nunito (400/600/700) **gebündelt** als TTF in `res/font`, OFL-Lizenztext im Repo | Downloadable Fonts hängen an Play-Diensten; offline zuverlässiger |
 | Berechtigungen | nur `RECORD_AUDIO`, `INTERNET` | Vorgabe; keine Analytics/Telemetrie |
 | Ausrichtung | Hochformat-Telefon ist Ziel, Layout bleibt trotzdem resizable (keine Sperre) | Skill: bewusst entscheiden und dokumentieren |
@@ -30,10 +30,11 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 :stt    Android-Library: sherpa-onnx-Anbindung, Audioaufnahme (16 kHz mono PCM), Modellverwaltung/Download/Prüfsumme
 :ai     Kotlin/Android-Library: Anbieter-Clients (OpenAI, Anthropic, Gemini, Mistral, OpenRouter, OpenAI-kompatibel), Key-Speicher
 :ime    Android-Library: InputMethodService, Tastatur-UI, Diktier-Ablauf
+:data   Android-Library: Einstellungen in DataStore (Wörterbuch, Modus pro App, Anbieter-Konfiguration ohne Key), von App und Tastatur geteilt
 :app    Anwendung: Einstellungen, Assistent, Theme; bindet :ime ein (eine APK)
 ```
 
-Abhängigkeiten: `app → ime → stt, ai, core`; `stt, ai → core`. Gemeinsames Theme (Farben, Schriften, Formen) liegt in einem kleinen `:designsystem`-Modul, damit App und Tastatur dasselbe nutzen.
+Abhängigkeiten: `app → ime → data, stt, ai, core`; `data → core, ai`; `stt, ai → core`. Gemeinsames Theme (Farben, Schriften, Formen) liegt in einem kleinen `:designsystem`-Modul, damit App und Tastatur dasselbe nutzen.
 
 ## Portierung `:core` (1:1 aus Swift)
 
@@ -58,7 +59,9 @@ Tests: `SpokenNumbersTests`, `SpokenTimeTests`, `SpokenEmailAddressTests`, `Tran
 | Gelassen | Anbieter | `dampfAblassen` |
 | Locker | Anbieter | `emoji` (Dichte „mittel“) |
 
-Immer danach: `RewriteGuard` + `InventedDeadlineFilter`. Fehler im Schreibschritt → wörtlicher Text wird eingefügt, Hinweis in einem Satz in der Tastatur (z. B. „Anbieter nicht erreichbar, ich habe den wörtlichen Text eingefügt.“). Ohne eingerichteten Anbieter sind die drei KI-Pillen sichtbar, aber ein Tipp erklärt „Richte zuerst einen Anbieter ein.“ mit Sprung in die Einstellungen.
+Immer danach: `RewriteGuard` + `InventedDeadlineFilter`. Fehler im Schreibschritt → wörtlicher Text wird eingefügt, Hinweis in einem Satz in der Tastatur (z. B. „Anbieter nicht erreichbar, ich habe den wörtlichen Text eingefügt.“). Ohne eingerichteten Anbieter sind die drei KI-Pillen sichtbar; ein Diktat darin fügt den wörtlichen Text ein und erklärt in einem Satz, dass ein Anbieter fehlt – Tipp darauf öffnet die App.
+
+Standard-Modelle (in der App änderbar): OpenAI `gpt-6-luna`, Anthropic `claude-opus-5-5`, Gemini `gemini-3.5-flash-lite`, Mistral `mistral-small-latest`, OpenRouter `openai/gpt-6-luna`, eigene Adresse `llama3.2` (Ollama). Zum Anbieter geht nur der erkannte Text, nie der übrige Feldinhalt.
 
 ## Tickets (vertikale Scheiben)
 
