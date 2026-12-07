@@ -19,7 +19,16 @@ import okhttp3.Response
 /** POSTs JSON and returns the parsed JSON object, mapping every failure to a [ProviderException]. */
 internal class JsonTransport(private val http: OkHttpClient) {
 
-    suspend fun post(url: String, headers: Headers, body: JsonObject): JsonObject {
+    /**
+     * @param refineError lets a provider read its error body when the status alone says too
+     *   little (Gemini answers an invalid key with 400). Null keeps the status mapping.
+     */
+    suspend fun post(
+        url: String,
+        headers: Headers,
+        body: JsonObject,
+        refineError: (status: Int, body: JsonObject) -> ProviderError? = { _, _ -> null },
+    ): JsonObject {
         val request = try {
             Request.Builder()
                 .url(url)
@@ -31,12 +40,17 @@ internal class JsonTransport(private val http: OkHttpClient) {
             throw ProviderException(ProviderError.Network)
         }
         val (status, text) = execute(http.newCall(request))
-        if (status !in 200..299) throw ProviderException(errorFor(status))
-        return try {
-            Json.parseToJsonElement(text).jsonObject
-        } catch (_: Exception) {
-            throw ProviderException(ProviderError.BadResponse)
+        val json = parse(text)
+        if (status !in 200..299) {
+            throw ProviderException(json?.let { refineError(status, it) } ?: errorFor(status))
         }
+        return json ?: throw ProviderException(ProviderError.BadResponse)
+    }
+
+    private fun parse(text: String): JsonObject? = try {
+        Json.parseToJsonElement(text) as? JsonObject
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun execute(call: Call): Pair<Int, String> = suspendCancellableCoroutine { cont ->

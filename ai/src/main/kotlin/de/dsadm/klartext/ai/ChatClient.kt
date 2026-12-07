@@ -30,7 +30,7 @@ object ChatClients {
         return when (config.kind.apiFamily) {
             ApiFamily.CHAT_COMPLETIONS -> ChatCompletionsClient(transport, config, key)
             ApiFamily.ANTHROPIC_MESSAGES -> AnthropicClient(transport, config, key.orEmpty())
-            ApiFamily.GEMINI -> TODO()
+            ApiFamily.GEMINI -> GeminiClient(transport, config, key.orEmpty())
         }
     }
 
