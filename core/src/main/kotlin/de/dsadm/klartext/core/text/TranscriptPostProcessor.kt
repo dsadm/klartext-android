@@ -47,10 +47,37 @@ data class TranscriptPostProcessor(
         if (removeFillerWords) {
             result = Companion.removeFillerWords(result, language)
         }
+        // Fixed rules first, so the fuzzy matcher sees the intended spelling.
+        result = applyReplacements(replacements, result)
         return normalize(result, capitalizeFirstLetterLike = text)
     }
 
     companion object {
+        // Replacements
+
+        private val spokenWordSeparator = Regex("""(?U)[\s\-]+""")
+
+        /**
+         * Case-insensitive, whole words only; spaces and hyphens between the spoken words
+         * may vary ("n acht n", "N-acht-N"). Longer rules win over shorter overlapping ones.
+         */
+        fun applyReplacements(replacements: List<TermReplacement>, text: String): String {
+            val rules = replacements
+                .map { it.spoken.trim() to it.written }
+                .filter { it.first.isNotEmpty() }
+                .sortedByDescending { graphemes(it.first).size }
+            if (rules.isEmpty()) return text
+
+            var result = text
+            for ((spoken, written) in rules) {
+                val words = spoken.split(spokenWordSeparator).filter { it.isNotEmpty() }.map(Regex::escape)
+                if (words.isEmpty()) continue
+                val pattern = """(?U)(?iu)(?<![\p{L}\p{N}])""" + words.joinToString("""[\s\-]+""") + """(?![\p{L}\p{N}])"""
+                result = Regex(pattern).replace(result, Regex.escapeReplacement(written))
+            }
+            return result
+        }
+
         // Custom Terms
 
         /**

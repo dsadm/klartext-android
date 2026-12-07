@@ -17,6 +17,35 @@ class TranscriptPostProcessorTest {
         isDictionaryWord = { dictionary.contains(it.lowercase()) },
     )
 
+    // Replacements
+
+    @Test
+    fun `applies replacements`() {
+        val processor = processor().copy(
+            replacements = listOf(
+                TermReplacement(spoken = "en acht en", written = "n8n"),
+                TermReplacement(spoken = "Nodemation", written = "n8n"),
+            ),
+        )
+        assertEquals("Das läuft in n8n.", processor.process("Das läuft in en acht en."))
+        assertEquals("Das läuft in n8n, oder?", processor.process("Das läuft in En-Acht-En, oder?"))
+        assertEquals("n8n ist offen", processor.process("nodemation ist offen"))
+    }
+
+    @Test
+    fun `replacements match whole words only`() {
+        val processor = processor().copy(replacements = listOf(TermReplacement(spoken = "kai", written = "KI")))
+        assertEquals("KI fragt die KI.", processor.process("Kai fragt die kai."))
+        assertEquals("Kaiser bleibt Kaiser.", processor.process("Kaiser bleibt Kaiser."))
+    }
+
+    @Test
+    fun `replacements work with correction disabled`() {
+        val processor = processor(correct = false)
+            .copy(replacements = listOf(TermReplacement(spoken = "en acht en", written = "n8n")))
+        assertEquals("in n8n", processor.process("in en acht en"))
+    }
+
     // Filler words
 
     @Test
