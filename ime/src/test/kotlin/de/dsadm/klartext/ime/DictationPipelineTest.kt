@@ -1,6 +1,11 @@
 package de.dsadm.klartext.ime
 
 import de.dsadm.klartext.ime.DictationPipeline.Result
+import de.dsadm.klartext.ai.ChatClient
+import de.dsadm.klartext.ai.ModeRewriter
+import de.dsadm.klartext.ai.ProviderError
+import de.dsadm.klartext.ai.ProviderException
+import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.text.TermReplacement
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.Dictionary
@@ -73,5 +78,43 @@ class DictationPipelineTest {
             Result.Insert("Die Kontakte liegen in HubSpot, Mit freundlichen Grüßen"),
             pipeline.run(speech, before = "", after = ""),
         )
+    }
+
+    @Test
+    fun `Sauber inserts the provider's rewrite`() = runTest {
+        val rewriter = ModeRewriter(ChatClient { _, _ -> "Ich komme morgen um 9 Uhr ins Büro." })
+        val pipeline = DictationPipeline(recognizer = { "also ich komme ähm morgen um 9 Uhr ins Büro" }, rewriter = rewriter)
+        assertEquals(
+            Result.Insert("Ich komme morgen um 9 Uhr ins Büro."),
+            pipeline.run(speech, before = "", after = "", mode = Mode.SAUBER),
+        )
+    }
+
+    @Test
+    fun `a failing provider falls back to the verbatim text and says why`() = runTest {
+        val rewriter = ModeRewriter(ChatClient { _, _ -> throw ProviderException(ProviderError.RateLimited) })
+        val pipeline = DictationPipeline(recognizer = { "Ich komme morgen." }, rewriter = rewriter)
+        assertEquals(
+            Result.Insert("Ich komme morgen.", fallback = Fallback.Provider(ProviderError.RateLimited)),
+            pipeline.run(speech, before = "", after = "", mode = Mode.GELASSEN),
+        )
+    }
+
+    @Test
+    fun `without a provider the AI modes insert the verbatim text and say why`() = runTest {
+        val pipeline = DictationPipeline(recognizer = { "Ich komme morgen." })
+        assertEquals(
+            Result.Insert("Ich komme morgen.", fallback = Fallback.NoProvider),
+            pipeline.run(speech, before = "", after = "", mode = Mode.LOCKER),
+        )
+    }
+
+    @Test
+    fun `Woertlich never calls the provider`() = runTest {
+        var called = false
+        val rewriter = ModeRewriter(ChatClient { _, _ -> called = true; "anders" })
+        val pipeline = DictationPipeline(recognizer = { "Ich komme morgen." }, rewriter = rewriter)
+        assertEquals(Result.Insert("Ich komme morgen."), pipeline.run(speech, before = "", after = "", mode = Mode.WOERTLICH))
+        assertFalse(called)
     }
 }
