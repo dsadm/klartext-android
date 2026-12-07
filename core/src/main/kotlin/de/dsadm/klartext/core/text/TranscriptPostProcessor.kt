@@ -1,5 +1,9 @@
 package de.dsadm.klartext.core.text
 
+import de.dsadm.klartext.core.support.SwissSpelling
+import de.dsadm.klartext.core.transcription.SpokenEmailAddress
+import de.dsadm.klartext.core.transcription.SpokenNumbers
+import de.dsadm.klartext.core.transcription.SpokenTime
 import java.text.BreakIterator
 import java.text.Normalizer
 import java.util.Locale
@@ -49,6 +53,14 @@ data class TranscriptPostProcessor(
         }
         // Fixed rules first, so the fuzzy matcher sees the intended spelling.
         result = applyReplacements(replacements, result)
+        // Addresses before the fuzzy matcher, which then leaves them alone: an address is
+        // exact, a similar-sounding term would send the mail somewhere else.
+        result = SpokenEmailAddress.format(result)
+        // "16 Uhr 45" -> "16:45 Uhr", German only.
+        result = SpokenTime.format(result, language = language)
+        // "zwölftausendfünfhundert Franken" -> "12500 Franken", "zwanzig Euro" -> "20 Euro",
+        // German only and before the Swiss grouping at the end.
+        result = SpokenNumbers.format(result, language = language)
         if (correctCustomTerms) {
             result = applyCustomTerms(
                 result,
@@ -57,7 +69,8 @@ data class TranscriptPostProcessor(
                 isDictionaryWord = isDictionaryWord,
             )
         }
-        return normalize(result, capitalizeFirstLetterLike = text)
+        val normalized = normalize(result, capitalizeFirstLetterLike = text)
+        return if (swissSpelling) SwissSpelling.apply(normalized) else normalized
     }
 
     companion object {

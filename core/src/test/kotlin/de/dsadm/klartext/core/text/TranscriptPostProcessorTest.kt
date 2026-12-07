@@ -18,6 +18,56 @@ class TranscriptPostProcessorTest {
         isDictionaryWord = { dictionary.contains(it.lowercase()) },
     )
 
+    // Automatic language
+
+    @Test
+    fun `automatic language resolves German for times and fillers`() {
+        val p = processor().copy(language = TranscriptPostProcessor.automaticLanguage)
+        // German dictation: "16 Uhr 45" becomes a time, the German filler "ähm" goes.
+        assertEquals(
+            "Der Slot ist von 16:45 bis 17:05 Uhr.",
+            p.process("Der Slot ist ähm von 16 Uhr 45 bis 17 Uhr 5."),
+        )
+    }
+
+    @Test
+    fun `automatic language keeps English untouched by German steps`() {
+        val p = processor().copy(language = TranscriptPostProcessor.automaticLanguage)
+        // English dictation: the English filler "um" goes, which the German setting keeps.
+        assertEquals(
+            "Okay let us meet tomorrow at the office.",
+            p.process("Okay um let us meet tomorrow at the office."),
+        )
+        assertEquals(
+            "Okay um let us meet tomorrow at the office.",
+            processor().process("Okay um let us meet tomorrow at the office."),
+        )
+    }
+
+    @Test
+    fun `resolved language passes settings through`() {
+        assertEquals("de", TranscriptPostProcessor.resolvedLanguage("de", "hello world"))
+        assertEquals("de", TranscriptPostProcessor.resolvedLanguage("auto", "Wir treffen uns morgen im Büro."))
+        assertEquals("en", TranscriptPostProcessor.resolvedLanguage("auto", "Let us meet tomorrow at the office."))
+        assertEquals("de", TranscriptPostProcessor.resolvedLanguage("auto", "ok"))
+        // Other languages have no rules of their own and count as German.
+        assertEquals("de", TranscriptPostProcessor.resolvedLanguage("auto", "Nous nous voyons demain au bureau."))
+    }
+
+    // E-mail addresses
+
+    @Test
+    fun `email addresses`() {
+        // A dictation that is only an address stays lowercase.
+        assertEquals("test@outlook.com", TranscriptPostProcessor().process("Test at outlook.com"))
+        // A similar custom term never changes a part of an address.
+        val processor = TranscriptPostProcessor(customTerms = listOf("Meyer", "Firmo"))
+        assertEquals(
+            "Schreib an meier@firma.de, danke Meyer.",
+            processor.process("Schreib an meier at firma punkt de, danke Meier."),
+        )
+    }
+
     // Custom terms
 
     @Test
