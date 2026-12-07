@@ -124,7 +124,7 @@
     <string name="provider_error_unauthorized">The provider rejected the key. Check it and try again.</string>
     <string name="provider_error_rate_limited">Too many requests, or your credit is used up.</string>
     <string name="provider_error_network">The provider can\'t be reached. Check the address and your connection.</string>
-    <string name="provider_error_cleartext">This address is not encrypted. Use https, or http only for localhost and .local addresses.</string>
+    <string name="provider_error_cleartext">This address is not encrypted. With an API key it needs https; without a key, http also works for localhost and .local.</string>
     <string name="provider_error_server">The provider reported an error. Check the model and try again later.</string>
     <string name="provider_error_bad_response">The answer wasn\'t usable. Check the model.</string>
     <string name="provider_footer">Only the recognized text goes to your provider, never the audio and never the rest of the text in the field. The key is stored encrypted on this device and is not backed up.</string>

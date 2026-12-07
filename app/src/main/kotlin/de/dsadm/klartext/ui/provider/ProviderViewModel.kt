@@ -53,7 +53,7 @@ class ProviderViewModel @Inject constructor(
                 kind = config?.kind,
                 baseUrl = config?.baseUrl.orEmpty(),
                 model = config?.model.orEmpty(),
-                schluesselGespeichert = config != null && providers.keys.has(config.kind),
+                schluesselGespeichert = config != null && providers.hasKey(config.kind),
                 eingerichtet = config != null,
             )
         }
@@ -66,7 +66,7 @@ class ProviderViewModel @Inject constructor(
             baseUrl = kind.defaultBaseUrl,
             model = kind.defaultModel,
             schluessel = "",
-            schluesselGespeichert = providers.keys.has(kind),
+            schluesselGespeichert = providers.hasKey(kind),
             test = null,
             gespeichert = false,
         )
@@ -94,12 +94,12 @@ class ProviderViewModel @Inject constructor(
         val config = config() ?: return
         val typed = state.value.schluessel
         viewModelScope.launch {
-            if (typed.isNotBlank()) withContext(Dispatchers.IO) { providers.keys.set(config.kind, typed) }
+            if (typed.isNotBlank()) withContext(Dispatchers.IO) { providers.saveKey(config.kind, typed) }
             repository.setProvider(config)
             state.update {
                 it.copy(
                     schluessel = "",
-                    schluesselGespeichert = providers.keys.has(config.kind),
+                    schluesselGespeichert = providers.hasKey(config.kind),
                     eingerichtet = true,
                     gespeichert = true,
                 )
@@ -110,7 +110,7 @@ class ProviderViewModel @Inject constructor(
     /** Removes the provider and every stored key. */
     fun entfernen() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { ProviderKind.entries.forEach(providers.keys::clear) }
+            withContext(Dispatchers.IO) { providers.forgetAllKeys() }
             repository.setProvider(null)
             state.value = ProviderZustand(laedt = false)
         }

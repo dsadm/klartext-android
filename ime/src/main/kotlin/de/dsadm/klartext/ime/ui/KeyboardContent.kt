@@ -198,13 +198,13 @@ private fun MicArea(state: KeyboardState, actions: KeyboardActions) {
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
     Text(
-        text = stringResource(state.message ?: R.string.mic_hint_local),
+        text = stringResource(state.hint?.text ?: R.string.mic_hint_local),
         style = MaterialTheme.typography.labelSmall,
-        color = if (state.message != null) KlartextColors.Markergelb else KlartextColors.GrauAufTinte,
+        color = if (state.hint != null) KlartextColors.Markergelb else KlartextColors.GrauAufTinte,
         textAlign = TextAlign.Center,
         modifier = Modifier
             .then(
-                if (state.messageOpensApp) {
+                if (state.hint?.target != null) {
                     Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = actions::onMessageClick)
                 } else {
                     Modifier

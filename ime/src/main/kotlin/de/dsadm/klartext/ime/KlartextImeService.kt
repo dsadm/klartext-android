@@ -45,6 +45,8 @@ import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.ime.MicGesture.Action
 import de.dsadm.klartext.ime.ui.KeyboardActions
 import de.dsadm.klartext.ime.ui.KeyboardContent
+import de.dsadm.klartext.ime.ui.AppTarget
+import de.dsadm.klartext.ime.ui.Hint
 import de.dsadm.klartext.ime.ui.KeyboardState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -120,8 +122,7 @@ class KlartextImeService :
         state.update {
             it.copy(
                 dictationAllowed = allowed,
-                message = null,
-                messageOpensApp = false,
+                hint = null,
                 // A pill tapped in this field stays when the field restarts (e.g. after sending).
                 mode = if (restarting) it.mode else ModeSelection.forApp(info.packageName, current.appModes, current.defaultMode),
             )
@@ -177,8 +178,13 @@ class KlartextImeService :
     }
 
     override fun onMessageClick() {
+        val target = state.value.hint?.target ?: return
         val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(
+            intent
+                .putExtra(AppTarget.EXTRA, target.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        )
     }
 
     // endregion
@@ -195,27 +201,30 @@ class KlartextImeService :
     }
 
     private fun startListening() {
+        if (state.value.phase == KeyboardState.Phase.WORKING) {
+            gesture.cancel() // still writing the last text; ignore the press
+            return
+        }
         val blocker = when {
-            !state.value.dictationAllowed -> R.string.password_field to false
-            state.value.phase == KeyboardState.Phase.WORKING -> null to false
-            !recorder.hasPermission() -> R.string.need_microphone to true
-            !modelStore.isReady -> R.string.need_model to true
-            !recorder.start() -> R.string.mic_unavailable to false
+            !state.value.dictationAllowed -> Hint(R.string.password_field)
+            !recorder.hasPermission() -> Hint(R.string.need_microphone, AppTarget.SETUP)
+            !modelStore.isReady -> Hint(R.string.need_model, AppTarget.SETUP)
+            !recorder.start() -> Hint(R.string.mic_unavailable)
             else -> null
         }
         if (blocker != null) {
             gesture.cancel()
-            blocker.first?.let { message -> show(message, opensApp = blocker.second) }
+            show(blocker)
             return
         }
-        state.update { it.copy(phase = KeyboardState.Phase.LISTENING, message = null, messageOpensApp = false) }
+        state.update { it.copy(phase = KeyboardState.Phase.LISTENING, hint = null) }
     }
 
     private fun finishListening() {
         if (!recorder.isRecording && state.value.phase != KeyboardState.Phase.LISTENING) return
         val samples = recorder.stop()
         val recognizer = recognizers.get() ?: run {
-            show(R.string.need_model, opensApp = true)
+            show(Hint(R.string.need_model, AppTarget.SETUP))
             return
         }
         val connection = currentInputConnection
@@ -232,21 +241,21 @@ class KlartextImeService :
             when (result) {
                 is DictationPipeline.Result.Insert -> {
                     currentInputConnection?.commitText(result.text, 1)
-                    val fallback = result.fallback?.message()
+                    val fallback = result.fallback
                     if (fallback != null) {
-                        show(fallback.text, opensApp = fallback.opensApp)
+                        show(fallback.hint())
                     } else {
                         state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
                     }
                 }
-                DictationPipeline.Result.NothingHeard -> show(R.string.nothing_heard)
-                DictationPipeline.Result.RecognitionFailed -> show(R.string.recognition_failed)
+                DictationPipeline.Result.NothingHeard -> show(Hint(R.string.nothing_heard))
+                DictationPipeline.Result.RecognitionFailed -> show(Hint(R.string.recognition_failed))
             }
         }
     }
 
-    private fun show(message: Int, opensApp: Boolean = false) {
-        state.update { it.copy(phase = KeyboardState.Phase.IDLE, message = message, messageOpensApp = opensApp) }
+    private fun show(hint: Hint) {
+        state.update { it.copy(phase = KeyboardState.Phase.IDLE, hint = hint) }
     }
 
     /** Loading the model takes a few seconds; start it as soon as the keyboard opens. */

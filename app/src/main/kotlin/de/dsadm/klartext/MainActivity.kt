@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.designsystem.KlartextTheme
+import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.nav.AppModesRoute
 import de.dsadm.klartext.nav.AppPickerRoute
 import de.dsadm.klartext.nav.DictionaryRoute
@@ -44,17 +45,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Until dictation works, the app opens on the setup assistant (back leads to the overview).
         val needsSetup = !Setup.isReady(setupFacts.read(providerConfigured()))
+        // A hint in the keyboard can lead straight to the place that fixes it.
+        val target = intent.getStringExtra(AppTarget.EXTRA)?.let { name -> AppTarget.entries.firstOrNull { it.name == name } }
+        val start: List<NavKey> = when {
+            target == AppTarget.PROVIDER -> listOf(HomeRoute, ProviderRoute)
+            target == AppTarget.SETUP || needsSetup -> listOf(HomeRoute, SetupRoute)
+            else -> listOf(HomeRoute)
+        }
         setContent {
             KlartextTheme {
-                Surface { KlartextNav(startWithSetup = needsSetup) }
+                Surface { KlartextNav(start) }
             }
         }
     }
 }
 
 @Composable
-private fun KlartextNav(startWithSetup: Boolean) {
-    val backStack = if (startWithSetup) rememberNavBackStack(HomeRoute, SetupRoute) else rememberNavBackStack(HomeRoute)
+private fun KlartextNav(start: List<NavKey>) {
+    val backStack = rememberNavBackStack(*start.toTypedArray())
     fun open(route: NavKey) {
         if (backStack.lastOrNull() != route) backStack.add(route)
     }

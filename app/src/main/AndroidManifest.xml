@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Only for the model download and the user's own provider. RECORD_AUDIO comes from :ime. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Lists launcher apps for "Modus pro App". No permission, only apps with a launcher icon. -->
     <queries>
         <intent>
