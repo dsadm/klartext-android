@@ -1,0 +1,130 @@
+package de.dsadm.klartext.ai
+
+import de.dsadm.klartext.core.Mode
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ModeRewriterTest {
+    /** Records what the provider got and answers with [answer] or throws [error]. */
+    private class FakeClient(var answer: String = "Hallo Welt.", var error: ProviderError? = null) : ChatClient {
+        val calls = mutableListOf<Pair<String, String>>()
+        override suspend fun complete(system: String, user: String): String {
+            calls += system to user
+            error?.let { throw ProviderException(it) }
+            return answer
+        }
+        val system get() = calls.single().first
+        val user get() = calls.single().second
+    }
+
+    private val german = "also ich wollte nur sagen dass wir das morgen machen"
+    private val english = "so I just wanted to say that we will do this tomorrow and it is fine"
+
+    @Test
+    fun `woertlich never calls the provider and keeps the text`() = runTest {
+        val client = FakeClient()
+        val result = ModeRewriter(client).rewrite(german, Mode.WOERTLICH, customTerms = listOf("Klartext"))
+        assertEquals(RewriteResult.Rewritten(german), result)
+        assertTrue(client.calls.isEmpty())
+    }
+
+    @Test
+    fun `sauber sends the neutral editor prompt with terms, dictation rules and frame, and the framed transcript`() = runTest {
+        val client = FakeClient()
+
+        val result = ModeRewriter(client).rewrite(german, Mode.SAUBER, customTerms = listOf("Klartext", "n8n"))
+
+        assertEquals(RewriteResult.Rewritten("Hallo Welt."), result)
+        val system = client.system
+        assertTrue(system.startsWith("Du bist ein Lektor und Schreibassistent."))
+        assertTrue(system.contains("- Verwende einen neutralen, klaren Ton"))
+        assertTrue(system.contains("Diese Eigennamen und Fachbegriffe müssen exakt so geschrieben werden: Klartext, n8n"))
+        assertTrue(system.contains("Der Nutzer schickt dir ein gesprochenes Transkript."))
+        // Blitztext order: mode instruction, dictation rules, frame last.
+        assertTrue(system.indexOf("Eigennamen") < system.indexOf("gesprochenes Transkript"))
+        assertTrue(system.endsWith("Gib nur den bearbeiteten Text zurück, ohne diese Markierungen."))
+        assertEquals("Bearbeite diesen diktierten Text:\n⟦TEXT⟧\n$german\n⟦/TEXT⟧", client.user)
+    }
+
+    @Test
+    fun `gelassen sends the calm-down prompt, with the terms too`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client).rewrite(german, Mode.GELASSEN, customTerms = listOf("Klartext"))
+        assertTrue(client.system.startsWith("Du erhältst ein emotional gesprochenes Transkript."))
+        assertTrue(client.system.contains("exakt so geschrieben werden: Klartext"))
+    }
+
+    @Test
+    fun `without terms there is no terms line`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client).rewrite(german, Mode.LOCKER, customTerms = emptyList())
+        assertFalse(client.system.contains("Eigennamen"))
+    }
+
+    @Test
+    fun `locker sends the emoji prompt with medium density`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client).rewrite(german, Mode.LOCKER, customTerms = emptyList())
+        assertTrue(client.system.startsWith("Du erhältst ein gesprochenes Transkript. Gib den Text möglichst originalgetreu zurück, aber füge passende Emojis ein."))
+        assertTrue(client.system.contains("etwa alle ein bis zwei Sätze"))
+    }
+
+    @Test
+    fun `an english dictation gets english instructions and frame`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client).rewrite(english, Mode.SAUBER, customTerms = listOf("Klartext"))
+        assertTrue(client.system.startsWith("You are an editor and writing assistant."))
+        assertTrue(client.system.contains("must be spelled exactly like this: Klartext"))
+        assertEquals("Edit this dictated text:\n⟦TEXT⟧\n$english\n⟦/TEXT⟧", client.user)
+    }
+
+    @Test
+    fun `an answer wrapped in the markers is unwrapped`() = runTest {
+        val client = FakeClient(answer = "⟦TEXT⟧\n  Hallo Welt.  \n⟦/TEXT⟧\n")
+        assertEquals(RewriteResult.Rewritten("Hallo Welt."), ModeRewriter(client).rewrite(german, Mode.SAUBER, emptyList()))
+    }
+
+    @Test
+    fun `a provider failure is passed on`() = runTest {
+        val client = FakeClient(error = ProviderError.RateLimited)
+        assertEquals(RewriteResult.Failed(ProviderError.RateLimited), ModeRewriter(client).rewrite(german, Mode.SAUBER, emptyList()))
+    }
+
+    @Test
+    fun `an answer instead of an edit fails`() = runTest {
+        val client = FakeClient(answer = "Es tut mir leid, aber ich kann dabei nicht helfen.")
+        assertEquals(RewriteResult.Failed(ProviderError.BadResponse), ModeRewriter(client).rewrite(german, Mode.GELASSEN, emptyList()))
+    }
+
+    @Test
+    fun `left-over markers fail`() = runTest {
+        val client = FakeClient(answer = "Hallo ⟦TEXT⟧ Welt.")
+        assertEquals(RewriteResult.Failed(ProviderError.BadResponse), ModeRewriter(client).rewrite(german, Mode.LOCKER, emptyList()))
+    }
+
+    @Test
+    fun `the nothing-recognized marker fails`() = runTest {
+        val client = FakeClient(answer = "KEINE_AUFNAHME_ERKANNT")
+        assertEquals(RewriteResult.Failed(ProviderError.BadResponse), ModeRewriter(client).rewrite(german, Mode.GELASSEN, emptyList()))
+    }
+
+    @Test
+    fun `a deadline nobody said is removed from to-dos`() = runTest {
+        val client = FakeClient(answer = "To-dos:\n- Bericht schreiben (bis Freitag)")
+        val result = ModeRewriter(client).rewrite("wir müssen noch den bericht schreiben", Mode.SAUBER, emptyList())
+        assertEquals(RewriteResult.Rewritten("To-dos:\n- Bericht schreiben"), result)
+    }
+
+    @Test
+    fun `swiss spelling asks the model for it and applies it to the answer`() = runTest {
+        val client = FakeClient(answer = "Wir treffen uns an der Hauptstraße.")
+        val result = ModeRewriter(client, swissSpelling = true).rewrite(german, Mode.SAUBER, emptyList())
+        assertEquals(RewriteResult.Rewritten("Wir treffen uns an der Hauptstrasse."), result)
+        assertTrue(client.system.contains("Schweizer Rechtschreibung"))
+        // The frame stays last, right after the Swiss rules.
+        assertTrue(client.system.endsWith("ohne diese Markierungen."))
+    }
+}
