@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Variante „auf Gelb“: Balken und Zeilen in Tinte, Cursor in Signalblau. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="120dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <path android:fillColor="#FFE14D"
+        android:pathData="M38,0h44a38,38 0 0 1 38,38v44a38,38 0 0 1 -38,38h-44a38,38 0 0 1 -38,-38v-44a38,38 0 0 1 38,-38z" />
+    <path android:strokeColor="#111114" android:strokeWidth="8" android:strokeLineCap="round"
+        android:pathData="M26,52v16 M38,40v40 M50,47v26 M64,44h30 M64,60h24 M64,76h12" />
+    <path android:strokeColor="#2348FF" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M88,66v20" />
+</vector>

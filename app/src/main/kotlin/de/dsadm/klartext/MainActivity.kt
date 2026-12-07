@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.designsystem.KlartextTheme
+import de.dsadm.klartext.designsystem.Wordmark
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(stringResource(R.string.wordmark), style = MaterialTheme.typography.displayMedium)
+                        Wordmark()
                         Text(stringResource(R.string.claim), style = MaterialTheme.typography.bodyLarge)
                     }
                 }

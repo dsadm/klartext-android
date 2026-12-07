@@ -2,4 +2,22 @@
 <resources>
     <string name="ime_name">Klartext</string>
     <string name="ime_subtype_de">Deutsch</string>
+
+    <string name="mode_woertlich">Wörtlich</string>
+    <string name="mode_sauber">Sauber</string>
+    <string name="mode_gelassen">Gelassen</string>
+    <string name="mode_locker">Locker</string>
+
+    <string name="mic_idle">Halten und sprechen</string>
+    <string name="mic_listening">Hört zu …</string>
+    <string name="mic_working">Schreibt …</string>
+    <string name="mic_hint_local">Lokal auf dem Gerät · Parakeet</string>
+    <string name="mic_start">Diktat starten</string>
+    <string name="mic_stop">Diktat beenden</string>
+    <string name="password_field">In Passwortfeldern diktiert Klartext nicht.</string>
+
+    <string name="key_abc">ABC</string>
+    <string name="key_abc_description">Zur vorherigen Tastatur</string>
+    <string name="key_space">Leerzeichen</string>
+    <string name="key_delete">Löschen</string>
 </resources>

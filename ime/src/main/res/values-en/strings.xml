@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ime_subtype_de">German</string>
+
+    <string name="mode_woertlich">Verbatim</string>
+    <string name="mode_sauber">Clean</string>
+    <string name="mode_gelassen">Calm</string>
+    <string name="mode_locker">Casual</string>
+
+    <string name="mic_idle">Hold and speak</string>
+    <string name="mic_listening">Listening …</string>
+    <string name="mic_working">Writing …</string>
+    <string name="mic_hint_local">On your device · Parakeet</string>
+    <string name="mic_start">Start dictation</string>
+    <string name="mic_stop">Stop dictation</string>
+    <string name="password_field">Klartext doesn’t dictate into password fields.</string>
+
+    <string name="key_abc_description">Back to previous keyboard</string>
+    <string name="key_space">Space</string>
+    <string name="key_delete">Delete</string>
 </resources>
