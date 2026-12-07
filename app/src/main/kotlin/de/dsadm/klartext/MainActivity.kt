@@ -14,7 +14,11 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.designsystem.KlartextTheme
+import de.dsadm.klartext.nav.AppModesRoute
+import de.dsadm.klartext.nav.AppPickerRoute
 import de.dsadm.klartext.nav.DictionaryRoute
+import de.dsadm.klartext.ui.appmodes.AppModesScreen
+import de.dsadm.klartext.ui.appmodes.AppPickerScreen
 import de.dsadm.klartext.nav.HomeRoute
 import de.dsadm.klartext.nav.ModelRoute
 import de.dsadm.klartext.ui.dictionary.DictionaryScreen
@@ -56,12 +60,15 @@ private fun KlartextNav() {
                 HomeScreen(onOpen = { ziel ->
                     when (ziel) {
                         HomeZiel.MODEL -> open(ModelRoute)
+                        HomeZiel.APP_MODES -> open(AppModesRoute)
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
                     }
                 })
             }
             entry<ModelRoute> { ModelScreen(onUp = ::up) }
             entry<DictionaryRoute> { DictionaryScreen(onUp = ::up) }
+            entry<AppModesRoute> { AppModesScreen(onUp = ::up, onAppHinzufuegen = { open(AppPickerRoute) }) }
+            entry<AppPickerRoute> { AppPickerScreen(onUp = ::up) }
         },
     )
 }

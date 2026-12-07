@@ -6,3 +6,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object HomeRoute : NavKey
 @Serializable data object ModelRoute : NavKey
 @Serializable data object DictionaryRoute : NavKey
+@Serializable data object AppModesRoute : NavKey
+@Serializable data object AppPickerRoute : NavKey

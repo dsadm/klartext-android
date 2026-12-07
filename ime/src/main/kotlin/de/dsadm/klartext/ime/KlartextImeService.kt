@@ -25,7 +25,11 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
+import de.dsadm.klartext.core.ModeSelection
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import de.dsadm.klartext.stt.AudioRecorder
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
@@ -67,6 +71,10 @@ class KlartextImeService :
     @Inject lateinit var recognizers: RecognizerProvider
     @Inject lateinit var settingsRepository: SettingsRepository
 
+    private val settings by lazy {
+        settingsRepository.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, DictationSettings())
+    }
+
     private val state = MutableStateFlow(KeyboardState())
     private val gesture = MicGesture()
     private val recorder by lazy { AudioRecorder(this) }
@@ -76,6 +84,7 @@ class KlartextImeService :
         super.onCreate()
         savedStateController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        settings // start reading the settings early so the first field already gets its mode
     }
 
     override fun onCreateInputView(): View {
@@ -104,7 +113,16 @@ class KlartextImeService :
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         stopListening()
         val allowed = FieldPolicy.allowsDictation(info.inputType)
-        state.update { it.copy(dictationAllowed = allowed, message = null, messageOpensApp = false) }
+        val current = settings.value
+        state.update {
+            it.copy(
+                dictationAllowed = allowed,
+                message = null,
+                messageOpensApp = false,
+                // A pill tapped in this field stays when the field restarts (e.g. after sending).
+                mode = if (restarting) it.mode else ModeSelection.forApp(info.packageName, current.appModes, current.defaultMode),
+            )
+        }
         if (allowed) warmUp()
     }
 
@@ -202,8 +220,7 @@ class KlartextImeService :
         val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
         state.update { it.copy(phase = KeyboardState.Phase.WORKING) }
         work = lifecycleScope.launch {
-            val settings = settingsRepository.current()
-            val result = DictationPipeline(recognizer, settings).run(samples, before, after)
+            val result = DictationPipeline(recognizer, settings.value).run(samples, before, after)
             when (result) {
                 is DictationPipeline.Result.Insert -> {
                     currentInputConnection?.commitText(result.text, 1)

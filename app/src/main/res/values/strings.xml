@@ -64,4 +64,20 @@
         <item quantity="one">%d Ersetzung</item>
         <item quantity="other">%d Ersetzungen</item>
     </plurals>
+
+    <!-- Modus pro App -->
+    <string name="appmodes_title">Modus pro App</string>
+    <string name="appmodes_default">Standard-Modus</string>
+    <string name="appmodes_apps">Apps</string>
+    <string name="appmodes_add">App hinzufügen</string>
+    <string name="appmodes_remove">Zuordnung entfernen</string>
+    <string name="appmodes_not_installed">%1$s · nicht installiert</string>
+    <string name="appmodes_search">App suchen</string>
+    <string name="appmodes_no_apps">Keine passende App gefunden.</string>
+    <string name="appmodes_footer">Öffnest du die Tastatur in einer dieser Apps, startet sie im passenden Modus. Tippst du auf einen anderen Modus, gilt er für dieses Textfeld.</string>
+    <plurals name="apps">
+        <item quantity="one">%d App</item>
+        <item quantity="other">%d Apps</item>
+    </plurals>
+    <string name="appmodes_summary">Standard: %1$s · %2$s</string>
 </resources>

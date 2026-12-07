@@ -24,10 +24,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
 import de.dsadm.klartext.designsystem.Wordmark
+import de.dsadm.klartext.ui.common.modeLabel
 import de.dsadm.klartext.ui.common.modelStatusText
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { MODEL, DICTIONARY }
+enum class HomeZiel { MODEL, APP_MODES, DICTIONARY }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -42,6 +43,13 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
     val dictionary = zustand.settings?.dictionary
     val rows = listOf(
         HomeRow(HomeZiel.MODEL, stringResource(R.string.model_title), modelStatusText(zustand.modelStatus)),
+        HomeRow(
+            HomeZiel.APP_MODES,
+            stringResource(R.string.appmodes_title),
+            zustand.settings?.let { s ->
+                stringResource(R.string.appmodes_summary, modeLabel(s.defaultMode), pluralStringResource(R.plurals.apps, s.appModes.size, s.appModes.size))
+            }.orEmpty(),
+        ),
         HomeRow(
             HomeZiel.DICTIONARY,
             stringResource(R.string.dictionary_title),

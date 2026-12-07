@@ -58,4 +58,19 @@
         <item quantity="one">%d replacement</item>
         <item quantity="other">%d replacements</item>
     </plurals>
+
+    <string name="appmodes_title">Mode per app</string>
+    <string name="appmodes_default">Default mode</string>
+    <string name="appmodes_apps">Apps</string>
+    <string name="appmodes_add">Add app</string>
+    <string name="appmodes_remove">Remove assignment</string>
+    <string name="appmodes_not_installed">%1$s · not installed</string>
+    <string name="appmodes_search">Search apps</string>
+    <string name="appmodes_no_apps">No matching app found.</string>
+    <string name="appmodes_footer">When you open the keyboard in one of these apps, it starts in the matching mode. Tapping another mode applies to that text field.</string>
+    <plurals name="apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="appmodes_summary">Default: %1$s · %2$s</string>
 </resources>
