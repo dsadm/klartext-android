@@ -17,6 +17,73 @@ class TranscriptPostProcessorTest {
         isDictionaryWord = { dictionary.contains(it.lowercase()) },
     )
 
+    // Filler words
+
+    @Test
+    fun `removes German fillers`() {
+        assertEquals(
+            "Ich schreibe dir wegen, dem Export.",
+            processor().process("Äh, ich schreibe dir wegen, ähm, dem Export."),
+        )
+        assertEquals("Also, um 10 Uhr passt.", processor().process("Also, äh, um 10 Uhr passt."))
+        assertEquals("Das stimmt.", processor().process("Das stimmt hmm."))
+        assertEquals("Okay.", processor().process("Ähm. Okay."))
+    }
+
+    @Test
+    fun `keeps real words that look like fillers`() {
+        // "um" is a German preposition and must survive.
+        assertEquals("Wir treffen uns um 10 Uhr.", processor().process("Wir treffen uns um 10 Uhr."))
+        assertEquals("Ähnlich wie ähnlich.", processor().process("Ähnlich wie ähnlich."))
+    }
+
+    @Test
+    fun `filler removal can be disabled`() {
+        assertEquals("Äh, ja.", processor(removeFillers = false).process("Äh, ja."))
+    }
+
+    @Test
+    fun `collapses stutters`() {
+        assertEquals("ich glaube das", processor().process("ich ich ich ich glaube das"))
+        assertEquals("das das ist gut", processor().process("das das ist gut"))
+    }
+
+    @Test
+    fun `only fillers results in empty text`() {
+        assertEquals("", processor().process("Ähm, äh."))
+    }
+
+    @Test
+    fun `removes stretched fillers but keeps words`() {
+        assertEquals("Das ist eh egal.", processor().process("Ähhhm, HMMM, das ist eh egal."))
+        assertEquals("Mhm, passt.", processor().process("Mhm, passt."))
+    }
+
+    @Test
+    fun `filler lists depend on language`() {
+        var processor = processor()
+        processor = processor.copy(language = "en-US")
+        assertEquals("We meet at ten, maybe.", processor.process("Um, we meet at ten, uh, maybe."))
+        processor = processor.copy(language = "de_DE")
+        assertEquals("Um zehn, passt.", processor.process("Ähm, um zehn, äh, passt."))
+        // Other languages only lose sounds that are no word anywhere.
+        processor = processor.copy(language = "pt")
+        assertEquals("Uh, um café.", processor.process("Hmm, uh, um café."))
+    }
+
+    @Test
+    fun `stutters keep first word and last punctuation`() {
+        assertEquals("Gut. Ich glaube schon.", processor().process("Gut. Ich, ich, ich glaube schon."))
+        assertEquals("Das war es.", processor().process("Das war es es es."))
+    }
+
+    @Test
+    fun `stutters keep deliberate repetition`() {
+        assertEquals("Nein. Nein. Nein.", processor().process("Nein. Nein. Nein."))
+        assertEquals("Es kostet 10 10 10 Euro.", processor().process("Es kostet 10 10 10 Euro."))
+        assertEquals("das das ist gut", TranscriptPostProcessor.collapseStutters("das das ist gut"))
+    }
+
     // Building blocks
 
     @Test

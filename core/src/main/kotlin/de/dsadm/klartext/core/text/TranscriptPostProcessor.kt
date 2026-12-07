@@ -1,6 +1,8 @@
 package de.dsadm.klartext.core.text
 
+import java.text.BreakIterator
 import java.text.Normalizer
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -37,7 +39,16 @@ data class TranscriptPostProcessor(
     /** Swiss spelling ("ss", 12’500, CHF 23.50, «…») as the very last step. */
     val swissSpelling: Boolean = false,
 ) {
-    fun process(text: String): String = TODO()
+    fun process(text: String): String {
+        // One language for every step below: the setting, or with "Automatisch erkennen"
+        // the language of this transcript. Resolved once, so no step can miss it.
+        val language = resolvedLanguage(language, text)
+        var result = text
+        if (removeFillerWords) {
+            result = Companion.removeFillerWords(result, language)
+        }
+        return normalize(result, capitalizeFirstLetterLike = text)
+    }
 
     companion object {
         // Custom Terms
@@ -392,7 +403,246 @@ data class TranscriptPostProcessor(
             return rows[previous + rhs.size]
         }
 
+        // Filler Words
+
+        /**
+         * Hesitation sounds that are no word in any language, removed whatever the language.
+         * They also cover German, whose remaining candidates are all real words: "um" (um 10 Uhr),
+         * "eh" (das ist eh egal), "mhm" and "mh" (yes), "ah", "oh", "na" and "hä" (they carry
+         * meaning). "ähem" is left out too, people write it on purpose.
+         */
+        private val fillerSounds = setOf("äh", "ähm", "äm", "öh", "öhm", "ehm", "uhm", "hm")
+
+        /**
+         * Sounds that are fillers in one language but words elsewhere: "um" is a German
+         * preposition, "uh" an interjection in some languages. English "er" stays everywhere,
+         * it is a German pronoun and "ER" a hospital ward; "eh" stays as in "nice, eh?".
+         */
+        private val fillerWordsByLanguage = mapOf("en" to setOf("uh", "um", "erm"))
+
+        /**
+         * The language setting that means "detect per transcript"; the app exposes it in the
+         * transcription settings.
+         */
+        const val automaticLanguage = "auto"
+
+        /**
+         * The language code the language-dependent steps work with: the setting as given, or
+         * for [automaticLanguage] "en" when the recognizer sees English, "de" otherwise. Only
+         * these two have rules of their own, and on a short dictation the recognizer guesses
+         * freely ("ok" comes back Polish), so everything else counts as German, like
+         * `PromptLanguage` does for the mode instructions. [LanguageGuess] stands in for
+         * Apple's `NLLanguageRecognizer`.
+         */
+        fun resolvedLanguage(language: String, text: String): String {
+            val code = languageCode(language)
+            if (code != automaticLanguage) return language
+            return if (LanguageGuess.dominant(text) == LanguageGuess.Language.ENGLISH) "en" else "de"
+        }
+
+        private fun languageCode(language: String): String = language.lowercase().takeWhile { it.isLetter() }
+
+        /**
+         * Removes whole-word hesitation sounds, ignoring case and stretched letters ("Ähhm",
+         * "HMMM"), together with a comma right after them. [normalize] tidies the rest.
+         */
+        fun removeFillerWords(text: String, language: String): String {
+            // Callers resolve "auto" via `resolvedLanguage`; this handles a direct call as well.
+            val code = languageCode(resolvedLanguage(language, text))
+            val fillers = fillerSounds + (fillerWordsByLanguage[code] ?: emptySet())
+
+            val result = StringBuilder()
+            var position = 0
+            var removedAny = false
+            for (token in tokenize(text)) {
+                if (!token.hasCore) continue
+                val word = text.substring(token.coreStart, token.coreEnd)
+                if (!graphemes(word).all(::isLetter)) continue
+                // NFC: Swift compares strings by canonical equivalence, so a decomposed "ä" counts.
+                val lowercased = Normalizer.normalize(word.lowercase(), Normalizer.Form.NFC)
+                if (withoutRepeatedLetters(lowercased) !in fillers) continue
+                var end = token.coreEnd
+                if (end < text.length && text[end] == ',') end++
+                result.append(text, position, token.coreStart)
+                position = end
+                removedAny = true
+            }
+            if (!removedAny) return text
+            result.append(text, position, text.length)
+            return result.toString()
+        }
+
+        private fun withoutRepeatedLetters(word: String): String {
+            val result = mutableListOf<String>()
+            for (character in graphemes(word)) {
+                if (character != result.lastOrNull()) result.add(character)
+            }
+            return result.joinToString("")
+        }
+
+        // Normalization
+
+        /**
+         * "ich ich ich ich glaube" -> "ich glaube": three or more equal words in a row (case and
+         * punctuation ignored) are a stutter. The first one stays with its case, the last one
+         * hands over its punctuation. Two in a row are valid German ("das das"), and a sentence
+         * end in between means deliberate repetition ("Nein. Nein. Nein.").
+         */
+        fun collapseStutters(text: String): String {
+            val tokens = tokenize(text)
+            val words = tokens.map { token ->
+                graphemes(text.substring(token.coreStart, token.coreEnd)).filter(::isLetter).joinToString("").lowercase()
+            }
+
+            val result = StringBuilder()
+            var position = 0
+            var collapsedAny = false
+            var first = 0
+            while (first < tokens.size) {
+                var last = first
+                while (words[first].isNotEmpty() && last + 1 < tokens.size && words[last + 1] == words[first] &&
+                    !endsSentence(tokens[last], text)
+                ) {
+                    last++
+                }
+                if (last - first >= 2) {
+                    result.append(text, position, tokens[first].coreEnd)
+                    position = tokens[last].coreEnd
+                    collapsedAny = true
+                }
+                first = last + 1
+            }
+            if (!collapsedAny) return text
+            result.append(text, position, text.length)
+            return result.toString()
+        }
+
+        private fun endsSentence(token: Token, text: String): Boolean {
+            val trailing = text.substring(token.coreEnd, token.end)
+            // An ellipsis is a pause inside the sentence, which is where stutters happen.
+            if (trailing.endsWith("...") || trailing.endsWith("…")) return false
+            return trailing.any { it in ".!?" }
+        }
+
+        private val spacesBeforePunctuation = Regex("""[ \t]+([,.])""")
+        private val repeatedCommas = Regex(""",{2,}""")
+        private val leadingPunctuation = Regex("""^[,. \t]+""")
+        private val repeatedSpaces = Regex("""[ \t]{2,}""")
+
+        fun normalize(text: String, capitalizeFirstLetterLike: String): String {
+            var result = collapseStutters(text)
+            // Remove orphaned punctuation left behind by filler removal (", , ok" -> ", ok").
+            result = spacesBeforePunctuation.replace(result, "$1")
+            result = repeatedCommas.replace(result, ",")
+            result = leadingPunctuation.replace(result, "")
+            result = repeatedSpaces.replace(result, " ")
+            result = result.trim { it.isWhitespace() }
+
+            // An e-mail address at the start stays lowercase.
+            val firstWord = result.takeWhile { !it.isWhitespace() }
+            val originalFirstLetter = graphemes(capitalizeFirstLetterLike).firstOrNull(::isLetter)
+            val first = graphemes(result).firstOrNull()
+            if (originalFirstLetter != null && isUppercase(originalFirstLetter) && !firstWord.contains("@") &&
+                first != null && isLowercase(first)
+            ) {
+                result = first.uppercase() + result.substring(first.length)
+            }
+            return result
+        }
+
+        // Tokens
+
+        /**
+         * Text between whitespace, with the word inside it (`core`, first to last letter or
+         * digit) kept apart from the punctuation around it, so edits never move a comma,
+         * period or bracket. Offsets are UTF-16 indices into the text, always on grapheme
+         * boundaries.
+         */
+        private class Token(
+            val start: Int,
+            val end: Int,
+            /** Equal to [coreEnd] (empty) when the token has no letter or digit, like a lone dash. */
+            val coreStart: Int,
+            val coreEnd: Int,
+            val followsLineBreak: Boolean,
+        ) {
+            val hasCore: Boolean get() = coreStart < coreEnd
+            val hasLeadingPunctuation: Boolean get() = coreStart > start
+            val hasTrailingPunctuation: Boolean get() = coreEnd < end
+        }
+
+        /** Works on graphemes, like Swift on `Character`s. */
+        private fun tokenize(text: String): List<Token> {
+            val boundaries = graphemeBoundaries(text)
+            val count = boundaries.size - 1
+            fun character(index: Int) = text.substring(boundaries[index], boundaries[index + 1])
+
+            val tokens = mutableListOf<Token>()
+            var index = 0
+            var sawLineBreak = false
+            while (index < count) {
+                val character = character(index)
+                if (isWhitespace(character)) {
+                    sawLineBreak = sawLineBreak || isNewline(character)
+                    index++
+                    continue
+                }
+                val start = index
+                var coreStart = -1
+                var coreEnd = start
+                while (index < count && !isWhitespace(character(index))) {
+                    val current = character(index)
+                    if (isLetter(current) || isNumber(current)) {
+                        if (coreStart < 0) coreStart = index
+                        coreEnd = index + 1
+                    }
+                    index++
+                }
+                if (coreStart < 0) coreStart = start
+                tokens.add(Token(boundaries[start], boundaries[index], boundaries[coreStart], boundaries[coreEnd], sawLineBreak))
+                sawLineBreak = false
+            }
+            return tokens
+        }
+
         // Characters
+
+        /** UTF-16 offsets of every grapheme boundary, including 0 and the text length. */
+        private fun graphemeBoundaries(text: String): IntArray {
+            val iterator = BreakIterator.getCharacterInstance(Locale.ROOT)
+            iterator.setText(text)
+            val boundaries = ArrayList<Int>(text.length + 1)
+            var boundary = iterator.first()
+            while (boundary != BreakIterator.DONE) {
+                boundaries.add(boundary)
+                boundary = iterator.next()
+            }
+            return boundaries.toIntArray()
+        }
+
+        /** Swift's `Character`s: user-perceived characters. */
+        private fun graphemes(text: String): List<String> {
+            val boundaries = graphemeBoundaries(text)
+            return (0 until boundaries.size - 1).map { text.substring(boundaries[it], boundaries[it + 1]) }
+        }
+
+        // Swift's Character properties look at the first Unicode scalar.
+        private fun isWhitespace(character: String): Boolean = isWhitespace(character.codePointAt(0))
+
+        private val newlines = setOf(0x0A, 0x0B, 0x0C, 0x0D, 0x85, 0x2028, 0x2029)
+
+        private fun isNewline(character: String): Boolean = character.codePointAt(0) in newlines
+
+        private fun isLetter(character: String): Boolean = Character.isLetter(character.codePointAt(0))
+
+        private fun isNumber(character: String): Boolean = when (Character.getType(character.codePointAt(0))) {
+            Character.DECIMAL_DIGIT_NUMBER.toInt(), Character.LETTER_NUMBER.toInt(), Character.OTHER_NUMBER.toInt() -> true
+            else -> false
+        }
+
+        private fun isUppercase(character: String): Boolean = Character.isUpperCase(character.codePointAt(0))
+
+        private fun isLowercase(character: String): Boolean = Character.isLowerCase(character.codePointAt(0))
 
         /** Swift's `Character.isWhitespace`: the Unicode White_Space property. */
         private fun isWhitespace(codePoint: Int): Boolean =
