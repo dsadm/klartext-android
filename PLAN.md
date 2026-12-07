@@ -7,7 +7,7 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 | Thema | Entscheidung | Warum |
 |---|---|---|
 | Sprache/Build | Kotlin 2.x, Gradle Kotlin DSL, Version Catalog (`libs.versions.toml`), JDK 21 | Standard, reproduzierbar |
-| SDK | `minSdk 26`, `targetSdk 36`, `compileSdk 36` | Vorgabe ≥ 26; Skill: aktuelles targetSdk, Predictive Back, Edge-to-Edge |
+| SDK | `minSdk 26`, `targetSdk 37`, `compileSdk 37.2` | Vorgabe ≥ 26 und aktuelles targetSdk; OkHttp 5.5 verlangt compileSdk ≥ 37 |
 | ABIs | `arm64-v8a` (+ `x86_64` nur Debug für Emulator) | Parakeet 0.6B braucht 64-bit und ~1,5 GB RAM; hält APK klein |
 | UI | Jetpack Compose + Material 3, **auch in der Tastatur** (ComposeView im `InputMethodService` mit eigenem Lifecycle-/SavedState-Owner) | Skill setzt Compose voraus; ein Theme für App und IME |
 | Architektur | UDF: unveränderlicher `…Zustand` pro Screen als `StateFlow`, stateless `…Inhalt`-Composables, Android-freie ViewModels | Skill `architecture.md` |
@@ -60,29 +60,30 @@ Tests: `SpokenNumbersTests`, `SpokenTimeTests`, `SpokenEmailAddressTests`, `Tran
 
 Immer danach: `RewriteGuard` + `InventedDeadlineFilter`. Fehler im Schreibschritt → wörtlicher Text wird eingefügt, Hinweis in einem Satz in der Tastatur (z. B. „Anbieter nicht erreichbar, ich habe den wörtlichen Text eingefügt.“). Ohne eingerichteten Anbieter sind die drei KI-Pillen sichtbar, aber ein Tipp erklärt „Richte zuerst einen Anbieter ein.“ mit Sprung in die Einstellungen.
 
-## Meilensteine
+## Tickets (vertikale Scheiben)
 
-Nach jedem: `./gradlew assembleDebug`, `./gradlew test`, Commit(s), kurzer Bericht.
+Die Ports aus Blitztext kommen jeweils mit ihren Tests in dem Ticket, in dem sie im Diktat wirksam werden. Nach jedem Ticket: `./gradlew assembleDebug`, `./gradlew test`, Commit, kurzer Bericht.
 
-| # | Meilenstein | Ergebnis / Abnahme |
+| # | Ticket | Blockiert durch |
 |---|---|---|
-| M0 | Gerüst | Gradle-Projekt mit 5 (+1) Modulen, Version Catalog, LICENSE (MIT), THIRD_PARTY_NOTICES.md (Blitztext, sherpa-onnx Apache-2.0, Parakeet CC-BY-4.0, Fredoka/Nunito OFL), README (Deutsch, inkl. Roadmap Phase 2 und „nicht geplant“), leere App baut |
-| M1 | `:core`-Portierung | Alle oben genannten Klassen + Tests, `./gradlew :core:test` grün |
-| M2 | Tastatur-Grundgerüst mit Branding | Theme (Farben, Fredoka/Nunito, Formen), Adaptive Icon in drei Varianten (Standard, auf Gelb, monochrom), Wortmarke als Composable, IME mit Modus-Pillen, Mikrofon-Knopf (88/104 dp, Halten + Tippen), ABC/Leertaste/Löschen; Passwortfelder → Hinweis statt Mikro. Mikro liefert noch Platzhalter |
-| M3 | sherpa-onnx + Parakeet | Zustimmungsdialog (~600 MB, WLAN-Hinweis), Download mit SHA-256, Aufnahme → Erkennung → Nachbearbeitung → `InsertionFitter` (Text um den Cursor über `getTextBeforeCursor/AfterCursor`) → `commitText`. Modell wird beim Öffnen der Tastatur vorgewärmt |
-| M4 | Modi über API | Sechs Anbieter, Key im Keystore, Verbindungstest, Fallback auf wörtlich mit Ein-Satz-Fehler |
-| M5 | Modus pro App, Wörterbuch | Zuordnung über `EditorInfo.packageName` (Vorbelegung WhatsApp → Locker, Gmail → Sauber), Wörterbuch (Schreibweisen + Ersetzungen) inkl. Import/Export im Blitztext-Format |
-| M6 | Einrichtungs-Assistent | Schritte: Tastatur aktivieren → als Eingabemethode wählen → Mikrofon erlauben → Modell laden → (optional) Anbieter. Erkennt erledigte Schritte selbst. Abschluss: Skill-Review aller Screens (Kontrast hell/dunkel, 200 % Schrift, TalkBack, Strings) |
+| 1 | Projektgerüst: Module, Lizenzen, README | – |
+| 2 | Tastatur mit Branding (Pillen, Mikro-Knopf, ABC/Leertaste/Löschen, Icon, Schriften, Passwortfelder) | 1 |
+| 3 | Modell laden (Zustimmung, Download, SHA-256) | 1 |
+| 4 | Erstes Diktat Wörtlich (Halten/Tippen → Parakeet → `commitText`) | 2, 3 |
+| 5 | Einfügen passend zum Cursor (`InsertionFitter`) | 4 |
+| 6 | Zahlen, Uhrzeiten, E-Mail-Adressen | 4 |
+| 7 | Halluzinationen und Stottern filtern | 4 |
+| 8 | Wörterbuch (Schreibweisen, Ersetzungen, Import/Export, Schweizer Schreibweise) | 7 |
+| 9 | Anbieter einrichten (OpenAI-kompatibel) und Modus Sauber, Fallback auf wörtlich | 4 |
+| 10 | Modi Gelassen und Locker | 9 |
+| 11 | Anthropic und Gemini | 9 |
+| 12 | Modus pro App | 9 |
+| 13 | Einrichtungs-Assistent | 2, 3 |
+| 14 | Abschluss-Review Phase 1 nach Android-Skill | 5–13 |
 
-Phase 1 gilt erst als fertig, wenn `:core`-Tests grün sind und M0–M6 gebaut haben.
+Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 abgeschlossen ist.
 
 ## Was ich hier nicht prüfen kann
 
 - **Kein Gerät/Emulator im Container**: Ich baue und teste Unit-Tests; Erkennungsqualität, Latenz und Tastatur-Verhalten musst du auf einem echten Gerät prüfen. Ich liefere dafür eine kurze Checkliste im README.
 - Rechtlich: Die Parakeet-Lizenz (CC-BY-4.0) verlangt Namensnennung – kommt in THIRD_PARTY_NOTICES und in „Über Klartext“.
-
-## Offene Punkte für dich
-
-1. **GitHub**: `gh` ist im Container nicht angemeldet. Bitte `gh auth login` ausführen (oder `GH_TOKEN` setzen), dann lege ich `klartext-android` öffentlich an und pushe.
-2. **Toolchain**: Im Container fehlen JDK und Android SDK. Ich würde JDK 21 und die Android-Command-Line-Tools nach `~/android-sdk` installieren und dabei die SDK-Lizenzen akzeptieren (`sdkmanager --licenses`).
-3. **minSdk 26** reicht technisch; realistisch läuft Parakeet erst ab Mittelklasse-Geräten mit ≥ 4 GB RAM. Ich zeige auf zu schwachen Geräten einen Hinweis statt abzustürzen.
