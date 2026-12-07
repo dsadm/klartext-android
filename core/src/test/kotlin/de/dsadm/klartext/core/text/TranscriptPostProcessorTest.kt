@@ -3,6 +3,7 @@ package de.dsadm.klartext.core.text
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.system.measureTimeMillis
 
 class TranscriptPostProcessorTest {
     private val terms = listOf("Blackboat", "HubSpot", "Claude", "Copper", "iPhone", "n8n", "Jamf", "Magnussen")
@@ -16,6 +17,197 @@ class TranscriptPostProcessorTest {
         language = "de",
         isDictionaryWord = { dictionary.contains(it.lowercase()) },
     )
+
+    // Custom terms
+
+    @Test
+    fun `merges multi word artifacts`() {
+        assertEquals("Die Kontakte liegen in HubSpot.", processor().process("Die Kontakte liegen in Hub Spot."))
+        assertEquals("Das ist Blackboat.", processor().process("Das ist Black Boat."))
+        assertEquals("Prüf n8n bitte.", processor().process("Prüf n 8 n bitte."))
+    }
+
+    @Test
+    fun `does not merge across punctuation`() {
+        assertEquals("Erst Black, dann Boat.", processor().process("Erst Black, dann Boat."))
+        assertEquals("Das war Black. Boat kommt später.", processor().process("Das war Black. Boat kommt später."))
+    }
+
+    @Test
+    fun `fixes misheard single words`() {
+        assertEquals("Frag mal Claude.", processor().process("Frag mal Clawd."))
+        assertEquals("Copper ist offen", processor().process("Kopper ist offen"))
+        assertEquals("Magnussen kommt", processor().process("Magnusen kommt"))
+    }
+
+    @Test
+    fun `keeps real dictionary words`() {
+        assertEquals("Das liegt in der Cloud.", processor().process("Das liegt in der Cloud."))
+        assertEquals("Die Blackbox bleibt.", processor().process("Die Blackbox bleibt."))
+    }
+
+    @Test
+    fun `uses configured spelling`() {
+        assertEquals("Schick das ans iPhone.", processor().process("Schick das ans iphone."))
+        assertEquals("Blackboat rockt", processor().process("blackboat rockt"))
+    }
+
+    @Test
+    fun `correction can be disabled`() {
+        assertEquals("Frag mal Clawd.", processor(correct = false).process("Frag mal Clawd."))
+    }
+
+    @Test
+    fun `leaves text without matches untouched`() {
+        val text = "Zeile eins\nZeile zwei"
+        assertEquals(text, processor().process(text))
+    }
+
+    @Test
+    fun `matches spoken digits in terms`() {
+        assertEquals("Den Workflow baue ich in n8n.", processor().process("Den Workflow baue ich in n acht n."))
+        assertEquals("Läuft das in n8n?", processor().process("Läuft das in N Acht N?"))
+        assertEquals("Ich nehme n8n dafür.", processor().process("Ich nehme n eight n dafür."))
+    }
+
+    @Test
+    fun `keeps short and common words`() {
+        assertEquals("Ja, das passt.", processor().process("Ja, das passt."))
+        assertEquals("Wir sehen uns am Montag.", processor().process("Wir sehen uns am Montag."))
+        assertEquals("Mach bitte eine Kopie davon.", processor().process("Mach bitte eine Kopie davon."))
+        assertEquals("Der Jam gestern war gut.", processor().process("Der Jam gestern war gut."))
+        assertEquals("Die Koffer sind gepackt.", processor().process("Die Koffer sind gepackt."))
+        assertEquals("Ist das Klo da hinten?", processor().process("Ist das Klo da hinten?"))
+    }
+
+    @Test
+    fun `keeps other words built on a term`() {
+        // A name of its own, and the term with a genitive ending.
+        assertEquals("Ich treffe Magnus morgen.", processor().process("Ich treffe Magnus morgen."))
+        assertEquals("Magnussens Vorschlag steht.", processor().process("Magnussens Vorschlag steht."))
+        // The word in front is not swallowed into the term.
+        assertEquals("Leg das in Hubspott an.", processor().process("Leg das in Hubspott an."))
+    }
+
+    @Test
+    fun `fuzzy matches skip known words`() {
+        var processor = processor().copy(isDictionaryWord = { it.lowercase() in listOf("blackboard", "hab", "spot") })
+        // Written as one, "Black Board" is a word; "Hab" and "Spot" are words each.
+        assertEquals("Schreib es an das Black Board.", processor.process("Schreib es an das Black Board."))
+        assertEquals("Leg das in Hab Spot an.", processor.process("Leg das in Hab Spot an."))
+
+        processor = processor.copy(isDictionaryWord = { false })
+        assertEquals("Schreib es an das Blackboat.", processor.process("Schreib es an das Black Board."))
+        assertEquals("Leg das in HubSpot an.", processor.process("Leg das in Hab Spot an."))
+    }
+
+    @Test
+    fun `does not join across line breaks`() {
+        assertEquals("Das ist Black\nBoat", processor().process("Das ist Black\nBoat"))
+    }
+
+    @Test
+    fun `keeps whitespace around corrections`() {
+        assertEquals("Zeile eins\nFrag Claude", processor().process("Zeile eins\nFrag Clawd"))
+        assertEquals(
+            "Erste Zeile\n\n  Frag  Claude\tund  Copper.\n",
+            TranscriptPostProcessor.applyCustomTerms(
+                "Erste Zeile\n\n  Frag  Clawd\tund  Kopper.\n",
+                customTerms = terms,
+                threshold = threshold,
+            ),
+        )
+    }
+
+    @Test
+    fun `keeps punctuation around corrections`() {
+        assertEquals("Frag (iPhone) und \"Claude\"!", processor().process("Frag (iphone) und \"Clawd\"!"))
+    }
+
+    @Test
+    fun `handles umlauts and sharp s`() {
+        val processor = TranscriptPostProcessor(
+            customTerms = listOf("Müller", "Strauß"),
+            isDictionaryWord = { it.lowercase() == "straße" },
+        )
+        assertEquals("Grüße an Frau Müller, bis bald.", processor.process("Grüße an Frau Müler, bis bald."))
+        assertEquals("Herr Müller kommt.", processor.process("Herr MUELLER kommt."))
+        assertEquals("Familie Strauß zahlt.", processor.process("Familie Strauss zahlt."))
+        // Close to the term, but a real word.
+        assertEquals("Die Straße bleibt.", processor.process("Die Straße bleibt."))
+    }
+
+    @Test
+    fun `prefers longer span on equal scores`() {
+        assertEquals(
+            "Leg es in HubSpot ab.",
+            TranscriptPostProcessor.applyCustomTerms(
+                "Leg es in hub spot ab.",
+                customTerms = listOf("Hub", "HubSpot"),
+                threshold = threshold,
+            ),
+        )
+    }
+
+    @Test
+    fun `prefers closest term`() {
+        assertEquals(
+            "Frag Claude.",
+            TranscriptPostProcessor.applyCustomTerms(
+                "Frag Clawd.",
+                customTerms = listOf("Claudia", "Claude"),
+                threshold = threshold,
+            ),
+        )
+    }
+
+    @Test
+    fun `digits are never guessed`() {
+        assertEquals(
+            "Siehe Projekt7.",
+            TranscriptPostProcessor.applyCustomTerms("Siehe Projekt7.", customTerms = listOf("Projekt8"), threshold = threshold),
+        )
+    }
+
+    @Test
+    fun `long transcript with many terms is fast`() {
+        val sentence = "Ich habe mit Clawd gestern über den Export in Hub Spot gesprochen, und Kopper ist offen. " +
+            "Wir treffen uns um zehn Uhr bei Magnusen im Büro, danach baue ich den Workflow " +
+            "in n acht n und schicke dir die Zusammenfassung aufs iphone."
+        val corrected = "Ich habe mit Claude gestern über den Export in HubSpot gesprochen, und Copper ist offen. " +
+            "Wir treffen uns um zehn Uhr bei Magnussen im Büro, danach baue ich den Workflow " +
+            "in n8n und schicke dir die Zusammenfassung aufs iPhone."
+        val sentenceWords = sentence.split(" ")
+        val text = (0 until 2_000).joinToString(" ") { sentenceWords[it % sentenceWords.size] }
+
+        // 100 terms: the usual ones plus made-up names.
+        val syllables = listOf("ka", "lo", "mir", "ten", "dra", "vos", "bel", "quin", "sto", "ra", "pex", "ul", "fen")
+        val count = syllables.size
+        val madeUp = (0 until 100 - terms.size).map { index ->
+            (syllables[index % count] + syllables[(index / count + 5) % count] + syllables[(index * 7 + 3) % count])
+                .replaceFirstChar { it.uppercase() }
+        }
+        val manyTerms = terms + madeUp
+        assertEquals(100, manyTerms.toSet().size)
+        // Like the app's dictionary: the regular words are known, the misheard ones are not.
+        val misheard = setOf("clawd", "kopper", "magnusen")
+        val punctuation = Regex("""\p{P}""")
+        val known = sentenceWords.map { word -> word.lowercase().trim { punctuation.matches(it.toString()) } }.toSet() - misheard
+
+        var result = ""
+        val elapsed = measureTimeMillis {
+            result = TranscriptPostProcessor.applyCustomTerms(
+                text,
+                customTerms = manyTerms,
+                threshold = threshold,
+                isDictionaryWord = { known.contains(it.lowercase()) },
+            )
+        }
+        assertTrue(result.startsWith(corrected), result.take(300))
+        // The Swift test allows 5 s for an unoptimized build; quadratic matching would take
+        // far longer. The JVM test run has no warm-up, so it gets the same budget.
+        assertTrue(elapsed < 5_000, "took $elapsed ms")
+    }
 
     // Replacements
 

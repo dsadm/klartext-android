@@ -49,6 +49,14 @@ data class TranscriptPostProcessor(
         }
         // Fixed rules first, so the fuzzy matcher sees the intended spelling.
         result = applyReplacements(replacements, result)
+        if (correctCustomTerms) {
+            result = applyCustomTerms(
+                result,
+                customTerms = customTerms,
+                threshold = correctionThreshold,
+                isDictionaryWord = isDictionaryWord,
+            )
+        }
         return normalize(result, capitalizeFirstLetterLike = text)
     }
 
@@ -91,6 +99,101 @@ data class TranscriptPostProcessor(
          * so shorter words and terms are only corrected when the letters are the same.
          */
         private const val minimumFuzzyLength = 5
+
+        /**
+         * Gives every word or group of words that clearly means a custom term the term's
+         * spelling. Candidates are scored with [termSimilarity]; the best ones win, and on a tie
+         * the longer span. A fuzzy match never changes real dictionary words, so "Cloud" stays
+         * "Cloud" next to the term "Claude". Punctuation and whitespace outside the replaced
+         * words stay untouched.
+         */
+        fun applyCustomTerms(
+            text: String,
+            customTerms: List<String>,
+            threshold: Double,
+            isDictionaryWord: (String) -> Boolean = { false },
+        ): String {
+            val matcher = TermMatcher(customTerms)
+            if (matcher.isEmpty) return text
+            val tokens = tokenize(text)
+            // E-mail addresses get no key, so no term ever replaces one.
+            val keys = tokens.map { token ->
+                val core = text.substring(token.coreStart, token.coreEnd)
+                if (core.contains("@")) IntArray(0) else matchKey(core)
+            }
+
+            val candidates = mutableListOf<TermCandidate>()
+            for (first in tokens.indices) {
+                if (keys[first].isEmpty()) continue
+                var key = IntArray(0)
+                for (last in first until min(first + maxWordsPerCandidate, tokens.size)) {
+                    if (last > first) {
+                        // Punctuation or a line break between two words keeps them apart.
+                        val previous = tokens[last - 1]
+                        val current = tokens[last]
+                        if (previous.hasTrailingPunctuation || current.hasLeadingPunctuation ||
+                            current.followsLineBreak || keys[last].isEmpty()
+                        ) {
+                            break
+                        }
+                    }
+                    key += keys[last]
+                    val match = matcher.bestMatch(key, words = last - first + 1, minimumScore = threshold) ?: continue
+                    if (!match.isExact && match.score < threshold) continue
+                    candidates.add(TermCandidate(first, last, match))
+                }
+            }
+            if (candidates.isEmpty()) return text
+
+            candidates.sortWith(
+                compareByDescending<TermCandidate> { it.match.score }
+                    .thenByDescending { it.wordCount }
+                    .thenBy { it.first },
+            )
+
+            val claimed = BooleanArray(tokens.size)
+            val knownWords = HashMap<String, Boolean>()
+            fun isKnown(word: String): Boolean = knownWords.getOrPut(word) { isDictionaryWord(word) }
+
+            class Edit(val start: Int, val end: Int, val term: String)
+            val edits = mutableListOf<Edit>()
+            for (candidate in candidates) {
+                val span = candidate.first..candidate.last
+                if (span.any { claimed[it] }) continue
+                // Every candidate taken here claims its words, even when it changes nothing (the
+                // term is already right, or the words are real ones), so no weaker candidate
+                // around it can swallow them ("Hab Spot an" after "Hab Spot" was kept).
+                for (index in span) claimed[index] = true
+                // Fuzzy matches only change unknown words. Several words count as known when
+                // written as one they are a word ("Black Box") or when each of them is ("über
+                // den"); same letters as the term ("Hub Spot") still join, being exact.
+                if (!candidate.match.isExact) {
+                    val words = span.map { text.substring(tokens[it].coreStart, tokens[it].coreEnd) }
+                    if (isKnown(dictionaryForm(words)) || words.all(::isKnown)) continue
+                }
+                val start = tokens[candidate.first].coreStart
+                val end = tokens[candidate.last].coreEnd
+                val term = matcher.terms[candidate.match.term]
+                // NFC: Swift compares strings by canonical equivalence.
+                if (nfc(text.substring(start, end)) != nfc(term)) {
+                    edits.add(Edit(start, end, term))
+                }
+            }
+            if (edits.isEmpty()) return text
+
+            edits.sortBy { it.start }
+            val result = StringBuilder()
+            var position = 0
+            for (edit in edits) {
+                result.append(text, position, edit.start)
+                result.append(edit.term)
+                position = edit.end
+            }
+            result.append(text, position, text.length)
+            return result.toString()
+        }
+
+        private fun nfc(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)
 
         /**
          * How surely [candidate] (one or more words) means [term], from 0 to 1.
