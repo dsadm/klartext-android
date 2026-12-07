@@ -23,4 +23,12 @@
     <string name="key_abc_description">Back to previous keyboard</string>
     <string name="key_space">Space</string>
     <string name="key_delete">Delete</string>
+    <string name="fallback_no_provider">Inserted word for word because no provider is set up yet; tap here to set one up.</string>
+    <string name="fallback_no_key">Inserted word for word because no key is stored for your provider.</string>
+    <string name="fallback_unauthorized">Inserted word for word because your provider rejected the key.</string>
+    <string name="fallback_cleartext">Inserted word for word because your provider\'s address is not encrypted.</string>
+    <string name="fallback_rate_limited">Inserted word for word because your provider is not taking requests right now.</string>
+    <string name="fallback_network">Inserted word for word because your provider can\'t be reached.</string>
+    <string name="fallback_server">Inserted word for word because your provider reported an error.</string>
+    <string name="fallback_bad_response">Inserted word for word because your provider\'s answer wasn\'t usable.</string>
 </resources>

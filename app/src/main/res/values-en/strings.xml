@@ -100,4 +100,32 @@
         <item quantity="one">%d step left</item>
         <item quantity="other">%d steps left</item>
     </plurals>
+
+    <!-- Provider -->
+    <string name="provider_title">Provider</string>
+    <string name="provider_intro">Clean, Calm and Casual rewrite your text with an AI. Klartext uses your own provider and your own key for that.</string>
+    <string name="provider_kind">Provider</string>
+    <string name="provider_none">None set up</string>
+    <string name="provider_kind_custom">Own address (e.g. Ollama)</string>
+    <string name="provider_address">Address</string>
+    <string name="provider_model">Model</string>
+    <string name="provider_key">API key</string>
+    <string name="provider_key_optional">API key (optional)</string>
+    <string name="provider_key_stored">Saved. Enter a new one to replace it.</string>
+    <string name="provider_test">Test connection</string>
+    <string name="provider_save">Save</string>
+    <string name="provider_saved">Saved.</string>
+    <string name="provider_remove">Remove provider</string>
+    <string name="provider_remove_title">Remove provider?</string>
+    <string name="provider_remove_text">Your key is deleted from this device. Verbatim keeps working.</string>
+    <string name="provider_test_running">Testing the connection …</string>
+    <string name="provider_test_ok">Connection works.</string>
+    <string name="provider_error_no_key">Enter an API key first.</string>
+    <string name="provider_error_unauthorized">The provider rejected the key. Check it and try again.</string>
+    <string name="provider_error_rate_limited">Too many requests, or your credit is used up.</string>
+    <string name="provider_error_network">The provider can\'t be reached. Check the address and your connection.</string>
+    <string name="provider_error_cleartext">This address is not encrypted. Use https, or http only for localhost and .local addresses.</string>
+    <string name="provider_error_server">The provider reported an error. Check the model and try again later.</string>
+    <string name="provider_error_bad_response">The answer wasn\'t usable. Check the model.</string>
+    <string name="provider_footer">Only the recognized text goes to your provider, never the audio and never the rest of the text in the field. The key is stored encrypted on this device and is not backed up.</string>
 </resources>

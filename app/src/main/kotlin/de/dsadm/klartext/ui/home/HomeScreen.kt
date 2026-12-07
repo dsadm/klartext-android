@@ -26,9 +26,10 @@ import de.dsadm.klartext.R
 import de.dsadm.klartext.designsystem.Wordmark
 import de.dsadm.klartext.ui.common.modeLabel
 import de.dsadm.klartext.ui.common.modelStatusText
+import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, APP_MODES, DICTIONARY }
+enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -58,6 +59,11 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
             zustand.settings?.let { s ->
                 stringResource(R.string.appmodes_summary, modeLabel(s.defaultMode), pluralStringResource(R.plurals.apps, s.appModes.size, s.appModes.size))
             }.orEmpty(),
+        ),
+        HomeRow(
+            HomeZiel.PROVIDER,
+            stringResource(R.string.provider_title),
+            zustand.settings?.let { s -> s.provider?.let { kindLabel(it.kind) + " · " + it.model } ?: stringResource(R.string.provider_none) }.orEmpty(),
         ),
         HomeRow(
             HomeZiel.DICTIONARY,

@@ -109,4 +109,32 @@
         <item quantity="one">%d Schritt offen</item>
         <item quantity="other">%d Schritte offen</item>
     </plurals>
+
+    <!-- Anbieter -->
+    <string name="provider_title">Anbieter</string>
+    <string name="provider_intro">Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Dafür nutzt Klartext deinen eigenen Anbieter und deinen eigenen Schlüssel.</string>
+    <string name="provider_kind">Anbieter</string>
+    <string name="provider_none">Keiner eingerichtet</string>
+    <string name="provider_kind_custom">Eigene Adresse (z. B. Ollama)</string>
+    <string name="provider_address">Adresse</string>
+    <string name="provider_model">Modell</string>
+    <string name="provider_key">API-Schlüssel</string>
+    <string name="provider_key_optional">API-Schlüssel (optional)</string>
+    <string name="provider_key_stored">Gespeichert. Neu eingeben, um ihn zu ersetzen.</string>
+    <string name="provider_test">Verbindung testen</string>
+    <string name="provider_save">Speichern</string>
+    <string name="provider_saved">Gespeichert.</string>
+    <string name="provider_remove">Anbieter entfernen</string>
+    <string name="provider_remove_title">Anbieter entfernen?</string>
+    <string name="provider_remove_text">Dein Schlüssel wird vom Gerät gelöscht. Wörtlich funktioniert weiter.</string>
+    <string name="provider_test_running">Teste die Verbindung …</string>
+    <string name="provider_test_ok">Verbindung klappt.</string>
+    <string name="provider_error_no_key">Trag zuerst einen API-Schlüssel ein.</string>
+    <string name="provider_error_unauthorized">Der Anbieter hat den Schlüssel abgelehnt. Prüfe ihn und versuch es noch mal.</string>
+    <string name="provider_error_rate_limited">Zu viele Anfragen oder das Guthaben ist aufgebraucht.</string>
+    <string name="provider_error_network">Der Anbieter ist nicht erreichbar. Prüfe Adresse und Verbindung.</string>
+    <string name="provider_error_cleartext">Diese Adresse ist unverschlüsselt. Nutze https, oder http nur für localhost und Adressen mit .local.</string>
+    <string name="provider_error_server">Der Anbieter hat einen Fehler gemeldet. Prüfe das Modell und versuch es später noch mal.</string>
+    <string name="provider_error_bad_response">Die Antwort war nicht brauchbar. Prüfe das Modell.</string>
+    <string name="provider_footer">Nur der erkannte Text geht an deinen Anbieter, nie das Audio und nie der übrige Text im Feld. Der Schlüssel liegt verschlüsselt auf diesem Gerät und kommt nicht ins Backup.</string>
 </resources>

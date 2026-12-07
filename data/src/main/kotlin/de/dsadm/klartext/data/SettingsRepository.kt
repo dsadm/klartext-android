@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import de.dsadm.klartext.ai.ProviderConfig
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.support.GermanVariant
 import de.dsadm.klartext.core.text.TermReplacement
@@ -38,6 +39,8 @@ data class DictationSettings(
     val defaultMode: Mode = Mode.WOERTLICH,
     /** Package name → mode, e.g. WhatsApp → Locker. */
     val appModes: Map<String, Mode> = emptyMap(),
+    /** The user's own AI provider for Sauber, Gelassen and Locker; null until set up. The key is stored separately. */
+    val provider: ProviderConfig? = null,
 ) {
     fun postProcessor(): TranscriptPostProcessor = TranscriptPostProcessor(
         customTerms = dictionary.terms,
@@ -82,6 +85,12 @@ class SettingsRepository(context: Context) {
         store.edit { it[APP_MODES] = json.encodeToString(appModesSerializer, modes.mapValues { (_, m) -> m.name }) }
     }
 
+    suspend fun setProvider(config: ProviderConfig?) {
+        store.edit {
+            if (config == null) it.remove(PROVIDER) else it[PROVIDER] = json.encodeToString(ProviderConfig.serializer(), config)
+        }
+    }
+
     private fun read(prefs: Preferences) = DictationSettings(
         dictionary = Dictionary(
             terms = prefs[TERMS]?.let { decodeOrNull { json.decodeFromString(ListSerializer(String.serializer()), it) } }.orEmpty(),
@@ -97,6 +106,7 @@ class SettingsRepository(context: Context) {
             ?.mapNotNull { (pkg, name) -> Mode.entries.firstOrNull { it.name == name }?.let { pkg to it } }
             ?.toMap()
             ?: DEFAULT_APP_MODES,
+        provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
     )
 
     private inline fun <T> decodeOrNull(block: () -> T): T? = try {
@@ -112,6 +122,7 @@ class SettingsRepository(context: Context) {
         private val FILLERS = booleanPreferencesKey("remove_filler_words")
         private val DEFAULT_MODE = stringPreferencesKey("default_mode")
         private val APP_MODES = stringPreferencesKey("app_modes")
+        private val PROVIDER = stringPreferencesKey("provider")
         private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
 
         /** Sensible start: chats casual, mail clean. Users can change or remove each. */

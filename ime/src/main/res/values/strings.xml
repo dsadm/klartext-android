@@ -25,4 +25,12 @@
     <string name="key_abc_description">Zur vorherigen Tastatur</string>
     <string name="key_space">Leerzeichen</string>
     <string name="key_delete">Löschen</string>
+    <string name="fallback_no_provider">Wörtlich eingefügt, weil noch kein Anbieter eingerichtet ist – tippe hier, um ihn einzurichten.</string>
+    <string name="fallback_no_key">Wörtlich eingefügt, weil für deinen Anbieter kein Schlüssel hinterlegt ist.</string>
+    <string name="fallback_unauthorized">Wörtlich eingefügt, weil dein Anbieter den Schlüssel abgelehnt hat.</string>
+    <string name="fallback_cleartext">Wörtlich eingefügt, weil die Adresse deines Anbieters unverschlüsselt ist.</string>
+    <string name="fallback_rate_limited">Wörtlich eingefügt, weil dein Anbieter gerade keine Anfragen mehr annimmt.</string>
+    <string name="fallback_network">Wörtlich eingefügt, weil dein Anbieter nicht erreichbar ist.</string>
+    <string name="fallback_server">Wörtlich eingefügt, weil dein Anbieter einen Fehler gemeldet hat.</string>
+    <string name="fallback_bad_response">Wörtlich eingefügt, weil die Antwort deines Anbieters nicht brauchbar war.</string>
 </resources>

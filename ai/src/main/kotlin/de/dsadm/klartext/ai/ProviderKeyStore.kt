@@ -55,7 +55,8 @@ class ProviderKeyStore(context: Context) {
         prefs.edit().remove(kind.name).apply()
     }
 
-    fun has(kind: ProviderKind): Boolean = get(kind) != null
+    /** Whether a key is stored. Cheap: does not decrypt, so a key that later fails to decrypt still counts. */
+    fun has(kind: ProviderKind): Boolean = prefs.contains(kind.name)
 
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

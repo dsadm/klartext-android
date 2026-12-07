@@ -21,7 +21,9 @@ import de.dsadm.klartext.ui.appmodes.AppModesScreen
 import de.dsadm.klartext.ui.appmodes.AppPickerScreen
 import de.dsadm.klartext.nav.HomeRoute
 import de.dsadm.klartext.nav.ModelRoute
+import de.dsadm.klartext.nav.ProviderRoute
 import de.dsadm.klartext.nav.SetupRoute
+import de.dsadm.klartext.ui.provider.ProviderScreen
 import de.dsadm.klartext.core.setup.Setup
 import de.dsadm.klartext.ui.setup.ProviderConfiguredCheck
 import de.dsadm.klartext.ui.setup.SetupFactsReader
@@ -74,14 +76,16 @@ private fun KlartextNav(startWithSetup: Boolean) {
                         HomeZiel.MODEL -> open(ModelRoute)
                         HomeZiel.APP_MODES -> open(AppModesRoute)
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
+                        HomeZiel.PROVIDER -> open(ProviderRoute)
                     }
                 })
             }
             entry<ModelRoute> { ModelScreen(onUp = ::up) }
-            entry<SetupRoute> { SetupScreen(onUp = ::up, onModel = { open(ModelRoute) }, onProvider = {}) }
+            entry<SetupRoute> { SetupScreen(onUp = ::up, onModel = { open(ModelRoute) }, onProvider = { open(ProviderRoute) }) }
             entry<DictionaryRoute> { DictionaryScreen(onUp = ::up) }
             entry<AppModesRoute> { AppModesScreen(onUp = ::up, onAppHinzufuegen = { open(AppPickerRoute) }) }
             entry<AppPickerRoute> { AppPickerScreen(onUp = ::up) }
+            entry<ProviderRoute> { ProviderScreen(onUp = ::up) }
         },
     )
 }

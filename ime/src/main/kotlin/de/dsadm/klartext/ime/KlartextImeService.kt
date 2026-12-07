@@ -25,6 +25,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.core.ModeSelection
@@ -36,6 +37,7 @@ import de.dsadm.klartext.stt.model.ModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import android.content.Intent
 import de.dsadm.klartext.core.Mode
@@ -70,6 +72,7 @@ class KlartextImeService :
     @Inject lateinit var modelStore: ModelStore
     @Inject lateinit var recognizers: RecognizerProvider
     @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var providers: Providers
 
     private val settings by lazy {
         settingsRepository.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, DictationSettings())
@@ -220,11 +223,21 @@ class KlartextImeService :
         val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
         state.update { it.copy(phase = KeyboardState.Phase.WORKING) }
         work = lifecycleScope.launch {
-            val result = DictationPipeline(recognizer, settings.value).run(samples, before, after)
+            val current = settings.value
+            // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
+            val rewriter = current.provider?.let { config ->
+                withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss()) }
+            }
+            val result = DictationPipeline(recognizer, current, rewriter).run(samples, before, after, mode = state.value.mode)
             when (result) {
                 is DictationPipeline.Result.Insert -> {
                     currentInputConnection?.commitText(result.text, 1)
-                    state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+                    val fallback = result.fallback?.message()
+                    if (fallback != null) {
+                        show(fallback.text, opensApp = fallback.opensApp)
+                    } else {
+                        state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+                    }
                 }
                 DictationPipeline.Result.NothingHeard -> show(R.string.nothing_heard)
                 DictationPipeline.Result.RecognitionFailed -> show(R.string.recognition_failed)
