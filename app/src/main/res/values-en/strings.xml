@@ -24,4 +24,38 @@
     <string name="model_consent_confirm">Download</string>
     <string name="model_delete_title">Remove speech model?</string>
     <string name="model_delete_text">Without the model Klartext can’t dictate. You can download it again any time.</string>
+
+    <string name="add">Add</string>
+    <string name="dictionary_title">Dictionary</string>
+    <string name="dictionary_variant">Spelling</string>
+    <string name="variant_automatic_german">Automatic (German)</string>
+    <string name="variant_automatic_swiss">Automatic (Swiss)</string>
+    <string name="variant_standard">German</string>
+    <string name="variant_swiss">German (Switzerland)</string>
+    <string name="dictionary_terms">Names and terms</string>
+    <string name="dictionary_terms_empty">No terms yet. Add names or technical words Klartext should write exactly like this.</string>
+    <string name="dictionary_add_term">Add term</string>
+    <string name="dictionary_term_label">Spelling, e.g. HubSpot</string>
+    <string name="dictionary_remove_term">Remove %1$s</string>
+    <string name="dictionary_replacements">Replacements</string>
+    <string name="dictionary_replacements_empty">No replacements yet. Decide what a spoken word should turn into.</string>
+    <string name="dictionary_add_replacement">Add replacement</string>
+    <string name="dictionary_spoken_label">Spoken, e.g. brb</string>
+    <string name="dictionary_written_label">Written, e.g. be right back</string>
+    <string name="dictionary_spoken">spoken: %1$s</string>
+    <string name="dictionary_remove_replacement">Remove replacement for %1$s</string>
+    <string name="dictionary_import">Import</string>
+    <string name="dictionary_export">Export</string>
+    <string name="dictionary_footer">Klartext writes terms exactly as entered here, even when they are recognised slightly differently. Replacements only apply to whole words. The file is plain text with one term per line and replacements as “spoken -> written”.</string>
+    <string name="dictionary_import_added">Added: %1$s and %2$s.</string>
+    <string name="dictionary_import_nothing_new">Everything is already in the dictionary.</string>
+    <string name="dictionary_import_invalid">The file doesn’t contain a dictionary. Expected one term per line.</string>
+    <plurals name="terms">
+        <item quantity="one">%d term</item>
+        <item quantity="other">%d terms</item>
+    </plurals>
+    <plurals name="replacements">
+        <item quantity="one">%d replacement</item>
+        <item quantity="other">%d replacements</item>
+    </plurals>
 </resources>

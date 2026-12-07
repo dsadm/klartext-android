@@ -1,0 +1,126 @@
+package de.dsadm.klartext.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import de.dsadm.klartext.core.Mode
+import de.dsadm.klartext.core.support.GermanVariant
+import de.dsadm.klartext.core.text.TermReplacement
+import de.dsadm.klartext.core.text.TranscriptPostProcessor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import java.io.IOException
+
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore("settings")
+
+/** The user's dictionary: spellings for names and terms, plus fixed replacements. */
+data class Dictionary(
+    val terms: List<String> = emptyList(),
+    val replacements: List<TermReplacement> = emptyList(),
+)
+
+/** Everything the keyboard needs from the settings, read in one go. */
+data class DictationSettings(
+    val dictionary: Dictionary = Dictionary(),
+    val germanVariant: GermanVariant = GermanVariant.AUTOMATIC,
+    val removeFillerWords: Boolean = true,
+    val defaultMode: Mode = Mode.WOERTLICH,
+    /** Package name → mode, e.g. WhatsApp → Locker. */
+    val appModes: Map<String, Mode> = emptyMap(),
+) {
+    fun postProcessor(): TranscriptPostProcessor = TranscriptPostProcessor(
+        customTerms = dictionary.terms,
+        replacements = dictionary.replacements,
+        removeFillerWords = removeFillerWords,
+        language = TranscriptPostProcessor.automaticLanguage,
+        swissSpelling = germanVariant.isSwiss(),
+    )
+}
+
+/** Single source of truth for settings shared by the app and the keyboard. */
+class SettingsRepository(context: Context) {
+    private val store = context.applicationContext.settingsStore
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val settings: Flow<DictationSettings> = store.data
+        .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map(::read)
+
+    suspend fun current(): DictationSettings = settings.first()
+
+    suspend fun setDictionary(dictionary: Dictionary) {
+        store.edit {
+            it[TERMS] = json.encodeToString(ListSerializer(String.serializer()), dictionary.terms)
+            it[REPLACEMENTS] = json.encodeToString(ListSerializer(TermReplacement.serializer()), dictionary.replacements)
+        }
+    }
+
+    suspend fun setGermanVariant(variant: GermanVariant) {
+        store.edit { it[VARIANT] = variant.rawValue }
+    }
+
+    suspend fun setRemoveFillerWords(enabled: Boolean) {
+        store.edit { it[FILLERS] = enabled }
+    }
+
+    suspend fun setDefaultMode(mode: Mode) {
+        store.edit { it[DEFAULT_MODE] = mode.name }
+    }
+
+    suspend fun setAppModes(modes: Map<String, Mode>) {
+        store.edit { it[APP_MODES] = json.encodeToString(appModesSerializer, modes.mapValues { (_, m) -> m.name }) }
+    }
+
+    private fun read(prefs: Preferences) = DictationSettings(
+        dictionary = Dictionary(
+            terms = prefs[TERMS]?.let { decodeOrNull { json.decodeFromString(ListSerializer(String.serializer()), it) } }.orEmpty(),
+            replacements = prefs[REPLACEMENTS]
+                ?.let { decodeOrNull { json.decodeFromString(ListSerializer(TermReplacement.serializer()), it) } }
+                .orEmpty(),
+        ),
+        germanVariant = GermanVariant.entries.firstOrNull { it.rawValue == prefs[VARIANT] } ?: GermanVariant.AUTOMATIC,
+        removeFillerWords = prefs[FILLERS] ?: true,
+        defaultMode = prefs[DEFAULT_MODE]?.let { name -> Mode.entries.firstOrNull { it.name == name } } ?: Mode.WOERTLICH,
+        appModes = prefs[APP_MODES]
+            ?.let { decodeOrNull { json.decodeFromString(appModesSerializer, it) } }
+            ?.mapNotNull { (pkg, name) -> Mode.entries.firstOrNull { it.name == name }?.let { pkg to it } }
+            ?.toMap()
+            ?: DEFAULT_APP_MODES,
+    )
+
+    private inline fun <T> decodeOrNull(block: () -> T): T? = try {
+        block()
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    companion object {
+        private val TERMS = stringPreferencesKey("dictionary_terms")
+        private val REPLACEMENTS = stringPreferencesKey("dictionary_replacements")
+        private val VARIANT = stringPreferencesKey("german_variant")
+        private val FILLERS = booleanPreferencesKey("remove_filler_words")
+        private val DEFAULT_MODE = stringPreferencesKey("default_mode")
+        private val APP_MODES = stringPreferencesKey("app_modes")
+        private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
+
+        /** Sensible start: chats casual, mail clean. Users can change or remove each. */
+        val DEFAULT_APP_MODES: Map<String, Mode> = mapOf(
+            "com.whatsapp" to Mode.LOCKER,
+            "org.telegram.messenger" to Mode.LOCKER,
+            "org.thoughtcrime.securesms" to Mode.LOCKER,
+            "com.google.android.gm" to Mode.SAUBER,
+            "com.microsoft.office.outlook" to Mode.SAUBER,
+        )
+    }
+}

@@ -25,6 +25,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.AudioRecorder
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
@@ -64,6 +65,7 @@ class KlartextImeService :
 
     @Inject lateinit var modelStore: ModelStore
     @Inject lateinit var recognizers: RecognizerProvider
+    @Inject lateinit var settingsRepository: SettingsRepository
 
     private val state = MutableStateFlow(KeyboardState())
     private val gesture = MicGesture()
@@ -200,7 +202,8 @@ class KlartextImeService :
         val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
         state.update { it.copy(phase = KeyboardState.Phase.WORKING) }
         work = lifecycleScope.launch {
-            val result = DictationPipeline(recognizer).run(samples, before, after)
+            val settings = settingsRepository.current()
+            val result = DictationPipeline(recognizer, settings).run(samples, before, after)
             when (result) {
                 is DictationPipeline.Result.Insert -> {
                     currentInputConnection?.commitText(result.text, 1)

@@ -2,27 +2,62 @@ package de.dsadm.klartext.ui.home
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
 import de.dsadm.klartext.designsystem.Wordmark
+import de.dsadm.klartext.ui.common.modelStatusText
+
+/** Destinations reachable from the overview. */
+enum class HomeZiel { MODEL, DICTIONARY }
 
 /** One row on the overview: title plus its current value. */
-data class HomeRow(val key: String, val title: String, val summary: String, val onClick: () -> Unit)
+data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
 
 @Composable
-fun HomeInhalt(rows: List<HomeRow>, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = contentPadding) {
+fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+    val zustand by viewModel.zustand.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        viewModel.aktualisieren()
+        onPauseOrDispose { }
+    }
+    val dictionary = zustand.settings?.dictionary
+    val rows = listOf(
+        HomeRow(HomeZiel.MODEL, stringResource(R.string.model_title), modelStatusText(zustand.modelStatus)),
+        HomeRow(
+            HomeZiel.DICTIONARY,
+            stringResource(R.string.dictionary_title),
+            if (dictionary == null) "" else stringResource(
+                R.string.dictionary_summary,
+                pluralStringResource(R.plurals.terms, dictionary.terms.size, dictionary.terms.size),
+                pluralStringResource(R.plurals.replacements, dictionary.replacements.size, dictionary.replacements.size),
+            ),
+        ),
+    )
+    HomeInhalt(rows, onOpen)
+}
+
+@Composable
+fun HomeInhalt(rows: List<HomeRow>, onOpen: (HomeZiel) -> Unit, modifier: Modifier = Modifier) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = WindowInsets.safeDrawing.asPaddingValues()) {
         item(key = "header") {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) {
                 Wordmark()
@@ -34,12 +69,11 @@ fun HomeInhalt(rows: List<HomeRow>, contentPadding: PaddingValues, modifier: Mod
                 )
             }
         }
-        items(rows.size, key = { rows[it].key }) { index ->
-            val row = rows[index]
+        items(rows, key = { it.ziel }) { row ->
             ListItem(
                 headlineContent = { Text(row.title) },
                 supportingContent = { Text(row.summary) },
-                modifier = Modifier.clickable(role = Role.Button, onClick = row.onClick),
+                modifier = Modifier.clickable(role = Role.Button) { onOpen(row.ziel) },
             )
         }
     }

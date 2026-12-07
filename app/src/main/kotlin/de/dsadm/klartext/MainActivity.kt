@@ -4,14 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -20,32 +14,29 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.designsystem.KlartextTheme
+import de.dsadm.klartext.nav.DictionaryRoute
 import de.dsadm.klartext.nav.HomeRoute
 import de.dsadm.klartext.nav.ModelRoute
-import de.dsadm.klartext.stt.model.ModelStore
-import de.dsadm.klartext.ui.common.modelStatusText
-import de.dsadm.klartext.ui.home.HomeInhalt
-import de.dsadm.klartext.ui.home.HomeRow
+import de.dsadm.klartext.ui.dictionary.DictionaryScreen
+import de.dsadm.klartext.ui.home.HomeScreen
+import de.dsadm.klartext.ui.home.HomeZiel
 import de.dsadm.klartext.ui.model.ModelScreen
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var modelStore: ModelStore
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             KlartextTheme {
-                Surface { KlartextNav(modelStore) }
+                Surface { KlartextNav() }
             }
         }
     }
 }
 
 @Composable
-private fun KlartextNav(modelStore: ModelStore) {
+private fun KlartextNav() {
     val backStack = rememberNavBackStack(HomeRoute)
     fun open(route: NavKey) {
         if (backStack.lastOrNull() != route) backStack.add(route)
@@ -62,15 +53,15 @@ private fun KlartextNav(modelStore: ModelStore) {
         ),
         entryProvider = entryProvider {
             entry<HomeRoute> {
-                val modelStatus by modelStore.status.collectAsStateWithLifecycle()
-                HomeInhalt(
-                    rows = listOf(
-                        HomeRow("model", stringResource(R.string.model_title), modelStatusText(modelStatus)) { open(ModelRoute) },
-                    ),
-                    contentPadding = WindowInsets.safeDrawing.asPaddingValues(),
-                )
+                HomeScreen(onOpen = { ziel ->
+                    when (ziel) {
+                        HomeZiel.MODEL -> open(ModelRoute)
+                        HomeZiel.DICTIONARY -> open(DictionaryRoute)
+                    }
+                })
             }
             entry<ModelRoute> { ModelScreen(onUp = ::up) }
+            entry<DictionaryRoute> { DictionaryScreen(onUp = ::up) }
         },
     )
 }

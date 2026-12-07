@@ -47,6 +47,7 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":data"))
     implementation(project(":ime"))
     implementation(project(":designsystem"))
     implementation(project(":stt"))

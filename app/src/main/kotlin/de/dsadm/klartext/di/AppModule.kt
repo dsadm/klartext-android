@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
 import javax.inject.Singleton
@@ -20,4 +21,8 @@ object AppModule {
     @Provides
     @Singleton
     fun recognizerProvider(store: ModelStore): RecognizerProvider = RecognizerProvider(store)
+
+    @Provides
+    @Singleton
+    fun settingsRepository(@ApplicationContext context: Context): SettingsRepository = SettingsRepository(context)
 }

@@ -5,3 +5,4 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute : NavKey
 @Serializable data object ModelRoute : NavKey
+@Serializable data object DictionaryRoute : NavKey

@@ -27,4 +27,41 @@
     <string name="model_consent_confirm">Laden</string>
     <string name="model_delete_title">Sprachmodell entfernen?</string>
     <string name="model_delete_text">Ohne Modell kann Klartext nicht diktieren. Du kannst es jederzeit neu laden.</string>
+
+    <string name="add">Hinzufügen</string>
+    <string name="dictionary_summary">%1$s · %2$s</string>
+
+    <!-- Wörterbuch -->
+    <string name="dictionary_title">Wörterbuch</string>
+    <string name="dictionary_variant">Schreibweise</string>
+    <string name="variant_automatic_german">Automatisch (Deutsch)</string>
+    <string name="variant_automatic_swiss">Automatisch (Schweiz)</string>
+    <string name="variant_standard">Deutsch</string>
+    <string name="variant_swiss">Deutsch (Schweiz)</string>
+    <string name="dictionary_terms">Namen und Begriffe</string>
+    <string name="dictionary_terms_empty">Noch keine Begriffe. Füge Namen oder Fachwörter hinzu, die Klartext genau so schreiben soll.</string>
+    <string name="dictionary_add_term">Begriff hinzufügen</string>
+    <string name="dictionary_term_label">Schreibweise, z. B. HubSpot</string>
+    <string name="dictionary_remove_term">%1$s entfernen</string>
+    <string name="dictionary_replacements">Ersetzungen</string>
+    <string name="dictionary_replacements_empty">Noch keine Ersetzungen. Lege fest, was aus einem gesprochenen Wort werden soll.</string>
+    <string name="dictionary_add_replacement">Ersetzung hinzufügen</string>
+    <string name="dictionary_spoken_label">Gesprochen, z. B. mfg</string>
+    <string name="dictionary_written_label">Geschrieben, z. B. Mit freundlichen Grüßen</string>
+    <string name="dictionary_spoken">gesprochen: %1$s</string>
+    <string name="dictionary_remove_replacement">Ersetzung für %1$s entfernen</string>
+    <string name="dictionary_import">Importieren</string>
+    <string name="dictionary_export">Exportieren</string>
+    <string name="dictionary_footer">Begriffe schreibt Klartext so, wie du sie hier einträgst, auch wenn sie leicht anders erkannt werden. Ersetzungen gelten nur für ganze Wörter. Die Datei ist eine Textdatei mit einem Begriff pro Zeile und Ersetzungen als „gesprochen -> geschrieben“.</string>
+    <string name="dictionary_import_added">Hinzugefügt: %1$s und %2$s.</string>
+    <string name="dictionary_import_nothing_new">Alles schon im Wörterbuch.</string>
+    <string name="dictionary_import_invalid">In der Datei steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile.</string>
+    <plurals name="terms">
+        <item quantity="one">%d Begriff</item>
+        <item quantity="other">%d Begriffe</item>
+    </plurals>
+    <plurals name="replacements">
+        <item quantity="one">%d Ersetzung</item>
+        <item quantity="other">%d Ersetzungen</item>
+    </plurals>
 </resources>

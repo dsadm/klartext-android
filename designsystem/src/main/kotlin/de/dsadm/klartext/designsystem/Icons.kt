@@ -41,6 +41,26 @@ object KlartextIcons {
         }
     }
 
+    val Entfernen: ImageVector by lazy {
+        strokeIcon("Entfernen") {
+            moveTo(6f, 6f); lineTo(18f, 18f)
+            moveTo(18f, 6f); lineTo(6f, 18f)
+        }
+    }
+
+    val Plus: ImageVector by lazy {
+        strokeIcon("Plus") {
+            moveTo(12f, 5f); verticalLineTo(19f)
+            moveTo(5f, 12f); horizontalLineTo(19f)
+        }
+    }
+
+    val Weiter: ImageVector by lazy {
+        strokeIcon("Weiter") {
+            moveTo(9f, 6f); lineTo(15f, 12f); lineTo(9f, 18f)
+        }
+    }
+
     private fun strokeIcon(name: String, block: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit) =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(
