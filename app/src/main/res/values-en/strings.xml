@@ -73,4 +73,31 @@
         <item quantity="other">%d apps</item>
     </plurals>
     <string name="appmodes_summary">Default: %1$s · %2$s</string>
+
+    <string name="setup_title">Set up</string>
+    <string name="setup_intro">Four short steps, then you can dictate in any app.</string>
+    <string name="setup_ready">Done. Open an app, tap a text field and hold the yellow button.</string>
+    <string name="setup_done">Done</string>
+    <string name="setup_optional">Optional. %1$s</string>
+    <string name="setup_enable_title">Enable keyboard</string>
+    <string name="setup_enable_text">Turn on Klartext under keyboards in the Android settings.</string>
+    <string name="setup_enable_action">Open settings</string>
+    <string name="setup_select_title">Choose Klartext</string>
+    <string name="setup_select_text">Choose Klartext as your keyboard. “ABC” always takes you back to your usual keyboard.</string>
+    <string name="setup_select_action">Choose keyboard</string>
+    <string name="setup_mic_title">Allow microphone</string>
+    <string name="setup_mic_text">Klartext only listens while you hold or have tapped the button.</string>
+    <string name="setup_mic_blocked">The microphone is blocked. Allow it in the app settings under permissions.</string>
+    <string name="setup_mic_action">Allow microphone</string>
+    <string name="setup_mic_settings">Open app settings</string>
+    <string name="setup_model_title">Download speech model</string>
+    <string name="setup_model_text">About 670 MB once, best on Wi-Fi. After that Klartext recognises speech without internet.</string>
+    <string name="setup_model_action">Go to speech model</string>
+    <string name="setup_provider_title">Set up provider</string>
+    <string name="setup_provider_text">For Clean, Calm and Casual. Verbatim works without.</string>
+    <string name="setup_provider_action">Set up provider</string>
+    <plurals name="setup_open">
+        <item quantity="one">%d step left</item>
+        <item quantity="other">%d steps left</item>
+    </plurals>
 </resources>

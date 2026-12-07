@@ -80,4 +80,33 @@
         <item quantity="other">%d Apps</item>
     </plurals>
     <string name="appmodes_summary">Standard: %1$s · %2$s</string>
+
+    <!-- Einrichtung -->
+    <string name="setup_title">Einrichten</string>
+    <string name="setup_intro">Vier kurze Schritte, dann diktierst du in jeder App.</string>
+    <string name="setup_ready">Fertig. Öffne eine App, tippe in ein Textfeld und halte den gelben Knopf.</string>
+    <string name="setup_step_title">%1$d · %2$s</string>
+    <string name="setup_done">Erledigt</string>
+    <string name="setup_optional">Optional. %1$s</string>
+    <string name="setup_enable_title">Tastatur aktivieren</string>
+    <string name="setup_enable_text">Schalte Klartext in den Android-Einstellungen bei den Tastaturen ein.</string>
+    <string name="setup_enable_action">Einstellungen öffnen</string>
+    <string name="setup_select_title">Klartext auswählen</string>
+    <string name="setup_select_text">Wähle Klartext als Tastatur. Mit „ABC“ kommst du jederzeit zurück zu deiner normalen Tastatur.</string>
+    <string name="setup_select_action">Tastatur wählen</string>
+    <string name="setup_mic_title">Mikrofon erlauben</string>
+    <string name="setup_mic_text">Klartext hört nur zu, solange du den Knopf hältst oder angetippt hast.</string>
+    <string name="setup_mic_blocked">Das Mikrofon ist gesperrt. Erlaube es in den App-Einstellungen unter Berechtigungen.</string>
+    <string name="setup_mic_action">Mikrofon erlauben</string>
+    <string name="setup_mic_settings">App-Einstellungen öffnen</string>
+    <string name="setup_model_title">Sprachmodell laden</string>
+    <string name="setup_model_text">Einmal etwa 670 MB, am besten im WLAN. Danach erkennt Klartext Sprache ohne Internet.</string>
+    <string name="setup_model_action">Zum Sprachmodell</string>
+    <string name="setup_provider_title">Anbieter einrichten</string>
+    <string name="setup_provider_text">Für Sauber, Gelassen und Locker. Wörtlich funktioniert ohne.</string>
+    <string name="setup_provider_action">Anbieter einrichten</string>
+    <plurals name="setup_open">
+        <item quantity="one">%d Schritt offen</item>
+        <item quantity="other">%d Schritte offen</item>
+    </plurals>
 </resources>

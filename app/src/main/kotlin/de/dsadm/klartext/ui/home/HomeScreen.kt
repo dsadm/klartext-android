@@ -28,7 +28,7 @@ import de.dsadm.klartext.ui.common.modeLabel
 import de.dsadm.klartext.ui.common.modelStatusText
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { MODEL, APP_MODES, DICTIONARY }
+enum class HomeZiel { SETUP, MODEL, APP_MODES, DICTIONARY }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -42,6 +42,15 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
     }
     val dictionary = zustand.settings?.dictionary
     val rows = listOf(
+        HomeRow(
+            HomeZiel.SETUP,
+            stringResource(R.string.setup_title),
+            when (val open = zustand.offeneSchritte) {
+                null -> ""
+                0 -> stringResource(R.string.setup_done)
+                else -> pluralStringResource(R.plurals.setup_open, open, open)
+            },
+        ),
         HomeRow(HomeZiel.MODEL, stringResource(R.string.model_title), modelStatusText(zustand.modelStatus)),
         HomeRow(
             HomeZiel.APP_MODES,

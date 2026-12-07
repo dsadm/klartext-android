@@ -21,6 +21,12 @@ import de.dsadm.klartext.ui.appmodes.AppModesScreen
 import de.dsadm.klartext.ui.appmodes.AppPickerScreen
 import de.dsadm.klartext.nav.HomeRoute
 import de.dsadm.klartext.nav.ModelRoute
+import de.dsadm.klartext.nav.SetupRoute
+import de.dsadm.klartext.core.setup.Setup
+import de.dsadm.klartext.ui.setup.ProviderConfiguredCheck
+import de.dsadm.klartext.ui.setup.SetupFactsReader
+import de.dsadm.klartext.ui.setup.SetupScreen
+import javax.inject.Inject
 import de.dsadm.klartext.ui.dictionary.DictionaryScreen
 import de.dsadm.klartext.ui.home.HomeScreen
 import de.dsadm.klartext.ui.home.HomeZiel
@@ -28,20 +34,25 @@ import de.dsadm.klartext.ui.model.ModelScreen
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var setupFacts: SetupFactsReader
+    @Inject lateinit var providerConfigured: ProviderConfiguredCheck
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Until dictation works, the app opens on the setup assistant (back leads to the overview).
+        val needsSetup = !Setup.isReady(setupFacts.read(providerConfigured()))
         setContent {
             KlartextTheme {
-                Surface { KlartextNav() }
+                Surface { KlartextNav(startWithSetup = needsSetup) }
             }
         }
     }
 }
 
 @Composable
-private fun KlartextNav() {
-    val backStack = rememberNavBackStack(HomeRoute)
+private fun KlartextNav(startWithSetup: Boolean) {
+    val backStack = if (startWithSetup) rememberNavBackStack(HomeRoute, SetupRoute) else rememberNavBackStack(HomeRoute)
     fun open(route: NavKey) {
         if (backStack.lastOrNull() != route) backStack.add(route)
     }
@@ -59,6 +70,7 @@ private fun KlartextNav() {
             entry<HomeRoute> {
                 HomeScreen(onOpen = { ziel ->
                     when (ziel) {
+                        HomeZiel.SETUP -> open(SetupRoute)
                         HomeZiel.MODEL -> open(ModelRoute)
                         HomeZiel.APP_MODES -> open(AppModesRoute)
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
@@ -66,6 +78,7 @@ private fun KlartextNav() {
                 })
             }
             entry<ModelRoute> { ModelScreen(onUp = ::up) }
+            entry<SetupRoute> { SetupScreen(onUp = ::up, onModel = { open(ModelRoute) }, onProvider = {}) }
             entry<DictionaryRoute> { DictionaryScreen(onUp = ::up) }
             entry<AppModesRoute> { AppModesScreen(onUp = ::up, onAppHinzufuegen = { open(AppPickerRoute) }) }
             entry<AppPickerRoute> { AppPickerScreen(onUp = ::up) }
