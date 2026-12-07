@@ -1,10 +1,10 @@
 package de.dsadm.klartext.core.support
 
+import de.dsadm.klartext.core.text.TranscriptPostProcessor
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import java.util.Locale
 
@@ -167,22 +167,18 @@ class SwissSpellingTest {
         assertEquals("Anweisung", SwissSpelling.addingRules(to = "Anweisung", isSwiss = false))
     }
 
-    @Disabled("TranscriptPostProcessor is not part of this port (lives in another package, ported separately)")
     @Test
     fun `post processor keeps German and Austrian text exactly`() {
-        // Swift:
-        // let text = "Die Straße kostet 1.250.000 Euro, CHF 23,50 und „heute“ sagt er ‚ja‘."
-        // let processor = TranscriptPostProcessor(correctCustomTerms: false, removeFillerWords: false)
-        // XCTAssertEqual(processor.process(text), text)
+        val text = "Die Straße kostet 1.250.000 Euro, CHF 23,50 und „heute“ sagt er ‚ja‘."
+        val processor = TranscriptPostProcessor(correctCustomTerms = false, removeFillerWords = false)
+        assertEquals(text, processor.process(text))
     }
 
-    @Disabled("TranscriptPostProcessor is not part of this port (lives in another package, ported separately)")
     @Test
     fun `post processor ends with the Swiss step`() {
-        // Swift:
-        // var processor = TranscriptPostProcessor(correctCustomTerms: false, removeFillerWords: false)
-        // processor.swissSpelling = true
-        // XCTAssertEqual(processor.process("Die Straße ist groß."), "Die Strasse ist gross.")
+        val processor = TranscriptPostProcessor(correctCustomTerms = false, removeFillerWords = false)
+            .copy(swissSpelling = true)
+        assertEquals("Die Strasse ist gross.", processor.process("Die Straße ist groß."))
     }
 
     @Test

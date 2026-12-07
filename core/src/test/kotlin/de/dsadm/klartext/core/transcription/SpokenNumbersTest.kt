@@ -1,7 +1,8 @@
 package de.dsadm.klartext.core.transcription
 
+import de.dsadm.klartext.core.text.TermReplacement
+import de.dsadm.klartext.core.text.TranscriptPostProcessor
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 class SpokenNumbersTest {
@@ -464,100 +465,80 @@ class SpokenNumbersTest {
         )
     }
 
-    // Whole pipeline
-    //
-    // These run SpokenNumbers inside TranscriptPostProcessor, which is not part of this port
-    // (it is ported separately). The Swift bodies are kept as comments so they can be enabled
-    // once TranscriptPostProcessor exists in Kotlin.
-    //
-    // private func processor(swiss: Bool = false, language: String = "de") -> TranscriptPostProcessor {
-    //     TranscriptPostProcessor(language: language, swissSpelling: swiss)
-    // }
+    // Whole pipeline: SpokenNumbers inside TranscriptPostProcessor
 
+    private fun processor(swiss: Boolean = false, language: String = "de") =
+        TranscriptPostProcessor(language = language, swissSpelling = swiss)
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline standard german`() {
-        // assertEquals(
-        //     processor().process("Das kostet zwölftausendfünfhundert Franken."),
-        //     "Das kostet 12500 Franken."
-        // )
+        assertEquals("Das kostet 12500 Franken.", processor().process("Das kostet zwölftausendfünfhundert Franken."))
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline swiss groups the converted number`() {
-        // let p = processor(swiss: true)
-        // assertEquals(p.process("Das kostet zwölftausendfünfhundert Franken."), "Das kostet 12’500 Franken.")
-        // assertEquals(p.process("zwölftausendfünfhundert Franken"), "12’500 Franken")
-        // assertEquals(p.process("Wir zahlen CHF zwölftausendfünfhundert."), "Wir zahlen CHF 12’500.")
-        // assertEquals(p.process("Das sind zwei Millionen dreihunderttausend Euro."), "Das sind 2’300’000 Euro.")
-        // assertEquals(p.process("Das sind zwei Millionen Franken."), "Das sind 2 Millionen Franken.")
-        // assertEquals(p.process("Das sind zwanzig Franken."), "Das sind 20 Franken.")
-        // assertEquals(p.process("Es sind drei Komma fünf Prozent."), "Es sind 3,5 Prozent.")
+        val p = processor(swiss = true)
+        assertEquals("Das kostet 12’500 Franken.", p.process("Das kostet zwölftausendfünfhundert Franken."))
+        assertEquals("12’500 Franken", p.process("zwölftausendfünfhundert Franken"))
+        assertEquals("Wir zahlen CHF 12’500.", p.process("Wir zahlen CHF zwölftausendfünfhundert."))
+        assertEquals("Das sind 2’300’000 Euro.", p.process("Das sind zwei Millionen dreihunderttausend Euro."))
+        assertEquals("Das sind 2 Millionen Franken.", p.process("Das sind zwei Millionen Franken."))
+        assertEquals("Das sind 20 Franken.", p.process("Das sind zwanzig Franken."))
+        assertEquals("Es sind 3,5 Prozent.", p.process("Es sind drei Komma fünf Prozent."))
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline model comma as decimal comma`() {
-        // assertEquals(processor().process("Drei, fünf Prozent."), "3,5 Prozent.")
-        // let swiss = processor(swiss: true)
-        // // Percent keeps the comma, an amount with two decimals gets the Swiss point.
-        // assertEquals(swiss.process("Drei, fünf Prozent."), "3,5 Prozent.")
-        // assertEquals(swiss.process("Zwei Komma fünf null Franken."), "2.50 Franken.")
-        // assertEquals(swiss.process("Zwei, fünf Franken."), "2,5 Franken.")
-        // assertEquals(processor().process("Zwei Komma fünf null Franken."), "2,50 Franken.")
-        // assertEquals(processor().process("Wir kaufen drei, fünf, sieben Äpfel."), "Wir kaufen drei, fünf, sieben Äpfel.")
+        assertEquals("3,5 Prozent.", processor().process("Drei, fünf Prozent."))
+        val swiss = processor(swiss = true)
+        // Percent keeps the comma, an amount with two decimals gets the Swiss point.
+        assertEquals("3,5 Prozent.", swiss.process("Drei, fünf Prozent."))
+        assertEquals("2.50 Franken.", swiss.process("Zwei Komma fünf null Franken."))
+        assertEquals("2,5 Franken.", swiss.process("Zwei, fünf Franken."))
+        assertEquals("2,50 Franken.", processor().process("Zwei Komma fünf null Franken."))
+        assertEquals("Wir kaufen drei, fünf, sieben Äpfel.", processor().process("Wir kaufen drei, fünf, sieben Äpfel."))
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline keeps small numbers as words`() {
-        // assertEquals(processor().process("Wir sind zwei Personen."), "Wir sind zwei Personen.")
-        // assertEquals(processor(swiss: true).process("Wir sind zwei Personen."), "Wir sind zwei Personen.")
+        assertEquals("Wir sind zwei Personen.", processor().process("Wir sind zwei Personen."))
+        assertEquals("Wir sind zwei Personen.", processor(swiss = true).process("Wir sind zwei Personen."))
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline english is untouched`() {
-        // assertEquals(
-        //     processor(language: "en").process("It costs zwölftausendfünfhundert Franken."),
-        //     "It costs zwölftausendfünfhundert Franken."
-        // )
-        // var automatic = processor()
-        // automatic.language = TranscriptPostProcessor.automaticLanguage
-        // assertEquals(
-        //     automatic.process("It costs twelve thousand five hundred dollars, nothing more than that."),
-        //     "It costs twelve thousand five hundred dollars, nothing more than that."
-        // )
+        assertEquals(
+            "It costs zwölftausendfünfhundert Franken.",
+            processor(language = "en").process("It costs zwölftausendfünfhundert Franken."),
+        )
+        val automatic = processor().copy(language = TranscriptPostProcessor.automaticLanguage)
+        assertEquals(
+            "It costs twelve thousand five hundred dollars, nothing more than that.",
+            automatic.process("It costs twelve thousand five hundred dollars, nothing more than that."),
+        )
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline automatic language resolves german`() {
-        // var automatic = processor()
-        // automatic.language = TranscriptPostProcessor.automaticLanguage
-        // assertEquals(
-        //     automatic.process("Das Angebot liegt bei zwölftausendfünfhundert Franken, mehr geht nicht."),
-        //     "Das Angebot liegt bei 12500 Franken, mehr geht nicht."
-        // )
+        val automatic = processor().copy(language = TranscriptPostProcessor.automaticLanguage)
+        assertEquals(
+            "Das Angebot liegt bei 12500 Franken, mehr geht nicht.",
+            automatic.process("Das Angebot liegt bei zwölftausendfünfhundert Franken, mehr geht nicht."),
+        )
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline runs after fixed replacements`() {
-        // var p = processor()
-        // p.replacements = [TermReplacement(spoken: "zwanzig euro", written: "20 €")]
-        // assertEquals(p.process("Das kostet zwanzig Euro."), "Das kostet 20 €.")
+        val p = processor().copy(replacements = listOf(TermReplacement(spoken = "zwanzig euro", written = "20 €")))
+        assertEquals("Das kostet 20 €.", p.process("Das kostet zwanzig Euro."))
     }
 
-    @Disabled("Needs TranscriptPostProcessor, which is not part of this port")
     @Test
     fun `pipeline times are still times`() {
-        // assertEquals(
-        //     processor().process("Der Slot ist von 16 Uhr 45 bis 17 Uhr 5 und kostet zwanzig Euro."),
-        //     "Der Slot ist von 16:45 bis 17:05 Uhr und kostet 20 Euro."
-        // )
+        assertEquals(
+            "Der Slot ist von 16:45 bis 17:05 Uhr und kostet 20 Euro.",
+            processor().process("Der Slot ist von 16 Uhr 45 bis 17 Uhr 5 und kostet zwanzig Euro."),
+        )
     }
 }
 
