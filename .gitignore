@@ -1,0 +1,27 @@
+# Referenz-Repo (nur lokal, nicht Teil von Klartext)
+/reference/
+
+# Gradle / Android
+.gradle/
+build/
+/local.properties
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Signing & Secrets – niemals committen
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Modelle werden zur Laufzeit geladen, nie eingecheckt
+*.onnx
