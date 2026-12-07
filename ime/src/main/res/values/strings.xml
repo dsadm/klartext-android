@@ -14,6 +14,11 @@
     <string name="mic_hint_local">Lokal auf dem Gerät · Parakeet</string>
     <string name="mic_start">Diktat starten</string>
     <string name="mic_stop">Diktat beenden</string>
+    <string name="need_microphone">Erlaube Klartext das Mikrofon. Tippe hier, um es einzurichten.</string>
+    <string name="need_model">Lade zuerst das Sprachmodell. Tippe hier, um es zu laden.</string>
+    <string name="mic_unavailable">Das Mikrofon ist gerade belegt. Beende die andere Aufnahme und versuch es noch mal.</string>
+    <string name="nothing_heard">Ich habe nichts gehört. Halte den Knopf und sprich etwas lauter.</string>
+    <string name="recognition_failed">Die Erkennung hat nicht geklappt. Versuch es noch mal.</string>
     <string name="password_field">In Passwortfeldern diktiert Klartext nicht.</string>
 
     <string name="key_abc">ABC</string>

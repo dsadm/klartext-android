@@ -9,6 +9,8 @@ data class KeyboardState(
     val phase: Phase = Phase.IDLE,
     val dictationAllowed: Boolean = true,
     @StringRes val message: Int? = null,
+    /** Tapping the message opens the Klartext app (setup). */
+    val messageOpensApp: Boolean = false,
 ) {
     enum class Phase { IDLE, LISTENING, WORKING }
 }

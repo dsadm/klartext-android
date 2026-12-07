@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -68,6 +69,7 @@ interface KeyboardActions {
     fun onSpace()
     fun onDelete()
     fun onSwitchKeyboard()
+    fun onMessageClick()
 }
 
 @Composable
@@ -200,7 +202,16 @@ private fun MicArea(state: KeyboardState, actions: KeyboardActions) {
         style = MaterialTheme.typography.labelSmall,
         color = if (state.message != null) KlartextColors.Markergelb else KlartextColors.GrauAufTinte,
         textAlign = TextAlign.Center,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier
+            .then(
+                if (state.messageOpensApp) {
+                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = actions::onMessageClick)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -309,4 +320,5 @@ private object PreviewActions : KeyboardActions {
     override fun onSpace() = Unit
     override fun onDelete() = Unit
     override fun onSwitchKeyboard() = Unit
+    override fun onMessageClick() = Unit
 }

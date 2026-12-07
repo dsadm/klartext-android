@@ -13,6 +13,11 @@
     <string name="mic_hint_local">On your device · Parakeet</string>
     <string name="mic_start">Start dictation</string>
     <string name="mic_stop">Stop dictation</string>
+    <string name="need_microphone">Allow Klartext to use the microphone. Tap here to set it up.</string>
+    <string name="need_model">Download the speech model first. Tap here to download it.</string>
+    <string name="mic_unavailable">The microphone is busy. Stop the other recording and try again.</string>
+    <string name="nothing_heard">I didn’t hear anything. Hold the button and speak a bit louder.</string>
+    <string name="recognition_failed">Recognition didn’t work. Please try again.</string>
     <string name="password_field">Klartext doesn’t dictate into password fields.</string>
 
     <string name="key_abc_description">Back to previous keyboard</string>

@@ -28,3 +28,6 @@ secrets.properties
 
 # Agent-Arbeitskopien
 /.claude/worktrees/
+
+# sherpa-onnx wird beim ersten Gradle-Lauf geladen und geprüft
+/third_party/

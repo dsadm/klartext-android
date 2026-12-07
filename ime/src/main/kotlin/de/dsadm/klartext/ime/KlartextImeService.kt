@@ -23,6 +23,16 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import de.dsadm.klartext.stt.AudioRecorder
+import de.dsadm.klartext.stt.RecognizerProvider
+import de.dsadm.klartext.stt.model.ModelStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import android.content.Intent
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.ime.MicGesture.Action
@@ -36,6 +46,7 @@ import kotlinx.coroutines.flow.update
  * The dictation keyboard. Hosts Compose, so it provides the lifecycle, saved-state and
  * view-model owners an Activity would normally provide.
  */
+@AndroidEntryPoint
 class KlartextImeService :
     InputMethodService(),
     LifecycleOwner,
@@ -51,8 +62,13 @@ class KlartextImeService :
     override val savedStateRegistry: SavedStateRegistry get() = savedStateController.savedStateRegistry
     override val viewModelStore: ViewModelStore get() = store
 
+    @Inject lateinit var modelStore: ModelStore
+    @Inject lateinit var recognizers: RecognizerProvider
+
     private val state = MutableStateFlow(KeyboardState())
     private val gesture = MicGesture()
+    private val recorder by lazy { AudioRecorder(this) }
+    private var work: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -85,9 +101,9 @@ class KlartextImeService :
         super.onStartInputView(info, restarting)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         stopListening()
-        state.update {
-            it.copy(dictationAllowed = FieldPolicy.allowsDictation(info.inputType), message = null)
-        }
+        val allowed = FieldPolicy.allowsDictation(info.inputType)
+        state.update { it.copy(dictationAllowed = allowed, message = null, messageOpensApp = false) }
+        if (allowed) warmUp()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -97,6 +113,7 @@ class KlartextImeService :
     }
 
     override fun onDestroy() {
+        recorder.stop()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
         super.onDestroy()
@@ -136,6 +153,11 @@ class KlartextImeService :
         if (!switched) inputMethodManager.showInputMethodPicker()
     }
 
+    override fun onMessageClick() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     // endregion
 
     private val inputMethodManager: InputMethodManager
@@ -143,18 +165,73 @@ class KlartextImeService :
 
     private fun handle(action: Action) {
         when (action) {
-            Action.START -> if (state.value.dictationAllowed) {
-                state.update { it.copy(phase = KeyboardState.Phase.LISTENING, message = null) }
-            } else {
-                gesture.cancel()
-            }
-            Action.STOP -> state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+            Action.START -> startListening()
+            Action.STOP -> finishListening()
             Action.NONE -> Unit
+        }
+    }
+
+    private fun startListening() {
+        val blocker = when {
+            !state.value.dictationAllowed -> R.string.password_field to false
+            state.value.phase == KeyboardState.Phase.WORKING -> null to false
+            !recorder.hasPermission() -> R.string.need_microphone to true
+            !modelStore.isReady -> R.string.need_model to true
+            !recorder.start() -> R.string.mic_unavailable to false
+            else -> null
+        }
+        if (blocker != null) {
+            gesture.cancel()
+            blocker.first?.let { message -> show(message, opensApp = blocker.second) }
+            return
+        }
+        state.update { it.copy(phase = KeyboardState.Phase.LISTENING, message = null, messageOpensApp = false) }
+    }
+
+    private fun finishListening() {
+        if (!recorder.isRecording && state.value.phase != KeyboardState.Phase.LISTENING) return
+        val samples = recorder.stop()
+        val recognizer = recognizers.get() ?: run {
+            show(R.string.need_model, opensApp = true)
+            return
+        }
+        val connection = currentInputConnection
+        val before = connection?.getTextBeforeCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
+        val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
+        state.update { it.copy(phase = KeyboardState.Phase.WORKING) }
+        work = lifecycleScope.launch {
+            val result = DictationPipeline(recognizer).run(samples, before, after)
+            when (result) {
+                is DictationPipeline.Result.Insert -> {
+                    currentInputConnection?.commitText(result.text, 1)
+                    state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+                }
+                DictationPipeline.Result.NothingHeard -> show(R.string.nothing_heard)
+                DictationPipeline.Result.RecognitionFailed -> show(R.string.recognition_failed)
+            }
+        }
+    }
+
+    private fun show(message: Int, opensApp: Boolean = false) {
+        state.update { it.copy(phase = KeyboardState.Phase.IDLE, message = message, messageOpensApp = opensApp) }
+    }
+
+    /** Loading the model takes a few seconds; start it as soon as the keyboard opens. */
+    private fun warmUp() {
+        lifecycleScope.launch(Dispatchers.Default) {
+            runCatching { recognizers.get()?.warmUp() }
         }
     }
 
     private fun stopListening() {
         gesture.cancel()
-        state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+        if (recorder.isRecording) recorder.stop()
+        if (state.value.phase == KeyboardState.Phase.LISTENING) {
+            state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+        }
+    }
+
+    private companion object {
+        const val CONTEXT_CHARS = 200
     }
 }
