@@ -1,6 +1,6 @@
 # Klartext
 
-Diktier-Tastatur für Android. Plan und Meilensteine: `PLAN.md`.
+Diktier-Tastatur für Android. Plan, Entscheidungen und Tickets: `PLAN.md`.
 
 ## Agent skills
 

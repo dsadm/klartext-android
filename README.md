@@ -4,7 +4,7 @@
 
 Klartext ist eine Diktier-Tastatur für Android. Du hältst den Mikrofon-Knopf, sprichst und lässt los – der Text steht an der Cursorposition, in jeder App.
 
-Die Spracherkennung läuft lokal auf deinem Gerät (Parakeet über sherpa-onnx). Dein Audio verlässt das Gerät nie.
+Die Spracherkennung läuft lokal auf deinem Gerät (Parakeet über sherpa-onnx). Dein Audio verlässt das Gerät nie. Nur in den Modi Sauber, Gelassen und Locker geht der erkannte Text an den Anbieter, den du selbst einrichtest.
 
 > Status: in Entwicklung (Phase 1). Noch kein Release.
 
@@ -60,4 +60,4 @@ Voraussetzungen: JDK 21, Android SDK mit Platform 37.2.
 
 ## Lizenz und Herkunft
 
-MIT, siehe [LICENSE](LICENSE). Teile der Textlogik sind aus [Blitztext](https://github.com/cmagnussen/blitztext-app) (MIT) portiert; Details und weitere Komponenten in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Klartext ist ein eigenständiges Projekt und steht in keiner Verbindung zu Blitztext.
+MIT, siehe [LICENSE](LICENSE). Teile der Textlogik werden aus [Blitztext](https://github.com/cmagnussen/blitztext-app) (MIT) portiert; Details und weitere Komponenten in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Klartext ist ein eigenständiges Projekt und steht in keiner Verbindung zu Blitztext.

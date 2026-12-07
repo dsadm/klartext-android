@@ -6,12 +6,12 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 
 | Thema | Entscheidung | Warum |
 |---|---|---|
-| Sprache/Build | Kotlin 2.x, Gradle Kotlin DSL, Version Catalog (`libs.versions.toml`), JDK 21 | Standard, reproduzierbar |
+| Sprache/Build | Kotlin 2.x, Gradle Kotlin DSL, Version Catalog (`libs.versions.toml`); Bauen mit JDK 21, Bytecode-Ziel Java 17 | Standard, reproduzierbar |
 | SDK | `minSdk 26`, `targetSdk 37`, `compileSdk 37.2` | Vorgabe ≥ 26 und aktuelles targetSdk; OkHttp 5.5 verlangt compileSdk ≥ 37 |
 | ABIs | `arm64-v8a` (+ `x86_64` nur Debug für Emulator) | Parakeet 0.6B braucht 64-bit und ~1,5 GB RAM; hält APK klein |
 | UI | Jetpack Compose + Material 3, **auch in der Tastatur** (ComposeView im `InputMethodService` mit eigenem Lifecycle-/SavedState-Owner) | Skill setzt Compose voraus; ein Theme für App und IME |
 | Architektur | UDF: unveränderlicher `…Zustand` pro Screen als `StateFlow`, stateless `…Inhalt`-Composables, Android-freie ViewModels | Skill `architecture.md` |
-| DI | Hilt (`:app`, `:ime`), `:core` ohne DI-Abhängigkeit | Skill |
+| DI | Hilt (`:app`; `:ime` ab Ticket 2), `:core` ohne DI-Abhängigkeit | Skill |
 | Navigation | Navigation 3 | Skill: neue Apps |
 | Persistenz | DataStore (Einstellungen, Modus pro App, Wörterbuch als JSON) | Kleine Datenmengen, kein Room nötig |
 | API-Key | AES-GCM-Schlüssel im **Android Keystore**, Key verschlüsselt in DataStore | `EncryptedSharedPreferences` ist deprecated; Keystore erfüllt die Vorgabe |
