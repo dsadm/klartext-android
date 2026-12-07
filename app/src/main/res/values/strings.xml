@@ -2,4 +2,29 @@
 <resources>
     <string name="app_name">Klartext</string>
     <string name="claim">Gesagt. Geschrieben.</string>
+    <string name="nav_up">Zurück</string>
+    <string name="cancel">Abbrechen</string>
+
+    <!-- Sprachmodell -->
+    <string name="model_title">Sprachmodell</string>
+    <string name="model_name">Parakeet TDT 0.6B v3</string>
+    <string name="model_status_checking">Wird geprüft …</string>
+    <string name="model_status_not_loaded">Nicht geladen</string>
+    <string name="model_status_downloading">Lädt · %1$s von %2$s</string>
+    <string name="model_status_verifying">Prüft die Dateien …</string>
+    <string name="model_status_ready">Bereit</string>
+    <string name="model_error_no_storage">Kein Speicher verfügbar. Prüfe den Gerätespeicher und versuch es noch mal.</string>
+    <string name="model_error_space">Nicht genug Speicherplatz. Mach etwas Platz frei und lade erneut.</string>
+    <string name="model_error_network">Download abgebrochen. Prüfe deine Verbindung und lade erneut.</string>
+    <string name="model_error_corrupt">Die Dateien waren beschädigt und wurden entfernt. Lade das Modell erneut.</string>
+    <string name="model_load">Modell laden</string>
+    <string name="model_retry">Erneut laden</string>
+    <string name="model_cancel">Download abbrechen</string>
+    <string name="model_delete">Entfernen</string>
+    <string name="model_footer">Klartext erkennt Sprache mit diesem Modell direkt auf deinem Gerät. Dein Audio verlässt das Gerät nie. Das Modell braucht etwa %1$s Speicher und kommt von NVIDIA (Lizenz CC-BY-4.0).</string>
+    <string name="model_consent_title">Sprachmodell laden?</string>
+    <string name="model_consent_text">Das Modell ist etwa %1$s groß. Lade es am besten im WLAN. Es wird einmal heruntergeladen und bleibt auf deinem Gerät.</string>
+    <string name="model_consent_confirm">Laden</string>
+    <string name="model_delete_title">Sprachmodell entfernen?</string>
+    <string name="model_delete_text">Ohne Modell kann Klartext nicht diktieren. Du kannst es jederzeit neu laden.</string>
 </resources>

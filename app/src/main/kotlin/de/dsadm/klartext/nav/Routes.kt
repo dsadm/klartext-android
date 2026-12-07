@@ -1,0 +1,7 @@
+package de.dsadm.klartext.nav
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+@Serializable data object HomeRoute : NavKey
+@Serializable data object ModelRoute : NavKey
