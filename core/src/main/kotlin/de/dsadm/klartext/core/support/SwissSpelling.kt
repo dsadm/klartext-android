@@ -1,5 +1,7 @@
 package de.dsadm.klartext.core.support
 
+import de.dsadm.klartext.core.UnicodeRegex
+
 import de.dsadm.klartext.core.text.LanguageGuess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -163,10 +165,10 @@ object SwissSpelling {
     const val groupSeparator = "’"
 
     /**
-     * All patterns use `(?U)` so that `\b`, `\d` and `\s` are Unicode-aware like ICU's in
+     * All patterns go through `UnicodeRegex` so that `\b`, `\d` and `\s` are Unicode-aware like ICU's in
      * `NSRegularExpression`; Java's defaults are ASCII-only.
      */
-    private fun regex(pattern: String, vararg options: RegexOption) = Regex("(?U)$pattern", options.toSet())
+    private fun regex(pattern: String, vararg options: RegexOption) = UnicodeRegex(pattern, options.toSet())
 
     /**
      * "1.250.000", "12 500" with fixed spaces, or "12'500" with the straight apostrophe some

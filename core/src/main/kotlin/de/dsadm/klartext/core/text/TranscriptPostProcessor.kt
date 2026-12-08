@@ -1,5 +1,7 @@
 package de.dsadm.klartext.core.text
 
+import de.dsadm.klartext.core.UnicodeRegex
+
 import de.dsadm.klartext.core.support.SwissSpelling
 import de.dsadm.klartext.core.transcription.SpokenEmailAddress
 import de.dsadm.klartext.core.transcription.SpokenNumbers
@@ -76,7 +78,7 @@ data class TranscriptPostProcessor(
     companion object {
         // Replacements
 
-        private val spokenWordSeparator = Regex("""(?U)[\s\-]+""")
+        private val spokenWordSeparator = UnicodeRegex("""[\s\-]+""")
 
         /**
          * Case-insensitive, whole words only; spaces and hyphens between the spoken words
@@ -93,7 +95,7 @@ data class TranscriptPostProcessor(
             for ((spoken, written) in rules) {
                 val words = spoken.split(spokenWordSeparator).filter { it.isNotEmpty() }.map(Regex::escape)
                 if (words.isEmpty()) continue
-                val pattern = """(?U)(?iu)(?<![\p{L}\p{N}])""" + words.joinToString("""[\s\-]+""") + """(?![\p{L}\p{N}])"""
+                val pattern = UnicodeRegex.FLAG + """(?iu)(?<![\p{L}\p{N}])""" + words.joinToString("""[\s\-]+""") + """(?![\p{L}\p{N}])"""
                 result = Regex(pattern).replace(result, Regex.escapeReplacement(written))
             }
             return result

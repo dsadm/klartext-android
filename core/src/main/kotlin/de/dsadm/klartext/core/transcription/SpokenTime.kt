@@ -1,5 +1,7 @@
 package de.dsadm.klartext.core.transcription
 
+import de.dsadm.klartext.core.UnicodeRegex
+
 import java.util.Locale
 
 /**
@@ -13,12 +15,12 @@ object SpokenTime {
     /**
      * "16 Uhr 45" -> "16:45 Uhr". The minutes must end the clause or be followed by a
      * lower-case word: a capitalised word after them is a noun the number counts.
-     * `(?U)` makes `\b`, `\d` and `\s` Unicode-aware like ICU's.
+     * `UnicodeRegex` makes `\b`, `\d` and `\s` Unicode-aware like ICU's.
      */
     private val time =
-        Regex("""(?U)(?<![\d:.,])\b([01]?\d|2[0-3]) Uhr (\d{1,2})\b(?![\d:.,]\d)(?=$|[^\s\p{L}\d]|\s+\p{Ll})""")
+        UnicodeRegex("""(?<![\d:.,])\b([01]?\d|2[0-3]) Uhr (\d{1,2})\b(?![\d:.,]\d)(?=$|[^\s\p{L}\d]|\s+\p{Ll})""")
 
-    private val doubleUhr = Regex("""(?U)\b(\d{1,2}:\d{2}) Uhr (bis) (\d{1,2}:\d{2}) Uhr\b""")
+    private val doubleUhr = UnicodeRegex("""\b(\d{1,2}:\d{2}) Uhr (bis) (\d{1,2}:\d{2}) Uhr\b""")
 
     fun format(text: String, language: String): String {
         if (!language.lowercase().startsWith("de")) return text

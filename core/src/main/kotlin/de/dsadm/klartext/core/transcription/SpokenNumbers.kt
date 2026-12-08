@@ -1,5 +1,7 @@
 package de.dsadm.klartext.core.transcription
 
+import de.dsadm.klartext.core.UnicodeRegex
+
 import java.text.Normalizer
 
 /**
@@ -99,12 +101,12 @@ object SpokenNumbers {
      * decimal comma) -> "3,5 Prozent". One digit after the comma, a unit right behind it,
      * and not the item of a list ("3, 5, 7 Prozent").
      *
-     * `(?U)` makes `\d` Unicode-aware like ICU's; `(?iu)` is ICU's Unicode case folding.
+     * `UnicodeRegex` makes `\d` Unicode-aware like ICU's; `(?iu)` is ICU's Unicode case folding.
      */
     private val digitDecimal: Regex = run {
         val unitAlternatives = unitWords.sortedByDescending { it.length }.joinToString("|")
-        Regex(
-            """(?U)(?iu)(?<![\d.,’'\p{L}/@-])(?<!\d, )(\d{1,3})(?:, Komma,? | Komma,? |, )(\d)(?=(?: ?%| (?:""" +
+        UnicodeRegex(
+            """(?iu)(?<![\d.,’'\p{L}/@-])(?<!\d, )(\d{1,3})(?:, Komma,? | Komma,? |, )(\d)(?=(?: ?%| (?:""" +
                 unitAlternatives + """))(?![\p{L}\d-]))""",
         )
     }
@@ -195,7 +197,7 @@ object SpokenNumbers {
 
     private val wordPattern = Regex("""[\p{L}\p{M}]+""")
 
-    private val currencyBeforePattern = Regex("""(?U)(?:^|[\s(„"«])(?:CHF|EUR|USD|GBP|SFr\.|Fr\.|€|\$|£) ?$""")
+    private val currencyBeforePattern = UnicodeRegex("""(?:^|[\s(„"«])(?:CHF|EUR|USD|GBP|SFr\.|Fr\.|€|\$|£) ?$""")
 
     private class Scanner(val text: String) {
         private val tokens: List<Token> = wordPattern.findAll(text).map {

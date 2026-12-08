@@ -1,5 +1,7 @@
 package de.dsadm.klartext.core.transcription
 
+import de.dsadm.klartext.core.UnicodeRegex
+
 import de.dsadm.klartext.core.text.LanguageGuess
 
 /**
@@ -26,7 +28,7 @@ object SpokenEmailAddress {
     )
 
     /**
-     * Case-insensitive with Unicode case folding ("Ät"), and `(?U)` for Unicode `\s`, as ICU's
+     * Case-insensitive with Unicode case folding ("Ät"), and `UnicodeRegex` for Unicode `\s`, as ICU's
      * `NSRegularExpression` with `.caseInsensitive` behaves.
      */
     private val pattern: Regex = run {
@@ -46,10 +48,10 @@ object SpokenEmailAddress {
         val spacedEnd = """(?:\s\.\s?|\.\s)(?:(?-i:(?:$tld))|(?:$tld)(?=[.!?]?\s*$))"""
         val domain = """$label(?:(?:$spokenDot|\.)$label)*(?:(?:$spokenDot|\.)(?:$tld)|$spacedEnd)"""
         val address = """(?<![\p{L}\p{N}_%+.@-])($local)($at)($domain)(?![\p{L}\p{N}])"""
-        Regex("(?U)(?iu)$address")
+        UnicodeRegex("(?iu)$address")
     }
 
-    private val anyDot = Regex("""(?U)(?iu)\s+(?:punkt|dot)\s+|\s*\.\s*""")
+    private val anyDot = UnicodeRegex("""(?iu)\s+(?:punkt|dot)\s+|\s*\.\s*""")
 
     fun format(text: String): String {
         val matches = pattern.findAll(text).toList()
