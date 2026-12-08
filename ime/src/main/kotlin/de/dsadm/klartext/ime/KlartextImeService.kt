@@ -41,7 +41,9 @@ import de.dsadm.klartext.stt.meeting.MeetingRecording
 import de.dsadm.klartext.stt.model.ModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -149,10 +151,10 @@ class KlartextImeService :
     }
 
     override fun onDestroy() {
-        recorder.stop()
-        // super.onDestroy() still calls onFinishInputView(), which moves the lifecycle to PAUSED;
-        // so only mark the lifecycle destroyed afterwards.
+        // super.onDestroy() still calls onFinishInputView(), which moves the lifecycle to PAUSED and
+        // stops a running recording; so only mark the lifecycle destroyed afterwards.
         super.onDestroy()
+        recorder.close()
         moveLifecycle(Lifecycle.Event.ON_DESTROY)
         store.clear()
     }
@@ -228,11 +230,9 @@ class KlartextImeService :
         val blocker = when {
             !state.value.dictationAllowed -> Hint(R.string.password_field)
             !recorder.hasPermission() -> Hint(R.string.need_microphone, AppTarget.SETUP)
-            !modelStore.isReady -> Hint(R.string.need_model, AppTarget.SETUP)
             // A meeting runs in this same process. Android would let both record and silence one of
             // them, so the keyboard steps back and says the microphone is busy.
             MeetingRecording.isActive -> Hint(R.string.mic_unavailable)
-            !recorder.start() -> Hint(R.string.mic_unavailable)
             else -> null
         }
         if (blocker != null) {
@@ -240,9 +240,28 @@ class KlartextImeService :
             show(blocker)
             return
         }
+        // Show "listening" at once. The model check reads the disk and opening the microphone talks
+        // to the audio server; both can take a moment and must not freeze the keyboard.
         state.update { it.copy(phase = KeyboardState.Phase.LISTENING, hint = null) }
+        opening = lifecycleScope.async {
+            val failure = when {
+                !withContext(Dispatchers.IO) { modelStore.isReady } -> Hint(R.string.need_model, AppTarget.SETUP)
+                !recorder.start() -> Hint(R.string.mic_unavailable)
+                else -> null
+            }
+            if (failure != null) {
+                preparing?.cancel()
+                gesture.cancel()
+                // Released meanwhile: finishListening() shows the hint once it has waited for us.
+                if (state.value.phase == KeyboardState.Phase.LISTENING) show(failure)
+            }
+            failure
+        }
         prepareRewrite()
     }
+
+    /** The microphone being opened for the current press; its result is the hint when that failed. */
+    private var opening: Deferred<Hint?>? = null
 
     /**
      * The on-device model needs seconds to load and read the mode's instruction; do that while the
@@ -267,18 +286,24 @@ class KlartextImeService :
     }
 
     private fun finishListening() {
-        if (!recorder.isRecording && state.value.phase != KeyboardState.Phase.LISTENING) return
-        val samples = recorder.stop()
-        val recognizer = recognizers.get() ?: run {
-            show(Hint(R.string.need_model, AppTarget.SETUP))
-            return
-        }
-        val connection = currentInputConnection
-        val before = connection?.getTextBeforeCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
-        val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
+        if (state.value.phase != KeyboardState.Phase.LISTENING) return
+        val opened = opening ?: return
+        opening = null
         state.update { it.copy(phase = KeyboardState.Phase.WORKING) }
         work = lifecycleScope.launch {
             try {
+                opened.await()?.let { failure ->
+                    show(failure)
+                    return@launch
+                }
+                val samples = recorder.stop()
+                val recognizer = withContext(Dispatchers.IO) { recognizers.get() } ?: run {
+                    show(Hint(R.string.need_model, AppTarget.SETUP))
+                    return@launch
+                }
+                val connection = currentInputConnection
+                val before = connection?.getTextBeforeCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
+                val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
                 val current = settings.value
                 // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
                 val rewriter = current.provider?.let { config ->
@@ -333,7 +358,11 @@ class KlartextImeService :
     private fun stopListening() {
         preparing?.cancel()
         gesture.cancel()
-        if (recorder.isRecording) recorder.stop()
+        opening?.let {
+            it.cancel()
+            opening = null
+            recorder.cancel() // queued behind a start that is already under way
+        }
         if (state.value.phase == KeyboardState.Phase.LISTENING) {
             state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
         }

@@ -8,27 +8,48 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /**
  * Records 16 kHz mono float audio into memory. Nothing is written to disk.
  * Recording stops by itself after [maxSeconds] so a forgotten tap can't fill the memory.
+ *
+ * Opening, starting and stopping the microphone are calls into the audio server that can take
+ * hundreds of milliseconds, so they never run on the caller's thread: [start] and [stop] run one
+ * after the other on a control thread, and only the reading thread touches the [AudioRecord]
+ * once it records. That thread also stops and frees it, so it is never freed under a running read.
  */
 class AudioRecorder(private val context: Context, private val maxSeconds: Int = 300) {
-    private var record: AudioRecord? = null
-    private var worker: Thread? = null
-    @Volatile private var running = false
-    private var buffer = FloatArray(0)
-    private var size = 0
-    private val lock = Any()
+    private val executor = Executors.newSingleThreadExecutor { Thread(it, "klartext-audio-control") }
+    private val control = executor.asCoroutineDispatcher()
+    private var session: Session? = null // only touched on [control]
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     /** Starts recording. Returns false when the microphone is not available. */
+    suspend fun start(): Boolean = withContext(control) { open() }
+
+    /** Stops and returns everything recorded since [start]; empty when nothing was recording. */
+    suspend fun stop(): FloatArray = withContext(control) { finish() }
+
+    /** Stops without waiting, e.g. when the keyboard closes; the recording is dropped. */
+    fun cancel() {
+        if (!executor.isShutdown) executor.execute { finish() }
+    }
+
+    /** Stops and frees the control thread. The recorder can't be used afterwards. */
+    fun close() {
+        cancel()
+        executor.shutdown()
+    }
+
     @SuppressLint("MissingPermission") // checked via hasPermission() right before.
-    fun start(): Boolean {
-        if (running || !hasPermission()) return false
+    private fun open(): Boolean {
+        if (session != null || !hasPermission()) return false
         val rate = SpeechRecognizer.SAMPLE_RATE
         val minBytes = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
         if (minBytes <= 0) return false
@@ -42,54 +63,68 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
             audio.release()
             return false
         }
-        synchronized(lock) {
-            buffer = FloatArray(rate * 10)
-            size = 0
-        }
         try {
             audio.startRecording()
         } catch (_: IllegalStateException) {
             audio.release()
             return false
         }
-        record = audio
-        running = true
-        worker = thread(name = "klartext-audio") {
-            val chunk = FloatArray(rate / 10)
-            val limit = rate * maxSeconds
-            while (running) {
-                val read = audio.read(chunk, 0, chunk.size, AudioRecord.READ_BLOCKING)
-                if (read <= 0) continue
-                synchronized(lock) {
-                    if (size + read > limit) {
-                        running = false
-                        return@synchronized
-                    }
-                    if (size + read > buffer.size) buffer = buffer.copyOf(maxOf(buffer.size * 2, size + read))
-                    System.arraycopy(chunk, 0, buffer, size, read)
-                    size += read
-                }
-            }
-        }
+        session = Session(audio, rate, limit = rate * maxSeconds)
         return true
     }
 
-    /** Stops and returns everything recorded since [start]. */
-    fun stop(): FloatArray {
-        running = false
-        worker?.join(1_000)
-        worker = null
-        record?.let {
-            try {
-                it.stop()
-            } catch (_: IllegalStateException) {
-                // Never started properly; release() below still frees the microphone.
-            }
-            it.release()
-        }
-        record = null
-        return synchronized(lock) { buffer.copyOf(size).also { buffer = FloatArray(0); size = 0 } }
+    private fun finish(): FloatArray {
+        val current = session ?: return FloatArray(0)
+        session = null
+        return current.finish()
     }
 
-    val isRecording: Boolean get() = running
+    /** One recording. The reading thread owns [audio] and frees it when its loop ends. */
+    private class Session(private val audio: AudioRecord, rate: Int, private val limit: Int) {
+        @Volatile private var running = true
+        private val lock = Any()
+        private var buffer = FloatArray(rate * 10)
+        private var size = 0
+
+        private val reader = thread(name = "klartext-audio") {
+            try {
+                val chunk = FloatArray(rate / 10)
+                while (running) {
+                    val read = audio.read(chunk, 0, chunk.size, AudioRecord.READ_BLOCKING)
+                    if (read <= 0) continue
+                    synchronized(lock) {
+                        if (size + read > limit) {
+                            running = false
+                            return@synchronized
+                        }
+                        if (size + read > buffer.size) buffer = buffer.copyOf(maxOf(buffer.size * 2, size + read))
+                        System.arraycopy(chunk, 0, buffer, size, read)
+                        size += read
+                    }
+                }
+            } finally {
+                try {
+                    audio.stop()
+                } catch (_: IllegalStateException) {
+                    // Never started properly; release() below still frees the microphone.
+                }
+                audio.release()
+            }
+        }
+
+        /**
+         * Ends the recording and returns its samples. Waits for the current 100 ms read to end;
+         * if the audio driver hangs, it returns what it has and the reader frees the
+         * microphone once the read comes back.
+         */
+        fun finish(): FloatArray {
+            running = false
+            reader.join(STOP_WAIT_MS)
+            return synchronized(lock) { buffer.copyOf(size) }
+        }
+    }
+
+    private companion object {
+        const val STOP_WAIT_MS = 1_000L
+    }
 }

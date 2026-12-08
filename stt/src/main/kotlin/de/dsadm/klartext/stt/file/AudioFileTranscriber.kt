@@ -5,10 +5,12 @@ import android.net.Uri
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.stt.model.SileroVad
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
 import java.io.File
 
 /** State of one file transcription, as emitted by [AudioFileTranscriber.transcribe]. */
@@ -73,7 +75,8 @@ class AudioFileTranscriber(
         }
         val text = LongAudioTranscriber(recognizer, SileroSpeechDetector(vadFile)).transcribe(samples, report)
         send(FileTranscription.Done(text))
-    }.buffer(Channel.CONFLATED)
+    }.flowOn(Dispatchers.IO) // the model checks read preferences and the disk
+        .buffer(Channel.CONFLATED)
 
     private fun AudioDecodeException.Reason.toFailure() = when (this) {
         AudioDecodeException.Reason.UNREADABLE -> FileTranscription.Failure.UNREADABLE
