@@ -195,4 +195,23 @@
     <string name="share_fallback_server">Wörtlich gelassen, weil dein Anbieter einen Fehler gemeldet hat.</string>
     <string name="share_fallback_bad_response">Wörtlich gelassen, weil die Antwort deines Anbieters nicht brauchbar war.</string>
     <string name="share_provider_note">Für diesen Modus geht der Text an deinen Anbieter, die Aufnahme nicht.</string>
+    <!-- Labor (versteckt: fünfmal auf den Schriftzug tippen) -->
+    <string name="labor_title">Labor</string>
+    <string name="labor_intro">Hier testest du, wie gut Gemma direkt auf deinem Gerät umschreibt. Drei Beispieldiktate laufen durch Sauber, Gelassen und Locker. Alles bleibt auf dem Gerät, nur der Modell-Download geht ins Internet.</string>
+    <string name="labor_load">Laden</string>
+    <string name="labor_start">Test starten</string>
+    <string name="labor_stop">Test abbrechen</string>
+    <string name="labor_copy">Kopieren</string>
+    <string name="labor_copied">Ergebnisse kopiert</string>
+    <string name="labor_running_load">%1$s wird in den Speicher geladen …</string>
+    <string name="labor_running">%1$s rechnet · %2$d von %3$d</string>
+    <string name="labor_error_load">Das Modell ließ sich nicht laden. Entferne es und lade es neu.</string>
+    <string name="labor_error_cancelled">Test abgebrochen.</string>
+    <string name="labor_session">%1$s · Laden %2$s · Speicher %3$s · %4$s</string>
+    <string name="labor_rejected">Abgelehnt, Klartext hätte den wörtlichen Text eingefügt. Rohantwort:</string>
+    <string name="labor_failed">Keine Antwort vom Modell.</string>
+    <string name="labor_consent_title">%1$s laden?</string>
+    <string name="labor_consent_text">Das Modell ist etwa %1$s groß. Lade es am besten im WLAN. Es kommt von Hugging Face (ggml-org) und steht unter den Gemma-Nutzungsbedingungen von Google: ai.google.dev/gemma/terms. Mit dem Laden stimmst du ihnen zu.</string>
+    <string name="labor_delete_title">%1$s entfernen?</string>
+    <string name="labor_delete_text">Das Modell wird vom Gerät gelöscht. Du kannst es jederzeit neu laden.</string>
 </resources>

@@ -26,6 +26,8 @@ import de.dsadm.klartext.nav.DictionaryRoute
 import de.dsadm.klartext.ui.appmodes.AppModesScreen
 import de.dsadm.klartext.ui.appmodes.AppPickerScreen
 import de.dsadm.klartext.nav.HomeRoute
+import de.dsadm.klartext.nav.LaborRoute
+import de.dsadm.klartext.ui.labor.LaborScreen
 import de.dsadm.klartext.nav.ModelRoute
 import de.dsadm.klartext.nav.HistoryRoute
 import de.dsadm.klartext.nav.ProviderRoute
@@ -98,6 +100,7 @@ private fun KlartextNav(start: List<NavKey>) {
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
                         HomeZiel.PROVIDER -> open(ProviderRoute)
                         HomeZiel.HISTORY -> open(HistoryRoute)
+                        HomeZiel.LABOR -> open(LaborRoute)
                         HomeZiel.CRASH -> Unit // shown as a dialog on the overview
                     }
                 })
@@ -109,6 +112,7 @@ private fun KlartextNav(start: List<NavKey>) {
             entry<AppPickerRoute> { AppPickerScreen(onUp = ::up) }
             entry<ProviderRoute> { ProviderScreen(onUp = ::up) }
             entry<HistoryRoute> { HistoryScreen(onUp = ::up) }
+            entry<LaborRoute> { LaborScreen(onUp = ::up) }
         },
     )
 }

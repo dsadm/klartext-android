@@ -10,6 +10,8 @@ plugins {
 
 android {
     namespace = "de.dsadm.klartext"
+    // Same NDK as :llm; AGP needs it here to strip debug symbols from the native libraries.
+    ndkVersion = "30.0.16248370"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
@@ -73,6 +75,7 @@ dependencies {
     implementation(project(":ime"))
     implementation(project(":designsystem"))
     implementation(project(":stt"))
+    implementation(project(":llm"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

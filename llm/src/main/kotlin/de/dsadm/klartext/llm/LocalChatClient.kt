@@ -1,0 +1,43 @@
+package de.dsadm.klartext.llm
+
+import de.dsadm.klartext.ai.ChatClient
+import de.dsadm.klartext.ai.ProviderError
+import de.dsadm.klartext.ai.ProviderException
+import kotlinx.coroutines.CancellationException
+
+/**
+ * Lets [de.dsadm.klartext.ai.ModeRewriter] drive the local model with the production prompts,
+ * guards and filters. Every failure becomes [ProviderError.BadResponse], so callers fall back to
+ * the word-for-word text exactly as with a remote provider.
+ */
+class LocalChatClient(private val generator: TextGenerator) : ChatClient {
+    /** The last completion, also when it was rejected; for measurements in the lab. */
+    @Volatile var last: Completion? = null
+        private set
+
+    override suspend fun complete(system: String, user: String): String {
+        last = null
+        val completion = try {
+            generator.complete(system, user, maxTokensFor(user))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw ProviderException(ProviderError.BadResponse)
+        }
+        last = completion
+        val text = completion.text.trim()
+        // A cut-off answer would silently lose the end of the dictation.
+        if (completion.stopReason != Completion.StopReason.END || text.isEmpty()) {
+            throw ProviderException(ProviderError.BadResponse)
+        }
+        return text
+    }
+
+    companion object {
+        /**
+         * Room for the rewritten text: German runs at roughly 3–4 characters per token, a rewrite is
+         * about as long as the input (Locker adds emojis), plus some slack for short dictations.
+         */
+        fun maxTokensFor(user: String): Int = (user.length / 2 + 64).coerceIn(128, 1536)
+    }
+}

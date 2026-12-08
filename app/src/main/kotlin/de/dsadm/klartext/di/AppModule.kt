@@ -14,6 +14,7 @@ import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.ui.labor.LaborUmgebung
 import javax.inject.Singleton
 
 @Module
@@ -42,6 +43,11 @@ object AppModule {
     @Provides
     @Singleton
     fun providers(@ApplicationContext context: Context): Providers = Providers(ProviderKeyStore(context))
+
+    /** Hidden lab for the local model (Ticket 15). */
+    @Provides
+    @Singleton
+    fun laborUmgebung(@ApplicationContext context: Context): LaborUmgebung = LaborUmgebung.android(context)
 
     @Provides
     @Singleton

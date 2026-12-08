@@ -186,4 +186,23 @@
     <string name="share_fallback_server">Kept verbatim because your provider reported an error.</string>
     <string name="share_fallback_bad_response">Kept verbatim because your provider\'s answer was not usable.</string>
     <string name="share_provider_note">For this mode the text goes to your provider, the recording does not.</string>
+    <!-- Lab (hidden: tap the wordmark five times) -->
+    <string name="labor_title">Lab</string>
+    <string name="labor_intro">Test how well Gemma rewrites right on your device. Three sample dictations run through Clean, Calm and Casual. Everything stays on the device, only the model download uses the internet.</string>
+    <string name="labor_load">Download</string>
+    <string name="labor_start">Start test</string>
+    <string name="labor_stop">Stop test</string>
+    <string name="labor_copy">Copy</string>
+    <string name="labor_copied">Results copied</string>
+    <string name="labor_running_load">Loading %1$s into memory …</string>
+    <string name="labor_running">%1$s is working · %2$d of %3$d</string>
+    <string name="labor_error_load">The model could not be loaded. Remove it and download it again.</string>
+    <string name="labor_error_cancelled">Test stopped.</string>
+    <string name="labor_session">%1$s · load %2$s · memory %3$s · %4$s</string>
+    <string name="labor_rejected">Rejected, Klartext would have inserted the word-for-word text. Raw answer:</string>
+    <string name="labor_failed">No answer from the model.</string>
+    <string name="labor_consent_title">Download %1$s?</string>
+    <string name="labor_consent_text">The model is about %1$s. Best use Wi-Fi. It comes from Hugging Face (ggml-org) and is provided under Google\'s Gemma Terms of Use: ai.google.dev/gemma/terms. By downloading it you agree to them.</string>
+    <string name="labor_delete_title">Remove %1$s?</string>
+    <string name="labor_delete_text">The model will be deleted from your device. You can download it again any time.</string>
 </resources>
