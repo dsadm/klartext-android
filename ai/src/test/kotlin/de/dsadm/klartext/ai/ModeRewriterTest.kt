@@ -167,4 +167,11 @@ class ModeRewriterTest {
         assertTrue("Behalte die Anrede bei" in client.system, client.system)
         assertTrue("ohne Einleitung" in client.system, client.system)
     }
+
+    @Test
+    fun `quotes stay when the speaker said Anführungszeichen`() = runTest {
+        val client = FakeClient(answer = "„Ich bin dann mal weg.“")
+        val result = ModeRewriter(client).rewrite("Anführungszeichen ich bin dann mal weg Anführungszeichen", Mode.SAUBER, customTerms = emptyList())
+        assertEquals(RewriteResult.Rewritten("„Ich bin dann mal weg.“"), result)
+    }
 }

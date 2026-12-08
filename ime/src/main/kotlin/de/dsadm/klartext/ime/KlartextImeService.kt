@@ -249,7 +249,8 @@ class KlartextImeService :
         val config = current.provider?.takeIf { it.kind == ProviderKind.ON_DEVICE } ?: return
         val mode = state.value.mode
         if (!mode.needsProvider) return
-        lifecycleScope.launch(Dispatchers.Default) {
+        preparing?.cancel()
+        preparing = lifecycleScope.launch(Dispatchers.Default) {
             try {
                 providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss(), lockerEmojis = current.lockerEmojis)
                     .prepare(mode, current.dictionary.terms)
@@ -322,7 +323,11 @@ class KlartextImeService :
         }
     }
 
+    /** Head start for the on-device model; cancelled when the dictation is dropped. */
+    private var preparing: Job? = null
+
     private fun stopListening() {
+        preparing?.cancel()
         gesture.cancel()
         if (recorder.isRecording) recorder.stop()
         if (state.value.phase == KeyboardState.Phase.LISTENING) {

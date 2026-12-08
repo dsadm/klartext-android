@@ -95,11 +95,14 @@ class ModeRewriter(
         PromptLanguage.ENGLISH -> "Keep how the speaker addresses the reader. Start right with the text, without a preamble and without quotation marks."
     }
 
-    /** Removes one pair of quotation marks around the whole answer, unless the speaker started with one. */
+    /**
+     * Removes one pair of quotation marks around the whole answer, unless the speaker dictated
+     * quotes (a quote mark in the transcript, or the word for it).
+     */
     private fun withoutWrappingQuotes(answer: String, transcript: String): String {
         val pair = QUOTE_PAIRS.firstOrNull { (open, close) -> answer.length > 2 && answer.startsWith(open) && answer.endsWith(close) }
             ?: return answer
-        if (transcript.trimStart().firstOrNull()?.let { first -> QUOTE_PAIRS.any { it.first == first } } == true) return answer
+        if (transcript.any { c -> QUOTE_PAIRS.any { it.first == c || it.second == c } } || SPOKEN_QUOTE.containsMatchIn(transcript)) return answer
         val inner = answer.substring(1, answer.length - 1)
         // "a" und "b": the quotes belong to two parts, not around the whole.
         if (inner.contains(pair.first) || inner.contains(pair.second)) return answer
@@ -108,6 +111,7 @@ class ModeRewriter(
 
     private companion object {
         val QUOTE_PAIRS = listOf('„' to '“', '"' to '"', '“' to '”', '»' to '«', '«' to '»')
+        val SPOKEN_QUOTE = Regex("anführungszeichen|gänsefüßchen|zitat|quote", RegexOption.IGNORE_CASE)
     }
 
     private fun noEmojis(language: PromptLanguage): String = when (language) {

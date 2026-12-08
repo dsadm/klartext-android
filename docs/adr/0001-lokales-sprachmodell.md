@@ -20,4 +20,5 @@ Phase 2 soll Sauber, Gelassen und Locker auch ohne Cloud-Anbieter ermöglichen. 
 
 - APK +22 MB durch native Bibliotheken, Download 2,5 GB nach Zustimmung.
 - Gelassen braucht Prompt-Anpassungen für kleine Modelle (keine Vorrede, Anrede beibehalten, keine Anführungszeichen); der RewriteGuard fängt Ausreißer ab und liefert dann den wörtlichen Text.
-- Ob der lokale Anbieter auch in der Tastatur angeboten wird, entscheidet die Messung nach dem Vorrechnen des Prompts.
+- Bis zur Messung mit vorgerechnetem Prompt ist der lokale Anbieter auch in der Tastatur wählbar, damit er im Alltag gemessen werden kann; die Tastatur rechnet die Anweisung schon beim Sprechen vor. Danach wird entschieden, ob er dort bleibt.
+- Die Anpassungen an Gelassen und das Entfernen umschließender Anführungszeichen gelten für alle Anbieter; sie schaden großen Modellen nicht.

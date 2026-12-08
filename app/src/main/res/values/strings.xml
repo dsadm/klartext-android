@@ -216,7 +216,7 @@
     <string name="labor_delete_text">Das Modell wird vom Gerät gelöscht. Du kannst es jederzeit neu laden.</string>
     <string name="share_fallback_model_missing">Wörtlich gelassen, weil das Modell auf dem Gerät noch nicht geladen ist.</string>
     <string name="provider_kind_device">Auf dem Gerät (Gemma)</string>
-    <string name="provider_device_intro">Gemma 3 4B rechnet direkt auf deinem Handy. Kein Schlüssel, nichts verlässt das Gerät. Dafür ist es langsam: ein Satz dauert etwa 6 Sekunden, ein Absatz bis zu 20.</string>
+    <string name="provider_device_intro">Gemma 3 4B rechnet direkt auf deinem Handy. Kein Schlüssel, nichts verlässt das Gerät. Dafür ist es langsam: gemessen dauerte ein kurzer Satz etwa 14 Sekunden, ein Absatz bis zu 30.</string>
     <string name="provider_device_load">Laden (%1$s)</string>
     <string name="provider_error_model_missing">Das Modell ist noch nicht auf dem Gerät.</string>
 </resources>
