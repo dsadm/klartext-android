@@ -102,7 +102,7 @@ Stand: 08.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 
 | Thema | Entscheidung | Warum |
 |---|---|---|
 | Umfang | Teilen mit Klartext, Verlauf, lokales Sprachmodell, Meetings im Raum | Wahl des Nutzers, Reihenfolge nach Aufwand und Risiko |
-| Lokales Sprachmodell | **Gemini Nano über ML Kit GenAI** (AICore), als zusätzliche Anbieter-Art „Auf dem Gerät“ | Wahl des Nutzers; Pixel 10 hat Gemini Nano 4, kein Download durch Klartext |
+| Lokales Sprachmodell | **Gemma über llama.cpp** (eigenes Modul `:llm`, nativer Build mit NDK/CMake, llama.cpp-Quellen gepinnt), GGUF-Modell nach Zustimmung laden und per SHA-256 prüfen; als Anbieter-Art „Auf dem Gerät“ | Gemini Nano über ML Kit verworfen: ML Kit sendet Nutzungsdaten an Google (Gerät, App, Latenz, Installations-Kennung) ohne Abschaltmöglichkeit – widerspricht „keine Telemetrie“. llama.cpp ist quelloffen und sendet nichts |
 | Lange Audios | Datei dekodieren (MediaExtractor/MediaCodec → 16 kHz mono), mit Silero-VAD in Sprachabschnitte teilen, abschnittsweise Parakeet | Parakeet ist für kurze Stücke gedacht; VAD schneidet an Pausen statt mitten im Wort |
 | Zusatzmodelle | Silero-VAD, pyannote-Segmentierung und Sprecher-Embedding: wie Parakeet gepinnt, mit Zustimmung geladen, SHA-256-geprüft | Gleiche Regeln wie Phase 1 |
 | Berechtigungen | neu nur für Meetings: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS` (Laufzeit-Abfrage erst beim ersten Meeting) | Zustimmung des Nutzers; Benachrichtigung nur während einer Aufnahme |
@@ -110,31 +110,28 @@ Stand: 08.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 
 | Meeting-Audio | nur app-privat, verschlüsselt, wird nach erfolgreicher Abschrift gelöscht (Option „Audio behalten“ aus) | Audio verlässt das Gerät nie und bleibt nur so lange wie nötig |
 | Sharing | Klartext nimmt Audio per `ACTION_SEND` an; nichts wird gespeichert, außer der Verlauf ist an | Kein neuer Speicherort für fremde Sprachnachrichten |
 
-### Risiko Gemini Nano (vor dem Bau prüfen)
+### Risiko lokales Modell (vor dem Bau prüfen)
 
-- Die **Rewriting API** unterstützt laut Doku Deutsch, hat feste Stile (Umformulieren, Professionell, Freundlich, Emojis, Kürzen, Ausführlicher), nimmt aber **höchstens 256 Tokens** Eingabe und ist Beta.
-- Die **Prompt API** (eigene Anweisungen) ist offiziell nur für Englisch und Koreanisch validiert.
-- AICore **blockiert Aufrufe aus dem Hintergrund** (`BACKGROUND_USE_BLOCKED`). Ob eine sichtbare Tastatur als Vordergrund gilt, steht nicht in der Doku.
-- Es gibt ein Kontingent pro App (`BUSY`, `PER_APP_BATTERY_USE_QUOTA_EXCEEDED`).
+- **Geschwindigkeit und Speicher**: Ein 1-B-Modell (Q4, ~0,8 GB) ist schnell, schreibt Deutsch aber holprig; ein 4-B-Modell (Q4, ~2,5 GB) schreibt besser, braucht aber deutlich mehr RAM und Zeit. Parakeet belegt schon ~0,7 GB.
+- **Tastatur**: Ob Umschreiben in der Tastatur schnell genug ist (Ziel: unter ~3 s für einen Absatz), zeigt nur das Gerät.
+- **Lizenz**: Gemma steht unter den Gemma-Nutzungsbedingungen (nicht OSI); Klartext lädt das Modell nur herunter, bündelt es nicht, und zeigt die Bedingungen vor dem Download.
 
-Darum beginnt Phase 2 mit einem Spike auf dem echten Gerät. Je nach Ergebnis: Rewriting-Stile für Sauber/Locker, Prompt API für Gelassen, längere Texte in Sätzen aufteilen – oder das lokale Modell nur in der App (Teilen, Meetings) anbieten und nicht in der Tastatur.
-
-Geplante Zuordnung, falls der Spike passt: Sauber → Professionell, Locker → Freundlich bzw. Emojis (je nach Emoji-Stufe), Gelassen → Prompt API mit dem Gelassen-Prompt, sonst Freundlich. `RewriteGuard` und `InventedDeadlineFilter` laufen wie bei jedem Anbieter danach.
+Darum beginnt Phase 2 mit einem Spike auf dem echten Gerät: llama.cpp bauen, Gemma 1B und 4B laden, die Sauber/Gelassen/Locker-Prompts auf deutschen Beispielen laufen lassen, Zeit und Speicher messen. Ergebnis als ADR. `RewriteGuard` und `InventedDeadlineFilter` laufen danach wie bei jedem Anbieter.
 
 ## Tickets Phase 2
 
 | # | Ticket | Blockiert durch |
 |---|---|---|
-| 15 | **Spike Gemini Nano**: versteckter Test-Screen in der Debug-Version – Verfügbarkeit, Deutsch-Qualität je Stil, Aufruf aus der Tastatur, Latenz. Ergebnis als ADR in `docs/adr/` | – |
+| 15 | **Spike lokales Modell**: Modul `:llm` mit llama.cpp (JNI), versteckter Test-Screen („Labor“) – Gemma 1B/4B laden, Modus-Prompts auf Deutsch, Tokens/s, RAM, Aufruf aus der Tastatur. Ergebnis als ADR in `docs/adr/` | – |
 | 16 | **Lange Audios in `:stt`**: Datei dekodieren und auf 16 kHz mono umrechnen, Silero-VAD (Download + SHA-256), Abschnitte transkribieren und zusammensetzen, Fortschritt, Abbrechen | – |
 | 17 | **Teilen mit Klartext**: Share-Ziel für Audio (WhatsApp-Sprachnachrichten, .opus/.ogg/.m4a/.mp3/.wav), Ergebnis-Screen mit Modus-Wahl, Kopieren, Weiterteilen | 16 |
 | 18 | **Verlauf**: verschlüsselter Speicher, Schalter (aus), 7-Tage-Löschung, Liste mit Kopieren/Löschen/Alles löschen; Tastatur und Teilen schreiben hinein | – |
-| 19 | **Lokales Modell als Anbieter „Auf dem Gerät“**: Umsetzung nach ADR aus 15, Verfügbarkeit und Download über AICore, Fallback-Meldungen in einem Satz | 15 |
+| 19 | **Lokales Modell als Anbieter „Auf dem Gerät“**: Umsetzung nach ADR aus 15, Modell-Download mit Zustimmung und SHA-256, Fallback-Meldungen in einem Satz | 15 |
 | 20 | **Meeting-Aufnahme**: Vordergrund-Dienst mit Mikrofon-Typ, Benachrichtigung mit Stopp, Laufzeit-Rechte, verschlüsselte Aufnahme in app-privatem Speicher | – |
 | 21 | **Meeting-Abschrift mit Sprechern**: sherpa-onnx Speaker Diarization (Modelle laden + SHA-256), Abschrift „Sprecher 1/2…“ zum Umbenennen, Teilen als Text, Audio danach löschen | 16, 20 |
 | 22 | **Meeting-Zusammenfassung** (optional): über eigenen Anbieter oder lokal, mit dem Zusammenfassungs-Prompt und `InventedDeadlineFilter` aus Blitztext | 19, 21 |
 | 23 | Abschluss-Review Phase 2, README und Datenschutz-Abschnitt aktualisieren | 17–22 |
 
-TDD-Nahtstellen (Vorschlag): Resampler und Abschnitts-Zusammensetzung (16), Verlaufs-Ablauf/Löschregel (18), Modus→Stil-Zuordnung und Längen-Aufteilung (19), Sprecher-Zuordnung der Textabschnitte (21). Compose-UI und Gerätedienste werden auf dem Gerät geprüft.
+TDD-Nahtstellen (Vorschlag): Resampler und Abschnitts-Zusammensetzung (16), Verlaufs-Ablauf/Löschregel (18), Prompt-Aufbau und Ausgabe-Bereinigung des lokalen Modells (19), Sprecher-Zuordnung der Textabschnitte (21). Compose-UI und Gerätedienste werden auf dem Gerät geprüft.
 
 Releases: nach jedem Ticket eine Testversion über den Tag-Workflow, damit du auf dem Pixel prüfen kannst.
