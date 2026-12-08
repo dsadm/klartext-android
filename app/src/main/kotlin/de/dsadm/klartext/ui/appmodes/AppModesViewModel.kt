@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.klartext.core.Mode
+import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
 import de.dsadm.klartext.data.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,6 +19,7 @@ data class AppModeZeile(val packageName: String, val label: String, val mode: Mo
 data class AppModesZustand(
     val laedt: Boolean = true,
     val defaultMode: Mode = Mode.WOERTLICH,
+    val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
     val zuordnungen: List<AppModeZeile> = emptyList(),
     /** Installed apps without an assignment, for the picker. */
     val verfuegbar: List<InstalledApp> = emptyList(),
@@ -39,6 +41,7 @@ class AppModesViewModel @Inject constructor(
         AppModesZustand(
             laedt = installed == null,
             defaultMode = settings.defaultMode,
+            lockerEmojis = settings.lockerEmojis,
             zuordnungen = settings.appModes
                 .map { (pkg, mode) -> AppModeZeile(pkg, byPackage[pkg]?.label ?: pkg, mode, pkg in byPackage) }
                 // Assignments for apps that aren't installed stay stored but are listed last.
@@ -49,6 +52,10 @@ class AppModesViewModel @Inject constructor(
 
     fun standardSetzen(mode: Mode) {
         viewModelScope.launch { repository.setDefaultMode(mode) }
+    }
+
+    fun emojisSetzen(density: EmojiDensity?) {
+        viewModelScope.launch { repository.setLockerEmojis(density) }
     }
 
     fun zuordnen(packageName: String, mode: Mode) = edit { it + (packageName to mode) }

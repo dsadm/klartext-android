@@ -136,4 +136,9 @@
     <string name="crash_copy">Copy</string>
     <string name="crash_delete">Delete</string>
     <string name="provider_key_paste">Paste key from clipboard</string>
+    <string name="appmodes_emojis">Emojis in Casual</string>
+    <string name="emojis_off">Off – just a casual tone</string>
+    <string name="emojis_few">Few – one or two per paragraph at most</string>
+    <string name="emojis_medium">Medium – about every one or two sentences</string>
+    <string name="emojis_many">Many – several per sentence</string>
 </resources>

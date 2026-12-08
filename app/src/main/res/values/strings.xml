@@ -145,4 +145,9 @@
     <string name="crash_copy">Kopieren</string>
     <string name="crash_delete">Löschen</string>
     <string name="provider_key_paste">Schlüssel aus der Zwischenablage einfügen</string>
+    <string name="appmodes_emojis">Emojis bei Locker</string>
+    <string name="emojis_off">Aus – nur lockerer Ton</string>
+    <string name="emojis_few">Wenig – höchstens ein, zwei pro Absatz</string>
+    <string name="emojis_medium">Mittel – etwa alle ein, zwei Sätze</string>
+    <string name="emojis_many">Viel – gern mehrere pro Satz</string>
 </resources>

@@ -30,6 +30,7 @@ import de.dsadm.klartext.R
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.designsystem.KlartextIcons
 import de.dsadm.klartext.ui.common.RadioDialog
+import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
 import de.dsadm.klartext.ui.common.ScreenTitle
 import de.dsadm.klartext.ui.common.SettingsScaffold
 import de.dsadm.klartext.ui.common.modeLabel
@@ -41,6 +42,7 @@ fun AppModesScreen(onUp: () -> Unit, onAppHinzufuegen: () -> Unit, viewModel: Ap
         zustand = zustand,
         onUp = onUp,
         onStandard = viewModel::standardSetzen,
+        onEmojis = viewModel::emojisSetzen,
         onZuordnen = viewModel::zuordnen,
         onEntfernen = viewModel::entfernen,
         onAppHinzufuegen = onAppHinzufuegen,
@@ -52,11 +54,13 @@ fun AppModesInhalt(
     zustand: AppModesZustand,
     onUp: () -> Unit,
     onStandard: (Mode) -> Unit,
+    onEmojis: (EmojiDensity?) -> Unit,
     onZuordnen: (String, Mode) -> Unit,
     onEntfernen: (String) -> Unit,
     onAppHinzufuegen: () -> Unit,
 ) {
     var pickDefault by rememberSaveable { mutableStateOf(false) }
+    var pickEmojis by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     SettingsScaffold(title = { ScreenTitle(stringResource(R.string.appmodes_title)) }, onUp = onUp) { padding ->
@@ -69,6 +73,13 @@ fun AppModesInhalt(
                     headlineContent = { Text(stringResource(R.string.appmodes_default)) },
                     supportingContent = { Text(modeLabel(zustand.defaultMode)) },
                     modifier = Modifier.clickable(role = Role.Button) { pickDefault = true },
+                )
+            }
+            item(key = "emojis") {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.appmodes_emojis)) },
+                    supportingContent = { Text(emojiLabel(zustand.lockerEmojis)) },
+                    modifier = Modifier.clickable(role = Role.Button) { pickEmojis = true },
                 )
             }
             item(key = "apps-header") {
@@ -113,6 +124,17 @@ fun AppModesInhalt(
         }
     }
 
+    if (pickEmojis) {
+        RadioDialog(
+            title = stringResource(R.string.appmodes_emojis),
+            options = listOf(null) + EmojiDensity.entries,
+            selected = zustand.lockerEmojis,
+            label = { emojiLabel(it) },
+            onSelect = { onEmojis(it); pickEmojis = false },
+            onDismiss = { pickEmojis = false },
+            dismissLabel = stringResource(R.string.cancel),
+        )
+    }
     if (pickDefault) {
         RadioDialog(
             title = stringResource(R.string.appmodes_default),
@@ -146,3 +168,13 @@ fun AppModesInhalt(
         }
     }
 }
+
+@Composable
+private fun emojiLabel(density: EmojiDensity?): String = stringResource(
+    when (density) {
+        null -> R.string.emojis_off
+        EmojiDensity.WENIG -> R.string.emojis_few
+        EmojiDensity.MITTEL -> R.string.emojis_medium
+        EmojiDensity.VIEL -> R.string.emojis_many
+    },
+)

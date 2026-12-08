@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.dsadm.klartext.ai.ProviderConfig
 import de.dsadm.klartext.core.Mode
+import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
 import de.dsadm.klartext.core.support.GermanVariant
 import de.dsadm.klartext.core.text.TermReplacement
 import de.dsadm.klartext.core.text.TranscriptPostProcessor
@@ -41,6 +42,8 @@ data class DictationSettings(
     val appModes: Map<String, Mode> = emptyMap(),
     /** The user's own AI provider for Sauber, Gelassen and Locker; null until set up. The key is stored separately. */
     val provider: ProviderConfig? = null,
+    /** How many emojis Locker adds; null: Locker is a casual tone without emojis. */
+    val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
 ) {
     fun postProcessor(): TranscriptPostProcessor = TranscriptPostProcessor(
         customTerms = dictionary.terms,
@@ -91,6 +94,10 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    suspend fun setLockerEmojis(density: EmojiDensity?) {
+        store.edit { it[LOCKER_EMOJIS] = density?.id ?: EMOJIS_OFF }
+    }
+
     private fun read(prefs: Preferences) = DictationSettings(
         dictionary = Dictionary(
             terms = prefs[TERMS]?.let { decodeOrNull { json.decodeFromString(ListSerializer(String.serializer()), it) } }.orEmpty(),
@@ -106,6 +113,11 @@ class SettingsRepository(context: Context) {
             ?.mapNotNull { (pkg, name) -> Mode.entries.firstOrNull { it.name == name }?.let { pkg to it } }
             ?.toMap()
             ?: DEFAULT_APP_MODES,
+        lockerEmojis = when (val stored = prefs[LOCKER_EMOJIS]) {
+            null -> EmojiDensity.MITTEL
+            EMOJIS_OFF -> null
+            else -> EmojiDensity.entries.firstOrNull { it.id == stored } ?: EmojiDensity.MITTEL
+        },
         provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
     )
 
@@ -123,6 +135,8 @@ class SettingsRepository(context: Context) {
         private val DEFAULT_MODE = stringPreferencesKey("default_mode")
         private val APP_MODES = stringPreferencesKey("app_modes")
         private val PROVIDER = stringPreferencesKey("provider")
+        private val LOCKER_EMOJIS = stringPreferencesKey("locker_emojis")
+        private const val EMOJIS_OFF = "aus"
         private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
 
         /** Sensible start: chats casual, mail clean. Users can change or remove each. */

@@ -1,6 +1,7 @@
 package de.dsadm.klartext.ai
 
 import de.dsadm.klartext.core.Mode
+import de.dsadm.klartext.core.ai.EmojiTextSettings
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -70,6 +71,23 @@ class ModeRewriterTest {
         ModeRewriter(client).rewrite(german, Mode.LOCKER, customTerms = emptyList())
         assertTrue(client.system.startsWith("Du erhältst ein gesprochenes Transkript. Gib den Text möglichst originalgetreu zurück, aber füge passende Emojis ein."))
         assertTrue(client.system.contains("etwa alle ein bis zwei Sätze"))
+    }
+
+    @Test
+    fun `locker with few emojis asks for one or two per paragraph`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client, lockerEmojis = EmojiTextSettings.EmojiDensity.WENIG).rewrite(german, Mode.LOCKER, customTerms = emptyList())
+        assertTrue(client.system.contains("maximal ein bis zwei pro Absatz"))
+    }
+
+    @Test
+    fun `locker without emojis asks for a casual tone and no emojis`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client, lockerEmojis = null).rewrite(german, Mode.LOCKER, customTerms = listOf("Klartext"))
+        assertTrue(client.system.contains("Verwende einen lockeren, natürlichen Ton"))
+        assertTrue(client.system.contains("Füge keine Emojis ein"))
+        assertTrue(!client.system.contains("füge passende Emojis ein"))
+        assertTrue(client.system.contains("Klartext"))
     }
 
     @Test

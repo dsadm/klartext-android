@@ -22,8 +22,13 @@ sealed interface RewriteResult {
  * goes to the provider, never text around the cursor.
  *
  * @param swissSpelling The "Schreibweise" setting resolved to Swiss; applies to German dictations only.
+ * @param lockerEmojis How many emojis Locker adds; null makes Locker a casual tone without emojis.
  */
-class ModeRewriter(private val client: ChatClient, private val swissSpelling: Boolean = false) {
+class ModeRewriter(
+    private val client: ChatClient,
+    private val swissSpelling: Boolean = false,
+    private val lockerEmojis: EmojiTextSettings.EmojiDensity? = EmojiTextSettings.EmojiDensity.MITTEL,
+) {
 
     suspend fun rewrite(transcript: String, mode: Mode, customTerms: List<String>): RewriteResult {
         if (!mode.needsProvider) return RewriteResult.Rewritten(transcript)
@@ -61,8 +66,19 @@ class ModeRewriter(private val client: ChatClient, private val swissSpelling: Bo
         // Blitztext sends no terms in these two modes; Klartext's dictionary applies to every mode.
         Mode.GELASSEN -> ModePrompts.dampfAblassen(DampfAblassenSettings(), language) +
             ModePrompts.customTermsInstruction(terms, language)
-        Mode.LOCKER -> ModePrompts.emoji(EmojiTextSettings(emojiDensity = EmojiTextSettings.EmojiDensity.MITTEL), language) +
-            ModePrompts.customTermsInstruction(terms, language)
+        Mode.LOCKER -> when (val density = lockerEmojis) {
+            null -> ModePrompts.textImprovement(
+                TextImprovementSettings(customTerms = terms, tone = TextImprovementSettings.TextTone.CASUAL),
+                language,
+            ) + "\n\n" + noEmojis(language)
+            else -> ModePrompts.emoji(EmojiTextSettings(emojiDensity = density), language) +
+                ModePrompts.customTermsInstruction(terms, language)
+        }
         Mode.WOERTLICH -> error("Wörtlich needs no instruction")
+    }
+
+    private fun noEmojis(language: PromptLanguage): String = when (language) {
+        PromptLanguage.GERMAN -> "Füge keine Emojis ein."
+        PromptLanguage.ENGLISH -> "Do not add emojis."
     }
 }

@@ -247,7 +247,7 @@ class KlartextImeService :
                 val current = settings.value
                 // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
                 val rewriter = current.provider?.let { config ->
-                    withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss()) }
+                    withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss(), lockerEmojis = current.lockerEmojis) }
                 }
                 val result = DictationPipeline(recognizer, current, rewriter).run(samples, before, after, mode = state.value.mode)
                 when (result) {

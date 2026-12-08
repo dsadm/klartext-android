@@ -1,5 +1,6 @@
 package de.dsadm.klartext.ai
 
+import de.dsadm.klartext.core.ai.EmojiTextSettings
 import okhttp3.OkHttpClient
 
 /**
@@ -14,7 +15,8 @@ class Providers(private val keys: ProviderKeyStore) {
     /** A client with a key the user just typed and has not saved yet. */
     fun client(config: ProviderConfig, apiKey: String?): ChatClient = ChatClients.create(config, apiKey, http)
 
-    fun rewriter(config: ProviderConfig, swissSpelling: Boolean): ModeRewriter = ModeRewriter(client(config), swissSpelling)
+    fun rewriter(config: ProviderConfig, swissSpelling: Boolean, lockerEmojis: EmojiTextSettings.EmojiDensity?): ModeRewriter =
+        ModeRewriter(client(config), swissSpelling, lockerEmojis)
 
     fun hasKey(kind: ProviderKind): Boolean = keys.has(kind)
 

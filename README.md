@@ -17,7 +17,7 @@ Die Spracherkennung läuft lokal auf deinem Gerät (Parakeet über sherpa-onnx).
   - *Wörtlich* – genau das Gesagte
   - *Sauber* – ohne Füllwörter, mit Satzzeichen
   - *Gelassen* – aus Ärger wird eine ruhige, wirksame Nachricht
-  - *Locker* – mit passenden Emojis
+  - *Locker* – lockerer Ton, mit Emojis in einstellbarer Menge (aus, wenig, mittel, viel)
 - *Sauber*, *Gelassen* und *Locker* nutzen deinen eigenen Anbieter: OpenAI, Anthropic, Gemini, Mistral, OpenRouter oder ein OpenAI-kompatibler Server wie Ollama. Dein API-Key liegt verschlüsselt auf dem Gerät (Schlüssel im Android Keystore) und kommt nicht ins Backup. Zum Anbieter geht nur der erkannte Text, nie das Audio und nie der übrige Text im Feld. Klappt der Anbieter nicht, fügt Klartext den wörtlichen Text ein.
 - **Modus pro App**, z. B. WhatsApp → Locker, Gmail → Sauber.
 - **Wörterbuch** für eigene Schreibweisen und feste Ersetzungen.
