@@ -34,13 +34,14 @@ object SpokenEmailAddress {
     private val pattern: Regex = run {
         // A label: letters, digits and the characters addresses use inside a name.
         val label = """[\p{L}\p{N}_%+-]+"""
-        val spokenDot = """\s+(?:punkt|dot)\s+"""
+        // Parakeet puts commas where you pause: "Max, Punkt, Muster, at, Beispiel".
+        val spokenDot = """,?\s+(?:punkt|dot),?\s+"""
         val markers = nounMarkers.joinToString("|")
         // Before the "at" a written dot must not have spaces, or a sentence end would join
         // the address. A label followed by a spoken dot must not make it the noun "Punkt".
         val noun = """(?:$markers)$spokenDot|(?-i:\p{Ll}[\p{L}\p{N}_%+-]*\s+Punkt\s)"""
         val local = """(?:(?!$noun)$label(?:$spokenDot|\.))*$label"""
-        val at = """\s+(?:at|ät)\s+|\s*@\s*"""
+        val at = """,?\s+(?:at|ät),?\s+|\s*@\s*"""
         val tld = topLevelDomains.joinToString("|")
         // Recognizers sometimes put a space next to the last dot ("outlook. com"). After
         // such a dot the top-level domain has to be lowercase or end the text, because a
@@ -51,7 +52,9 @@ object SpokenEmailAddress {
         UnicodeRegex("(?iu)$address")
     }
 
-    private val anyDot = UnicodeRegex("""(?iu)\s+(?:punkt|dot)\s+|\s*\.\s*""")
+    private val germanDot = Regex("""(?i)\bpunkt\b""")
+
+    private val anyDot = UnicodeRegex("""(?iu),?\s+(?:punkt|dot),?\s+|\s*\.\s*""")
 
     fun format(text: String): String {
         val matches = pattern.findAll(text).toList()
@@ -68,7 +71,9 @@ object SpokenEmailAddress {
             val local = match.groups[1]?.value ?: continue
             val at = match.groups[2]?.value ?: continue
             val domain = match.groups[3]?.value ?: continue
-            if (english && trimmingWhitespaces(at).lowercase() == "at") continue
+            // A spoken "Punkt" in the address itself says German, whatever the rest looks like.
+            val saysGerman = germanDot.containsMatchIn(match.value)
+            if (english && !saysGerman && trimmingWhitespaces(at).lowercase().trim(',') == "at") continue
             val address = joined(local) + "@" + joined(domain)
             result.replace(match.range.first, match.range.last + 1, address.lowercase())
         }

@@ -69,6 +69,9 @@ object SpokenNumbers {
         }
     }
 
+    /** 1 to 99 for one lowercase number word ("fünf", "dreißig", "fünfundvierzig"), else null. */
+    internal fun below100(word: String): Int? = below100[word]
+
     /** Digits after "Komma". */
     private val digitWords: Map<String, Char> = mapOf(
         "null" to '0', "eins" to '1', "zwei" to '2', "drei" to '3', "vier" to '4',

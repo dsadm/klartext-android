@@ -41,4 +41,25 @@ class SpokenTimeTest {
     fun `only German`() {
         assertEquals("at 16 Uhr 45", format("at 16 Uhr 45", "en"))
     }
+
+    // Parakeet writes the numbers as words, Whisper (Blitztext) as digits.
+    @Test
+    fun `times spoken as words`() {
+        assertEquals("9:30 Uhr.", format("Neun Uhr dreißig."))
+        assertEquals("Wir treffen uns um 14:45 Uhr im Büro.", format("Wir treffen uns um vierzehn Uhr fünfundvierzig im Büro."))
+        assertEquals("von 16:45 bis 17:05 Uhr", format("von sechzehn Uhr fünfundvierzig bis siebzehn Uhr fünf"))
+        assertEquals("um 0:15 Uhr", format("um null Uhr fünfzehn"))
+        assertEquals("um 1:10 Uhr", format("um ein Uhr zehn"))
+        assertEquals("um 12:30 Uhr", format("um zwölf Uhr dreissig"))
+    }
+
+    @Test
+    fun `word times keep what is not a time`() {
+        assertEquals("um zehn Uhr", format("um zehn Uhr"))
+        assertEquals("um zehn Uhr drei Personen", format("um zehn Uhr drei Personen"))
+        assertEquals("um zehn Uhr fünf Minuten später", format("um zehn Uhr fünf Minuten später"))
+        assertEquals("um fünfundzwanzig Uhr zehn", format("um fünfundzwanzig Uhr zehn"))
+        assertEquals("um zehn Uhr siebzig", format("um zehn Uhr siebzig"))
+        assertEquals("Die Uhr tickt", format("Die Uhr tickt"))
+    }
 }

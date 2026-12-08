@@ -431,4 +431,13 @@ class TranscriptPostProcessorTest {
             assertTrue(TranscriptPostProcessor.termSimilarity(heard, term) <= threshold - 0.05, "$heard -> $term")
         }
     }
+
+    // What Parakeet hands over, run through the keyboard's settings (language "auto").
+    @Test
+    fun `parakeet output with automatic language`() {
+        val processor = TranscriptPostProcessor(language = TranscriptPostProcessor.automaticLanguage)
+        assertEquals("9:30 Uhr.", processor.process("Neun Uhr dreißig."))
+        assertEquals("max.muster@beispiel.de.", processor.process("Max, Punkt, Muster, at, Beispiel, Punkt, de."))
+        assertEquals("Schreib an max.muster@beispiel.de", processor.process("Schreib an Max Punkt Muster at Beispiel Punkt de"))
+    }
 }

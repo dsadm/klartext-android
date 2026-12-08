@@ -104,4 +104,12 @@ class SpokenEmailAddressTest {
     fun `two addresses`() {
         assertEquals("a@b.de und c@d.com", SpokenEmailAddress.format("a at b punkt de und c at d punkt com"))
     }
+
+    // Parakeet puts commas where you pause while spelling an address out.
+    @Test
+    fun `address spoken slowly with commas`() {
+        assertEquals("max.muster@beispiel.de.", SpokenEmailAddress.format("Max, Punkt, Muster, at, Beispiel, Punkt, de."))
+        assertEquals("Schreib an max.muster@beispiel.de", SpokenEmailAddress.format("Schreib an Max Punkt Muster, ät Beispiel Punkt de"))
+        assertEquals("max.muster@beispiel.de", SpokenEmailAddress.format("Max Punkt Muster at Beispiel Punkt DE"))
+    }
 }
