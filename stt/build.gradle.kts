@@ -1,26 +1,9 @@
 plugins {
-    alias(libs.plugins.android.library)
+    id("klartext.android.library")
 }
 
 android {
     namespace = "de.dsadm.klartext.stt"
-    compileSdk {
-        version = release(37) { minorApiLevel = 2 }
-    }
-
-    defaultConfig {
-        minSdk = 26
-        consumerProguardFiles("consumer-rules.pro")
-    }
-
-    testOptions {
-        unitTests.all { it.useJUnitPlatform() }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
 }
 
 dependencies {

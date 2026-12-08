@@ -18,8 +18,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import android.content.ClipData
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -98,7 +101,8 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
 
 @Composable
 private fun CrashDialog(report: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.crash_title)) },
@@ -111,7 +115,7 @@ private fun CrashDialog(report: String, onDelete: () -> Unit, onDismiss: () -> U
             }
         },
         confirmButton = {
-            TextButton(onClick = { clipboard.setText(AnnotatedString(report)) }) { Text(stringResource(R.string.crash_copy)) }
+            TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Klartext", report))) } }) { Text(stringResource(R.string.crash_copy)) }
         },
         dismissButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.crash_delete)) } },
     )

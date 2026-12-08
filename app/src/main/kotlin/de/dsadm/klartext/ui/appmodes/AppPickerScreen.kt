@@ -34,8 +34,30 @@ import de.dsadm.klartext.ui.common.modeLabel
 fun AppPickerScreen(onUp: () -> Unit, viewModel: AppModesViewModel = hiltViewModel()) {
     val zustand by viewModel.zustand.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
+    AppPickerInhalt(
+        laedt = zustand.laedt,
+        apps = appsMatching(zustand.verfuegbar, query),
+        query = query,
+        onQuery = { query = it },
+        onZuordnen = { pkg, mode -> viewModel.zuordnen(pkg, mode); onUp() },
+        onUp = onUp,
+    )
+}
+
+/** Installed apps whose name contains [query], ignoring case; all of them for a blank query. */
+fun appsMatching(apps: List<InstalledApp>, query: String): List<InstalledApp> =
+    query.trim().let { q -> if (q.isEmpty()) apps else apps.filter { it.label.contains(q, ignoreCase = true) } }
+
+@Composable
+fun AppPickerInhalt(
+    laedt: Boolean,
+    apps: List<InstalledApp>,
+    query: String,
+    onQuery: (String) -> Unit,
+    onZuordnen: (String, Mode) -> Unit,
+    onUp: () -> Unit,
+) {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val apps = zustand.verfuegbar.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
 
     SettingsScaffold(title = { ScreenTitle(stringResource(R.string.appmodes_add)) }, onUp = onUp) { padding ->
         LazyColumn(
@@ -45,13 +67,13 @@ fun AppPickerScreen(onUp: () -> Unit, viewModel: AppModesViewModel = hiltViewMod
             item(key = "search") {
                 OutlinedTextField(
                     value = query,
-                    onValueChange = { query = it },
+                    onValueChange = onQuery,
                     label = { Text(stringResource(R.string.appmodes_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 )
             }
-            if (zustand.laedt) {
+            if (laedt) {
                 item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
             } else if (apps.isEmpty()) {
                 item(key = "empty") { Text(stringResource(R.string.appmodes_no_apps), Modifier.padding(16.dp)) }
@@ -67,11 +89,11 @@ fun AppPickerScreen(onUp: () -> Unit, viewModel: AppModesViewModel = hiltViewMod
 
     chosen?.let { pkg ->
         RadioDialog(
-            title = zustand.verfuegbar.firstOrNull { it.packageName == pkg }?.label ?: pkg,
+            title = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg,
             options = Mode.entries,
             selected = null,
             label = { modeLabel(it) },
-            onSelect = { viewModel.zuordnen(pkg, it); chosen = null; onUp() },
+            onSelect = { chosen = null; onZuordnen(pkg, it) },
             onDismiss = { chosen = null },
             dismissLabel = stringResource(R.string.cancel),
         )

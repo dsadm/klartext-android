@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.android.library)
+    id("klartext.android.library")
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -7,25 +7,7 @@ plugins {
 
 android {
     namespace = "de.dsadm.klartext.ime"
-    compileSdk {
-        version = release(37) { minorApiLevel = 2 }
-    }
-
-    defaultConfig {
-        minSdk = 26
-        consumerProguardFiles("consumer-rules.pro")
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
     buildFeatures { compose = true }
-
-    testOptions {
-        unitTests.all { it.useJUnitPlatform() }
-    }
 }
 
 dependencies {

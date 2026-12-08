@@ -46,14 +46,13 @@ import de.dsadm.klartext.ui.common.modelStatusText
 
 @Composable
 fun ModelScreen(onUp: () -> Unit, viewModel: ModelViewModel = hiltViewModel()) {
-    val status by viewModel.status.collectAsStateWithLifecycle()
+    val zustand by viewModel.zustand.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.follow()
         onPauseOrDispose { }
     }
     ModelInhalt(
-        status = status,
-        totalBytes = viewModel.totalBytes,
+        zustand = zustand,
         onLaden = viewModel::laden,
         onLoeschen = viewModel::loeschen,
         onUp = onUp,
@@ -62,15 +61,15 @@ fun ModelScreen(onUp: () -> Unit, viewModel: ModelViewModel = hiltViewModel()) {
 
 @Composable
 fun ModelInhalt(
-    status: ModelStatus,
-    totalBytes: Long,
+    zustand: ModelZustand,
     onLaden: () -> Unit,
     onLoeschen: () -> Unit,
     onUp: () -> Unit,
 ) {
     var askConsent by rememberSaveable { mutableStateOf(false) }
     var askDelete by rememberSaveable { mutableStateOf(false) }
-    val size = Formatter.formatShortFileSize(LocalContext.current, totalBytes)
+    val status = zustand.status
+    val size = Formatter.formatShortFileSize(LocalContext.current, zustand.totalBytes)
 
     SettingsScaffold(title = { ScreenTitle(stringResource(R.string.model_title)) }, onUp = onUp) { padding ->
         Column(
@@ -160,6 +159,6 @@ fun ModelInhalt(
 @Composable
 private fun ModelInhaltPreview() {
     KlartextTheme {
-        ModelInhalt(ModelStatus.Downloading(312_000_000, 670_576_784), 670_576_784, {}, {}, {})
+        ModelInhalt(ModelZustand(ModelStatus.Downloading(312_000_000, 670_576_784), 670_576_784), {}, {}, {})
     }
 }

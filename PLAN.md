@@ -6,7 +6,7 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 
 | Thema | Entscheidung | Warum |
 |---|---|---|
-| Sprache/Build | Kotlin 2.x, Gradle Kotlin DSL, Version Catalog (`libs.versions.toml`); Bauen mit JDK 21, Bytecode-Ziel Java 17 | Standard, reproduzierbar |
+| Sprache/Build | Kotlin 2.x, Gradle Kotlin DSL, Version Catalog (`libs.versions.toml`); Bauen mit JDK 21, Bytecode-Ziel Java 17; gemeinsame Library-Einstellungen im Convention-Plugin `klartext.android.library` (`build-logic/`) | Standard, reproduzierbar, SDK-Stände an einer Stelle |
 | SDK | `minSdk 26`, `targetSdk 37`, `compileSdk 37.2` | Vorgabe ≥ 26 und aktuelles targetSdk; OkHttp 5.5 verlangt compileSdk ≥ 37 |
 | ABIs | `arm64-v8a` (+ `x86_64` nur Debug für Emulator) | Parakeet 0.6B braucht 64-bit und ~1,5 GB RAM; hält APK klein |
 | UI | Jetpack Compose + Material 3, **auch in der Tastatur** (ComposeView im `InputMethodService` mit eigenem Lifecycle-/SavedState-Owner) | Skill setzt Compose voraus; ein Theme für App und IME |

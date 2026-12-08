@@ -22,14 +22,22 @@ class CrashLog(context: Context) {
     fun install() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching { write("Absturz im Thread ${thread.name}", error) }
+            // Writing the note must never stop Android's own crash handling.
+            try {
+                write("Absturz im Thread ${thread.name}", error)
+            } catch (_: Exception) {
+            }
             previous?.uncaughtException(thread, error)
         }
     }
 
     /** Notes an error the keyboard caught and survived. */
     fun record(error: Throwable) {
-        runCatching { write("Abgefangener Fehler", error) }
+        try {
+            write("Abgefangener Fehler", error)
+        } catch (_: Exception) {
+            // Losing a note is better than crashing over it.
+        }
     }
 
     /** The last crash report, including what Android says about the last unexpected exit. Null when there is none. */

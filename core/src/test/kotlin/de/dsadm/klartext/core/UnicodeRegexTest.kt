@@ -15,7 +15,7 @@ class UnicodeRegexTest {
      * So no source outside UnicodeRegex may write it.
      */
     @Test
-    fun `no source writes the (?U) flag directly`() {
+    fun `no source writes the U flag directly`() {
         val offenders = File("src/main/kotlin").walk()
             .filter { it.isFile && it.extension == "kt" && it.name != "UnicodeRegex.kt" }
             .filter { file -> file.readLines().any { line -> "(?U)" in line && !line.trimStart().startsWith("*") } }

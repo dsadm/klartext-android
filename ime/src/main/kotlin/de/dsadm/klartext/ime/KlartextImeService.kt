@@ -280,7 +280,14 @@ class KlartextImeService :
     /** Loading the model takes a few seconds; start it as soon as the keyboard opens. */
     private fun warmUp() {
         lifecycleScope.launch(Dispatchers.Default) {
-            runCatching { recognizers.get()?.warmUp() }
+            // A failed warm-up is retried by the first dictation; keep a note so it shows in the crash report.
+            try {
+                recognizers.get()?.warmUp()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                crashLog.record(e)
+            }
         }
     }
 

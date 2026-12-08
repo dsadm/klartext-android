@@ -80,7 +80,11 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
         worker?.join(1_000)
         worker = null
         record?.let {
-            runCatching { it.stop() }
+            try {
+                it.stop()
+            } catch (_: IllegalStateException) {
+                // Never started properly; release() below still frees the microphone.
+            }
             it.release()
         }
         record = null

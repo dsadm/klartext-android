@@ -131,8 +131,9 @@ private fun ModePills(selected: Mode, onSelect: (Mode) -> Unit) {
     }
 }
 
+/** The mode's name as on the pills; the app uses it too, so both always match. */
 @get:StringRes
-internal val Mode.label: Int
+val Mode.label: Int
     get() = when (this) {
         Mode.WOERTLICH -> R.string.mode_woertlich
         Mode.SAUBER -> R.string.mode_sauber
