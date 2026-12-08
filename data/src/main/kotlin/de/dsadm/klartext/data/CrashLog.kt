@@ -45,8 +45,11 @@ class CrashLog(context: Context) {
         prefs.edit().putLong(SEEN_EXIT, System.currentTimeMillis()).apply()
     }
 
+    /** Newest first; keeps the last [KEEP] entries so a crash during teardown can't hide the one before it. */
     private fun write(title: String, error: Throwable) {
-        file.writeText("$title · ${now()}\n${error.stackTraceToString().take(MAX_CHARS)}")
+        val entry = "$title · ${now()}\n${error.stackTraceToString().take(MAX_CHARS)}"
+        val older = file.takeIf { it.isFile }?.readText()?.split(SEPARATOR).orEmpty()
+        file.writeText((listOf(entry) + older).take(KEEP).joinToString(SEPARATOR))
     }
 
     private fun header(): String {
@@ -87,6 +90,8 @@ class CrashLog(context: Context) {
     private companion object {
         const val SEEN_EXIT = "seen_exit"
         const val MAX_CHARS = 8_000
+        const val KEEP = 3
+        const val SEPARATOR = "\n\n――――――――\n\n"
         val INTERESTING = setOf(
             ApplicationExitInfo.REASON_CRASH,
             ApplicationExitInfo.REASON_CRASH_NATIVE,

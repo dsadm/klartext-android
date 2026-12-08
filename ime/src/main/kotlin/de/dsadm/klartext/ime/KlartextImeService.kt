@@ -118,7 +118,7 @@ class KlartextImeService :
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        moveLifecycle(Lifecycle.Event.ON_RESUME)
         stopListening()
         val allowed = FieldPolicy.allowsDictation(info.inputType)
         val current = settings.value
@@ -135,15 +135,23 @@ class KlartextImeService :
 
     override fun onFinishInputView(finishingInput: Boolean) {
         stopListening()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        moveLifecycle(Lifecycle.Event.ON_PAUSE)
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
         recorder.stop()
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
-        store.clear()
+        // super.onDestroy() still calls onFinishInputView(), which moves the lifecycle to PAUSED;
+        // so only mark the lifecycle destroyed afterwards.
         super.onDestroy()
+        moveLifecycle(Lifecycle.Event.ON_DESTROY)
+        store.clear()
+    }
+
+    /** Lifecycle moves are ignored once destroyed: Android may call view callbacks during teardown. */
+    private fun moveLifecycle(event: Lifecycle.Event) {
+        if (lifecycleRegistry.currentState == Lifecycle.State.DESTROYED) return
+        lifecycleRegistry.handleLifecycleEvent(event)
     }
 
     // region KeyboardActions
