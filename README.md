@@ -27,7 +27,7 @@ Keine Analytics, keine Telemetrie. Berechtigungen: Mikrofon und Internet (nur f�
 
 ## Roadmap
 
-**Phase 2 – später**
+**Phase 2 – in Planung** (Details in [PLAN.md](PLAN.md))
 
 - „Teilen mit Klartext“ für Audiodateien und WhatsApp-Sprachnachrichten
 - Verlauf der letzten Texte, verschlüsselt und nur lokal
