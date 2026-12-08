@@ -15,5 +15,6 @@ fun Fallback.hint(): Hint = when (this) {
         ProviderError.Network -> Hint(R.string.fallback_network)
         is ProviderError.Server -> Hint(R.string.fallback_server)
         ProviderError.BadResponse -> Hint(R.string.fallback_bad_response)
+        ProviderError.ModelMissing -> Hint(R.string.fallback_model_missing, AppTarget.PROVIDER)
     }
 }

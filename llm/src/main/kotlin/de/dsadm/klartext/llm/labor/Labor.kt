@@ -97,7 +97,7 @@ object LaborReport {
         val c = run.completion ?: return "Speicher ${megabytes(run.pssBytes)}"
         val speed = c.tokensPerSecond?.let { String.format(Locale.ROOT, "%.1f Token/s", it) } ?: "– Token/s"
         return "erstes Token ${seconds(c.firstTokenMillis)} · $speed · gesamt ${seconds(c.totalMillis)} · " +
-            "Token ${c.promptTokens} rein/${c.generatedTokens} raus · Speicher ${megabytes(run.pssBytes)}"
+            "Token ${c.promptTokens} rein (${c.cachedTokens} wiederverwendet)/${c.generatedTokens} raus · Speicher ${megabytes(run.pssBytes)}"
     }
 
     fun seconds(millis: Long): String = String.format(Locale.ROOT, "%.2f s", millis / 1000.0)

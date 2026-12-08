@@ -145,4 +145,26 @@ class ModeRewriterTest {
         // The frame stays last, right after the Swiss rules.
         assertTrue(client.system.endsWith("ohne diese Markierungen."))
     }
+
+    @Test
+    fun `quotes the model put around the whole answer are removed`() = runTest {
+        val client = FakeClient(answer = "„Ich komme morgen und bringe die Unterlagen mit.“")
+        val result = ModeRewriter(client).rewrite(german, Mode.GELASSEN, customTerms = emptyList())
+        assertEquals(RewriteResult.Rewritten("Ich komme morgen und bringe die Unterlagen mit."), result)
+    }
+
+    @Test
+    fun `quotes the speaker dictated stay`() = runTest {
+        val client = FakeClient(answer = "\"Morgen\" hat er gesagt, \"ganz sicher\".")
+        val result = ModeRewriter(client).rewrite("\"morgen\" hat er gesagt \"ganz sicher\"", Mode.SAUBER, customTerms = emptyList())
+        assertEquals(RewriteResult.Rewritten("\"Morgen\" hat er gesagt, \"ganz sicher\"."), result)
+    }
+
+    @Test
+    fun `gelassen keeps the speaker's du or Sie and starts without a preamble`() = runTest {
+        val client = FakeClient()
+        ModeRewriter(client).rewrite(german, Mode.GELASSEN, customTerms = emptyList())
+        assertTrue("Behalte die Anrede bei" in client.system, client.system)
+        assertTrue("ohne Einleitung" in client.system, client.system)
+    }
 }

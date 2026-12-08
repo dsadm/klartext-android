@@ -1,5 +1,12 @@
 package de.dsadm.klartext.ui.provider
 
+import de.dsadm.klartext.ui.common.llmStatusText
+import de.dsadm.klartext.llm.model.LlmModels
+import de.dsadm.klartext.llm.model.LlmModelStatus
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.LinearProgressIndicator
+import android.text.format.Formatter
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +80,13 @@ fun ProviderScreen(onUp: () -> Unit, viewModel: ProviderViewModel = hiltViewMode
         onSpeichern = viewModel::speichern,
         onEntfernen = viewModel::entfernen,
         onGespeichertGesehen = viewModel::gespeichertGesehen,
+        onModellLaden = viewModel::modellLaden,
+        onModellLoeschen = viewModel::modellLoeschen,
     )
+    LifecycleResumeEffect(Unit) {
+        viewModel.modellVerfolgen()
+        onPauseOrDispose { }
+    }
 }
 
 @Composable
@@ -88,6 +101,8 @@ fun ProviderInhalt(
     onSpeichern: () -> Unit,
     onEntfernen: () -> Unit,
     onGespeichertGesehen: () -> Unit,
+    onModellLaden: () -> Unit = {},
+    onModellLoeschen: () -> Unit = {},
 ) {
     var pickKind by rememberSaveable { mutableStateOf(false) }
     var askRemove by rememberSaveable { mutableStateOf(false) }
@@ -135,7 +150,16 @@ fun ProviderInhalt(
                 modifier = Modifier.clickable(role = Role.Button, enabled = !zustand.laedt) { pickKind = true },
             )
             val kind = zustand.kind
-            if (kind != null) {
+            if (kind == ProviderKind.ON_DEVICE) {
+                GeraetModell(
+                    status = zustand.geraetModell,
+                    eingerichtet = zustand.eingerichtet,
+                    onLaden = onModellLaden,
+                    onLoeschen = onModellLoeschen,
+                    onSpeichern = onSpeichern,
+                    onEntfernen = { askRemove = true },
+                )
+            } else if (kind != null) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -229,8 +253,11 @@ fun ProviderInhalt(
 }
 
 @Composable
-fun kindLabel(kind: ProviderKind): String =
-    if (kind == ProviderKind.OPENAI_COMPATIBLE) stringResource(R.string.provider_kind_custom) else kind.displayName
+fun kindLabel(kind: ProviderKind): String = when (kind) {
+    ProviderKind.OPENAI_COMPATIBLE -> stringResource(R.string.provider_kind_custom)
+    ProviderKind.ON_DEVICE -> stringResource(R.string.provider_kind_device)
+    else -> kind.displayName
+}
 
 @Composable
 private fun testText(test: TestErgebnis): String = stringResource(
@@ -245,6 +272,73 @@ private fun testText(test: TestErgebnis): String = stringResource(
             ProviderError.CleartextNotAllowed -> R.string.provider_error_cleartext
             is ProviderError.Server -> R.string.provider_error_server
             ProviderError.BadResponse -> R.string.provider_error_bad_response
+            ProviderError.ModelMissing -> R.string.provider_error_model_missing
         }
     },
 )
+
+/** Gemma on the phone: no address and no key, only the download with consent. */
+@Composable
+private fun GeraetModell(
+    status: LlmModelStatus,
+    eingerichtet: Boolean,
+    onLaden: () -> Unit,
+    onLoeschen: () -> Unit,
+    onSpeichern: () -> Unit,
+    onEntfernen: () -> Unit,
+) {
+    var askConsent by rememberSaveable { mutableStateOf(false) }
+    var askDelete by rememberSaveable { mutableStateOf(false) }
+    val size = Formatter.formatShortFileSize(LocalContext.current, LlmModels.gemma3_4b.sizeBytes)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(stringResource(R.string.provider_device_intro), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            llmStatusText(status),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        when (status) {
+            is LlmModelStatus.Downloading -> LinearProgressIndicator(
+                progress = { if (status.totalBytes > 0) status.downloadedBytes.toFloat() / status.totalBytes else 0f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LlmModelStatus.Verifying, LlmModelStatus.Checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            else -> Unit
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (status) {
+                LlmModelStatus.NotLoaded, is LlmModelStatus.Failed -> OutlinedButton(onClick = { askConsent = true }) {
+                    Text(stringResource(if (status is LlmModelStatus.Failed) R.string.model_retry else R.string.provider_device_load, size))
+                }
+                LlmModelStatus.Ready -> OutlinedButton(onClick = { askDelete = true }) { Text(stringResource(R.string.model_delete)) }
+                is LlmModelStatus.Downloading -> OutlinedButton(onClick = onLoeschen) { Text(stringResource(R.string.model_cancel)) }
+                else -> Unit
+            }
+            Button(onClick = onSpeichern) { Text(stringResource(R.string.provider_save)) }
+        }
+        if (eingerichtet) {
+            TextButton(onClick = onEntfernen) { Text(stringResource(R.string.provider_remove)) }
+        }
+    }
+    if (askConsent) {
+        AlertDialog(
+            onDismissRequest = { askConsent = false },
+            title = { Text(stringResource(R.string.labor_consent_title, LlmModels.gemma3_4b.name)) },
+            text = { Text(stringResource(R.string.labor_consent_text, size)) },
+            confirmButton = { TextButton(onClick = { askConsent = false; onLaden() }) { Text(stringResource(R.string.labor_load)) } },
+            dismissButton = { TextButton(onClick = { askConsent = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    if (askDelete) {
+        AlertDialog(
+            onDismissRequest = { askDelete = false },
+            title = { Text(stringResource(R.string.labor_delete_title, LlmModels.gemma3_4b.name)) },
+            text = { Text(stringResource(R.string.labor_delete_text)) },
+            confirmButton = { TextButton(onClick = { askDelete = false; onLoeschen() }) { Text(stringResource(R.string.model_delete)) } },
+            dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}

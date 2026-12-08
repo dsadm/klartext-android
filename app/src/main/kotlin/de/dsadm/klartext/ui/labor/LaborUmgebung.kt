@@ -3,6 +3,7 @@ package de.dsadm.klartext.ui.labor
 import android.content.Context
 import android.os.Build
 import android.os.Debug
+import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.llm.LocalLlm
 import de.dsadm.klartext.llm.model.LlmModelStore
 import de.dsadm.klartext.llm.model.LlmModels
@@ -15,9 +16,11 @@ class LaborUmgebung(
     /** The app process's proportional set size (PSS) in bytes, model memory included. */
     val pssBytes: () -> Long,
     val neuesModell: () -> LocalLlm,
+    /** Frees the provider's model first, so two copies never fill the memory. */
+    val anbieterFreigeben: suspend () -> Unit = {},
 ) {
     companion object {
-        fun android(context: Context) = LaborUmgebung(
+        fun android(context: Context, gemma: GemmaOnDevice) = LaborUmgebung(
             stores = LlmModels.all.map { LlmModelStore(context, it) },
             geraet = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             pssBytes = {
@@ -26,6 +29,7 @@ class LaborUmgebung(
                 info.totalPss * 1024L
             },
             neuesModell = { LocalLlm() },
+            anbieterFreigeben = gemma::release,
         )
     }
 }

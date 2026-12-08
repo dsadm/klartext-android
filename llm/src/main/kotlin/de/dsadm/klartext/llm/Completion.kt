@@ -9,6 +9,8 @@ data class Completion(
     val firstTokenMillis: Long,
     val totalMillis: Long,
     val stopReason: StopReason,
+    /** Prompt tokens taken over from the previous prompt (the shared instruction), not processed again. */
+    val cachedTokens: Int = 0,
 ) {
     /** Generation speed after the first token; null when there is nothing to measure. */
     val tokensPerSecond: Double?
@@ -39,4 +41,7 @@ data class Completion(
 /** Generates text from an instruction and an input; the seam between [LocalLlm] and its users. */
 fun interface TextGenerator {
     suspend fun complete(system: String, user: String, maxTokens: Int): Completion
+
+    /** Processes [system] ahead of time, so the next [complete] with it starts faster. Optional. */
+    suspend fun prepare(system: String) {}
 }

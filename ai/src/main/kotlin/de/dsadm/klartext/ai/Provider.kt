@@ -3,7 +3,7 @@ package de.dsadm.klartext.ai
 import kotlinx.serialization.Serializable
 
 /** Which wire format a provider speaks. */
-enum class ApiFamily { CHAT_COMPLETIONS, ANTHROPIC_MESSAGES, GEMINI }
+enum class ApiFamily { CHAT_COMPLETIONS, ANTHROPIC_MESSAGES, GEMINI, ON_DEVICE }
 
 /**
  * A language model provider the user connects with their own key. Defaults live here and
@@ -26,6 +26,8 @@ enum class ProviderKind(
     OPENROUTER("OpenRouter", ApiFamily.CHAT_COMPLETIONS, "https://openrouter.ai/api/v1", "openai/gpt-6-luna"),
     /** Any OpenAI-compatible server: Ollama, LM Studio, a company proxy. */
     OPENAI_COMPATIBLE("OpenAI-compatible", ApiFamily.CHAT_COMPLETIONS, "http://localhost:11434/v1", "llama3.2", requiresKey = false),
+    /** Gemma on the phone ([OnDeviceModel]); no address, no key, nothing leaves the device. */
+    ON_DEVICE("Auf dem Gerät", ApiFamily.ON_DEVICE, "", "Gemma 3 4B", requiresKey = false),
 }
 
 /** Which provider, at which address, with which model. Not secret; the key lives in [ProviderKeyStore]. */

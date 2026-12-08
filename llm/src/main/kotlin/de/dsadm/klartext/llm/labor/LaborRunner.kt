@@ -21,8 +21,9 @@ class LaborRunner(
     fun run(): Flow<LaborRun> = flow {
         val client = LocalChatClient(generator)
         val rewriter = ModeRewriter(client)
-        for (sample in samples) {
-            for (mode in LaborSamples.modes) {
+        // Mode by mode: the instruction stays the same, so from the second sample on it is reused.
+        for (mode in LaborSamples.modes) {
+            for (sample in samples) {
                 val result = rewriter.rewrite(sample.transcript, mode, customTerms = emptyList())
                 emit(
                     LaborRun(

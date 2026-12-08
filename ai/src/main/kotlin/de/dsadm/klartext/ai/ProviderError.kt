@@ -16,6 +16,8 @@ sealed interface ProviderError {
     data class Server(val status: Int) : ProviderError
     /** Unreadable, empty or declined answer, or output the guards rejected. */
     data object BadResponse : ProviderError
+    /** The on-device model is not downloaded (or not verified). */
+    data object ModelMissing : ProviderError
 }
 
 /** Thrown by [ChatClient.complete]; carries the [ProviderError] only. */

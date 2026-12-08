@@ -33,6 +33,16 @@ class LocalChatClient(private val generator: TextGenerator) : ChatClient {
         return text
     }
 
+    override suspend fun prepare(system: String) {
+        try {
+            generator.prepare(system)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Only a head start; the rewrite itself reports a failing model.
+        }
+    }
+
     companion object {
         /**
          * Room for the rewritten text: German runs at roughly 3–4 characters per token, a rewrite is

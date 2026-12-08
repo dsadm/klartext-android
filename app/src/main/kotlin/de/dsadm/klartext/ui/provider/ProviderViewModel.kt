@@ -10,7 +10,13 @@ import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.ai.connectionTest
 import de.dsadm.klartext.data.SettingsRepository
 import kotlinx.coroutines.Dispatchers
+import de.dsadm.klartext.llm.GemmaOnDevice
+import de.dsadm.klartext.llm.model.LlmModelStatus
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -35,15 +41,20 @@ data class ProviderZustand(
     val eingerichtet: Boolean = false,
     val test: TestErgebnis? = null,
     val gespeichert: Boolean = false,
+    /** Download state of the on-device model, shown for [ProviderKind.ON_DEVICE]. */
+    val geraetModell: LlmModelStatus = LlmModelStatus.Checking,
 )
 
 @HiltViewModel
 class ProviderViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val providers: Providers,
+    private val gemma: GemmaOnDevice,
 ) : ViewModel() {
     private val state = MutableStateFlow(ProviderZustand())
-    val zustand: StateFlow<ProviderZustand> = state.asStateFlow()
+    val zustand: StateFlow<ProviderZustand> = combine(state, gemma.store.status) { s, model -> s.copy(geraetModell = model) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProviderZustand())
+    private var observing: Job? = null
 
     init {
         viewModelScope.launch {
@@ -57,6 +68,24 @@ class ProviderViewModel @Inject constructor(
                 eingerichtet = config != null,
             )
         }
+    }
+
+    /** Re-checks the on-device model, e.g. when the screen comes back after a download in the background. */
+    fun modellVerfolgen() {
+        if (observing?.isActive == true) return
+        observing = viewModelScope.launch { gemma.store.observe().collect {} }
+    }
+
+    /** The user agreed to download Gemma. */
+    fun modellLaden() {
+        viewModelScope.launch {
+            gemma.store.startDownload()
+            modellVerfolgen()
+        }
+    }
+
+    fun modellLoeschen() {
+        viewModelScope.launch { gemma.delete() }
     }
 
     fun artWaehlen(kind: ProviderKind) = state.update {

@@ -31,4 +31,5 @@
     <string name="fallback_network">Inserted word for word because your provider can\'t be reached.</string>
     <string name="fallback_server">Inserted word for word because your provider reported an error.</string>
     <string name="fallback_bad_response">Inserted word for word because your provider\'s answer wasn\'t usable.</string>
+    <string name="fallback_model_missing">Inserted verbatim because the on-device model is not downloaded yet.</string>
 </resources>

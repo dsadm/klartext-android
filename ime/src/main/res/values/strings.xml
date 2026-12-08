@@ -33,4 +33,5 @@
     <string name="fallback_network">Wörtlich eingefügt, weil dein Anbieter nicht erreichbar ist.</string>
     <string name="fallback_server">Wörtlich eingefügt, weil dein Anbieter einen Fehler gemeldet hat.</string>
     <string name="fallback_bad_response">Wörtlich eingefügt, weil die Antwort deines Anbieters nicht brauchbar war.</string>
+    <string name="fallback_model_missing">Wörtlich eingefügt, weil das Modell auf dem Gerät noch nicht geladen ist.</string>
 </resources>

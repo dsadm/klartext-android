@@ -25,7 +25,8 @@ constexpr int STAT_GENERATED_TOKENS = 1;
 constexpr int STAT_FIRST_TOKEN_US = 2;
 constexpr int STAT_TOTAL_US = 3;
 constexpr int STAT_STOP = 4;
-constexpr int STAT_COUNT = 5;
+constexpr int STAT_CACHED_TOKENS = 5;
+constexpr int STAT_COUNT = 6;
 
 // Stop reasons; mirrored in Completion.StopReason.
 constexpr int STOP_END = 0;
@@ -39,6 +40,9 @@ struct Session {
     llama_context *ctx = nullptr;
     llama_batch_ext *batch = nullptr;
     std::atomic<bool> cancel{false};
+    // Prompt tokens whose keys and values are in the context's memory, from position 0. The next
+    // prompt only processes what comes after the part it shares with these (the fixed instruction).
+    std::vector<llama_token> cached;
 };
 
 std::string cpuBackend;  // file name of the CPU backend module that was loaded
@@ -156,6 +160,9 @@ Java_de_dsadm_klartext_llm_LlamaBridge_load(JNIEnv *env, jobject, jstring jpath,
     ctxParams.n_ubatch = 512;
     ctxParams.n_threads = nThreads;
     ctxParams.n_threads_batch = nThreads;
+    // Gemma 3 uses sliding-window attention; only a full-size cache can be cut back to a shared
+    // prefix (llama_memory_seq_rm). Costs some memory at 4096 tokens, saves most of the prompt time.
+    ctxParams.swa_full = true;
     llama_context *ctx = llama_init_from_model(model, ctxParams);
     if (ctx == nullptr) {
         LOGE("Kontext nicht anlegbar");
@@ -189,7 +196,7 @@ Java_de_dsadm_klartext_llm_LlamaBridge_complete(
     };
 
     s->cancel.store(false);
-    llama_memory_clear(llama_get_memory(s->ctx), true);
+    llama_memory_t memory = llama_get_memory(s->ctx);
     const llama_vocab *vocab = llama_model_get_vocab(s->model);
 
     std::string prompt;
@@ -202,12 +209,24 @@ Java_de_dsadm_klartext_llm_LlamaBridge_complete(
     }
     stats[STAT_PROMPT_TOKENS] = nPrompt;
     const int32_t nCtx = static_cast<int32_t>(llama_n_ctx(s->ctx));
+    if (nPrompt >= nCtx) return finish(STOP_PROMPT_TOO_LONG);
     const int32_t budget = std::min<int32_t>(maxTokens, nCtx - nPrompt);
-    if (budget <= 0) return finish(STOP_PROMPT_TOO_LONG);
+
+    // Reuse the shared start of the previous prompt. At least the last token is processed again,
+    // because its logits are needed for the first answer token.
+    int32_t reuse = 0;
+    const int32_t limit = std::min<int32_t>(static_cast<int32_t>(s->cached.size()), nPrompt - 1);
+    while (reuse < limit && s->cached[reuse] == tokens[reuse]) ++reuse;
+    if (reuse == 0 || !llama_memory_seq_rm(memory, 0, reuse, -1)) {
+        llama_memory_clear(memory, true);
+        reuse = 0;
+    }
+    s->cached.clear();  // only valid again once the whole prompt is processed
+    stats[STAT_CACHED_TOKENS] = reuse;
 
     // Prompt in chunks of n_batch; logits only for the very last prompt token.
     const int32_t nBatch = static_cast<int32_t>(llama_n_batch(s->ctx));
-    for (int32_t at = 0; at < nPrompt; at += nBatch) {
+    for (int32_t at = reuse; at < nPrompt; at += nBatch) {
         const int32_t n = std::min(nBatch, nPrompt - at);
         llama_batch_ext_clear(s->batch);
         for (int32_t i = 0; i < n; ++i) {
@@ -217,9 +236,14 @@ Java_de_dsadm_klartext_llm_LlamaBridge_complete(
         }
         if (at + n == nPrompt) llama_batch_ext_set_output_logits(s->batch, n - 1, true);
         const int32_t ret = llama_process(s->ctx, LLAMA_PROCESS_TYPE_DECODE, s->batch);
-        if (ret == 2 || s->cancel.load()) return finish(STOP_CANCELLED);
-        if (ret != 0) return finish(STOP_ERROR);
+        if (ret != 0 || s->cancel.load()) {
+            llama_memory_clear(memory, true);  // partly processed; start clean next time
+            return finish(ret == 2 || s->cancel.load() ? STOP_CANCELLED : STOP_ERROR);
+        }
     }
+    s->cached = tokens;
+    // maxTokens 0 only prepares the memory for a later prompt with the same start.
+    if (budget <= 0) return finish(STOP_MAX_TOKENS);
 
     llama_sampler_chain_params chainParams = llama_sampler_chain_default_params();
     llama_sampler *sampler = llama_sampler_chain_init(chainParams);

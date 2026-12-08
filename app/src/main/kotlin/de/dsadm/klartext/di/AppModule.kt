@@ -12,6 +12,7 @@ import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
+import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.ui.labor.LaborUmgebung
@@ -42,12 +43,18 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providers(@ApplicationContext context: Context): Providers = Providers(ProviderKeyStore(context))
+    fun gemmaOnDevice(@ApplicationContext context: Context): GemmaOnDevice = GemmaOnDevice(context)
+
+    @Provides
+    @Singleton
+    fun providers(@ApplicationContext context: Context, gemma: GemmaOnDevice): Providers =
+        Providers(ProviderKeyStore(context), onDevice = gemma)
 
     /** Hidden lab for the local model (Ticket 15). */
     @Provides
     @Singleton
-    fun laborUmgebung(@ApplicationContext context: Context): LaborUmgebung = LaborUmgebung.android(context)
+    fun laborUmgebung(@ApplicationContext context: Context, gemma: GemmaOnDevice): LaborUmgebung =
+        LaborUmgebung.android(context, gemma)
 
     @Provides
     @Singleton

@@ -25,6 +25,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.CrashLog
@@ -236,6 +237,28 @@ class KlartextImeService :
             return
         }
         state.update { it.copy(phase = KeyboardState.Phase.LISTENING, hint = null) }
+        prepareRewrite()
+    }
+
+    /**
+     * The on-device model needs seconds to load and read the mode's instruction; do that while the
+     * user still speaks, so only the dictation itself is left when they stop.
+     */
+    private fun prepareRewrite() {
+        val current = settings.value
+        val config = current.provider?.takeIf { it.kind == ProviderKind.ON_DEVICE } ?: return
+        val mode = state.value.mode
+        if (!mode.needsProvider) return
+        lifecycleScope.launch(Dispatchers.Default) {
+            try {
+                providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss(), lockerEmojis = current.lockerEmojis)
+                    .prepare(mode, current.dictionary.terms)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                crashLog.record(e)
+            }
+        }
     }
 
     private fun finishListening() {

@@ -66,6 +66,7 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
                     firstTokenMillis = stats[LlamaBridge.Stats.FIRST_TOKEN_MICROS] / 1000,
                     totalMillis = stats[LlamaBridge.Stats.TOTAL_MICROS] / 1000,
                     stopReason = Completion.StopReason.fromCode(stats[LlamaBridge.Stats.STOP].toInt()),
+                    cachedTokens = stats[LlamaBridge.Stats.CACHED_TOKENS].toInt(),
                 )
             }
             try {
@@ -75,6 +76,11 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
                 throw e
             }
         }
+    }
+
+    /** Processes the instruction now, e.g. while the user still speaks; the answer then starts sooner. */
+    override suspend fun prepare(system: String) {
+        complete(system, user = "", maxTokens = 0)
     }
 
     /** Stops a running generation and frees the model once it has returned. Does not block. */

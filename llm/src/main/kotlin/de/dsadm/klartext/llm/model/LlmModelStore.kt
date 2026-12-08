@@ -45,6 +45,9 @@ class LlmModelStore(private val context: Context, val model: LlmModel) {
     val file: File?
         get() = context.getExternalFilesDir(null)?.let { File(it, "$DIR/${model.id}/${model.fileName}") }
 
+    /** Cheap readiness check for the keyboard: the last full verification said ready. */
+    val isReady: Boolean get() = prefs.getBoolean(KEY_VERIFIED, false) && file?.length() == model.sizeBytes
+
     suspend fun startDownload(): Unit = mutex.withLock {
         val target = file ?: run { _status.value = LlmModelStatus.Failed(LlmModelStatus.Reason.NO_STORAGE); return }
         withContext(Dispatchers.IO) {

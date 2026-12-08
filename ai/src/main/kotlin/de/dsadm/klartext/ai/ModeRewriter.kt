@@ -35,11 +35,7 @@ class ModeRewriter(
 
         val language = PromptLanguage.of(transcript)
         val swiss = swissSpelling && language == PromptLanguage.GERMAN
-        // Blitztext order: mode instruction, dictation rules, Swiss rules, frame last.
-        var instruction = modeInstruction(mode, customTerms, language) +
-            "\n\n" + ModePrompts.spokenTranscriptRules(language)
-        instruction = SwissSpelling.addingRules(instruction, isSwiss = swiss)
-        instruction += "\n\n" + RewriteGuard.framingRule(language)
+        val instruction = instruction(mode, customTerms, language)
 
         val output = try {
             client.complete(system = instruction, user = RewriteGuard.framed(transcript, language))
@@ -47,7 +43,7 @@ class ModeRewriter(
             return RewriteResult.Failed(e.error)
         }
 
-        val answer = RewriteGuard.unwrapped(output)
+        val answer = withoutWrappingQuotes(RewriteGuard.unwrapped(output), transcript)
         if (RewriteGuard.problem(answer, transcript) != null || answer == ModePrompts.nothingRecognizedMarker) {
             return RewriteResult.Failed(ProviderError.BadResponse)
         }
@@ -58,6 +54,21 @@ class ModeRewriter(
         return RewriteResult.Rewritten(text.trim())
     }
 
+    /**
+     * Lets the provider prepare the instruction for [mode] before the transcript is there (the
+     * on-device model reads it ahead; remote providers ignore it). Assumes German, the usual case.
+     */
+    suspend fun prepare(mode: Mode, customTerms: List<String>) {
+        if (mode.needsProvider) client.prepare(instruction(mode, customTerms, PromptLanguage.GERMAN))
+    }
+
+    /** Blitztext order: mode instruction, dictation rules, Swiss rules, frame last. */
+    private fun instruction(mode: Mode, terms: List<String>, language: PromptLanguage): String {
+        var instruction = modeInstruction(mode, terms, language) + "\n\n" + ModePrompts.spokenTranscriptRules(language)
+        instruction = SwissSpelling.addingRules(instruction, isSwiss = swissSpelling && language == PromptLanguage.GERMAN)
+        return instruction + "\n\n" + RewriteGuard.framingRule(language)
+    }
+
     private fun modeInstruction(mode: Mode, terms: List<String>, language: PromptLanguage): String = when (mode) {
         Mode.SAUBER -> ModePrompts.textImprovement(
             TextImprovementSettings(customTerms = terms, tone = TextImprovementSettings.TextTone.NEUTRAL),
@@ -65,6 +76,7 @@ class ModeRewriter(
         )
         // Blitztext sends no terms in these two modes; Klartext's dictionary applies to every mode.
         Mode.GELASSEN -> ModePrompts.dampfAblassen(DampfAblassenSettings(), language) +
+            "\n\n" + calmRules(language) +
             ModePrompts.customTermsInstruction(terms, language)
         Mode.LOCKER -> when (val density = lockerEmojis) {
             null -> ModePrompts.textImprovement(
@@ -75,6 +87,27 @@ class ModeRewriter(
                 ModePrompts.customTermsInstruction(terms, language)
         }
         Mode.WOERTLICH -> error("Wörtlich needs no instruction")
+    }
+
+    /** Small on-device models turned "du" into "Sie" and opened with "Okay, hier ist …" (lab, 2026-12-08). */
+    private fun calmRules(language: PromptLanguage): String = when (language) {
+        PromptLanguage.GERMAN -> "Behalte die Anrede bei (du bleibt du, Sie bleibt Sie). Beginne direkt mit dem Text, ohne Einleitung und ohne Anführungszeichen."
+        PromptLanguage.ENGLISH -> "Keep how the speaker addresses the reader. Start right with the text, without a preamble and without quotation marks."
+    }
+
+    /** Removes one pair of quotation marks around the whole answer, unless the speaker started with one. */
+    private fun withoutWrappingQuotes(answer: String, transcript: String): String {
+        val pair = QUOTE_PAIRS.firstOrNull { (open, close) -> answer.length > 2 && answer.startsWith(open) && answer.endsWith(close) }
+            ?: return answer
+        if (transcript.trimStart().firstOrNull()?.let { first -> QUOTE_PAIRS.any { it.first == first } } == true) return answer
+        val inner = answer.substring(1, answer.length - 1)
+        // "a" und "b": the quotes belong to two parts, not around the whole.
+        if (inner.contains(pair.first) || inner.contains(pair.second)) return answer
+        return inner.trim()
+    }
+
+    private companion object {
+        val QUOTE_PAIRS = listOf('„' to '“', '"' to '"', '“' to '”', '»' to '«', '«' to '»')
     }
 
     private fun noEmojis(language: PromptLanguage): String = when (language) {

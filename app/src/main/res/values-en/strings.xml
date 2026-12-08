@@ -205,4 +205,9 @@
     <string name="labor_consent_text">The model is about %1$s. Best use Wi-Fi. It comes from Hugging Face (ggml-org) and is provided under Google\'s Gemma Terms of Use: ai.google.dev/gemma/terms. By downloading it you agree to them.</string>
     <string name="labor_delete_title">Remove %1$s?</string>
     <string name="labor_delete_text">The model will be deleted from your device. You can download it again any time.</string>
+    <string name="share_fallback_model_missing">Kept verbatim because the on-device model is not downloaded yet.</string>
+    <string name="provider_kind_device">On this device (Gemma)</string>
+    <string name="provider_device_intro">Gemma 3 4B runs right on your phone. No key, nothing leaves the device. It is slow though: a sentence takes about 6 seconds, a paragraph up to 20.</string>
+    <string name="provider_device_load">Download (%1$s)</string>
+    <string name="provider_error_model_missing">The model is not on the device yet.</string>
 </resources>

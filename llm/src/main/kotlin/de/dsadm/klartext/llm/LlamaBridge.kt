@@ -17,7 +17,8 @@ internal object LlamaBridge {
 
     /**
      * Applies the model's chat template, generates up to [maxTokens] tokens and returns the UTF-8
-     * bytes of the answer. Fills [stats] (see [Stats]).
+     * bytes of the answer. Fills [stats] (see [Stats]). The start the prompt shares with the previous
+     * one is reused from memory; [maxTokens] 0 only processes the prompt for such a later call.
      */
     external fun complete(
         handle: Long,
@@ -41,6 +42,7 @@ internal object LlamaBridge {
         const val FIRST_TOKEN_MICROS = 2
         const val TOTAL_MICROS = 3
         const val STOP = 4
-        const val SIZE = 5
+        const val CACHED_TOKENS = 5
+        const val SIZE = 6
     }
 }

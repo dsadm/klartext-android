@@ -8,6 +8,16 @@ import okhttp3.OkHttpClient
 fun interface ChatClient {
     /** @throws ProviderException with the reason when no usable text came back. */
     suspend fun complete(system: String, user: String): String
+
+    /** Gets ready for requests with [system], e.g. while the user still speaks. Only the on-device model needs it. */
+    suspend fun prepare(system: String) {}
+}
+
+/** The language model on the phone, provided by :llm. */
+interface OnDeviceModel {
+    /** Downloaded and verified. */
+    val isReady: Boolean
+    val client: ChatClient
 }
 
 object ChatClients {
@@ -15,7 +25,10 @@ object ChatClients {
      * The client for [config]. [http] is shared by the app; keyboard timeouts are applied on
      * top (connect 10 s, whole call 30 s). A blank [apiKey] counts as none.
      */
-    fun create(config: ProviderConfig, apiKey: String?, http: OkHttpClient): ChatClient {
+    fun create(config: ProviderConfig, apiKey: String?, http: OkHttpClient, onDevice: OnDeviceModel? = null): ChatClient {
+        if (config.kind.apiFamily == ApiFamily.ON_DEVICE) {
+            return onDevice?.takeIf { it.isReady }?.client ?: failing(ProviderError.ModelMissing)
+        }
         val key = apiKey?.trim()?.takeIf { it.isNotEmpty() }
         if (config.kind.requiresKey && key == null) return failing(ProviderError.NoKey)
         // Like Blitztext: a key never crosses the network unencrypted.
@@ -31,6 +44,7 @@ object ChatClients {
             ApiFamily.CHAT_COMPLETIONS -> ChatCompletionsClient(transport, config, key)
             ApiFamily.ANTHROPIC_MESSAGES -> AnthropicClient(transport, config, key.orEmpty())
             ApiFamily.GEMINI -> GeminiClient(transport, config, key.orEmpty())
+            ApiFamily.ON_DEVICE -> error("handled above")
         }
     }
 

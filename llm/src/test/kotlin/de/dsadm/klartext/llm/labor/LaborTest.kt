@@ -31,10 +31,11 @@ class LaborTest {
         val runs = runner.run().toList()
 
         assertEquals(9, runs.size)
-        assertEquals(listOf(Mode.SAUBER, Mode.GELASSEN, Mode.LOCKER), runs.take(3).map { it.mode })
-        assertEquals(LaborSamples.all, runs.map { it.sample }.distinct())
+        // Mode by mode, so the instruction is shared by consecutive runs and can be reused.
+        assertEquals(List(3) { Mode.SAUBER } + List(3) { Mode.GELASSEN } + List(3) { Mode.LOCKER }, runs.map { it.mode })
+        assertEquals(LaborSamples.all, runs.take(3).map { it.sample })
         assertTrue(systems[0].startsWith("Du bist ein Lektor und Schreibassistent."))
-        assertTrue(systems[1].startsWith("Du erhältst ein emotional gesprochenes Transkript."))
+        assertTrue(systems[3].startsWith("Du erhältst ein emotional gesprochenes Transkript."))
         assertEquals("Ja hallo ich bin in zehn minuten da kannst du bitte schon mal die unterlagen ausdrucken danke.", runs[0].output)
         assertEquals((1L..9L).toList(), runs.map { it.pssBytes })
     }
@@ -65,11 +66,11 @@ class LaborTest {
             Backend libggml-cpu-android_armv9.2_2.so · 4 Threads · Kontext 4096 · Laden 2.35 s · Speicher nach Laden 1200 MB
 
             [Kurz · Sauber]
-            erstes Token 1.50 s · 10.0 Token/s · gesamt 5.50 s · Token 900 rein/41 raus · Speicher 1500 MB
+            erstes Token 1.50 s · 10.0 Token/s · gesamt 5.50 s · Token 900 rein (0 wiederverwendet)/41 raus · Speicher 1500 MB
             Ich bin gleich da.
 
             [Wutrede · Gelassen]
-            erstes Token 1.50 s · 10.0 Token/s · gesamt 5.50 s · Token 900 rein/41 raus · Speicher 1600 MB
+            erstes Token 1.50 s · 10.0 Token/s · gesamt 5.50 s · Token 900 rein (0 wiederverwendet)/41 raus · Speicher 1600 MB
             Abgelehnt (END). Rohantwort:
             Gerne!
 

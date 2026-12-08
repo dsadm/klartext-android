@@ -99,6 +99,7 @@ class LaborViewModel @Inject constructor(private val umgebung: LaborUmgebung) : 
             try {
                 val start = System.nanoTime()
                 try {
+                    umgebung.anbieterFreigeben()
                     llm.load(path)
                 } catch (e: CancellationException) {
                     throw e
