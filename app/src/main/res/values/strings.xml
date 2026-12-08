@@ -165,4 +165,33 @@
     <string name="history_clear_title">Ganzen Verlauf löschen?</string>
     <string name="history_source_keyboard">Tastatur</string>
     <string name="history_source_share">Geteilt</string>
+
+    <!-- Teilen mit Klartext -->
+    <string name="share_label">Mit Klartext abschreiben</string>
+    <string name="share_title">Sprachnachricht</string>
+    <string name="share_no_audio">Darin finde ich keine Audiodatei. Teile eine Sprachnachricht oder Aufnahme.</string>
+    <string name="share_nothing_heard">In der Aufnahme habe ich keine Sprache gefunden.</string>
+    <string name="share_needs_model">Lade zuerst das Sprachmodell in Klartext.</string>
+    <string name="share_open_setup">Klartext öffnen</string>
+    <string name="share_needs_vad">Für lange Aufnahmen braucht Klartext die Pausenerkennung (%1$s). Sie wird einmal geladen und mit Prüfsumme geprüft. Die Aufnahme selbst bleibt auf dem Gerät.</string>
+    <string name="share_load_vad">Laden</string>
+    <string name="share_stage_decoding">Aufnahme wird gelesen …</string>
+    <string name="share_stage_detecting">Sprache wird gesucht …</string>
+    <string name="share_stage_transcribing">Wird abgeschrieben …</string>
+    <string name="share_rewriting">Wird umgeschrieben …</string>
+    <string name="share_share_on">Teilen</string>
+    <string name="share_open_provider">Anbieter einrichten</string>
+    <string name="share_failed_vad">Die Pausenerkennung fehlt. Lade sie und versuch es noch mal.</string>
+    <string name="share_failed_unreadable">Die Datei lässt sich nicht öffnen. Teile sie noch mal.</string>
+    <string name="share_failed_unsupported">Dieses Audioformat kann ich nicht lesen.</string>
+    <string name="share_failed_corrupt">Die Aufnahme ist beschädigt oder unvollständig.</string>
+    <string name="share_failed_too_long">Die Aufnahme ist länger als 30 Minuten. Das ist mir zu lang.</string>
+    <string name="share_fallback_no_provider">Wörtlich gelassen, weil noch kein Anbieter eingerichtet ist.</string>
+    <string name="share_fallback_no_key">Wörtlich gelassen, weil für deinen Anbieter kein Schlüssel hinterlegt ist.</string>
+    <string name="share_fallback_unauthorized">Wörtlich gelassen, weil dein Anbieter den Schlüssel abgelehnt hat.</string>
+    <string name="share_fallback_cleartext">Wörtlich gelassen, weil die Adresse deines Anbieters unverschlüsselt ist.</string>
+    <string name="share_fallback_rate_limited">Wörtlich gelassen, weil dein Anbieter gerade keine Anfragen mehr annimmt.</string>
+    <string name="share_fallback_network">Wörtlich gelassen, weil dein Anbieter nicht erreichbar ist.</string>
+    <string name="share_fallback_server">Wörtlich gelassen, weil dein Anbieter einen Fehler gemeldet hat.</string>
+    <string name="share_fallback_bad_response">Wörtlich gelassen, weil die Antwort deines Anbieters nicht brauchbar war.</string>
 </resources>

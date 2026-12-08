@@ -156,4 +156,33 @@
     <string name="history_clear_title">Delete the whole history?</string>
     <string name="history_source_keyboard">Keyboard</string>
     <string name="history_source_share">Shared</string>
+
+    <!-- Share with Klartext -->
+    <string name="share_label">Transcribe with Klartext</string>
+    <string name="share_title">Voice message</string>
+    <string name="share_no_audio">There is no audio file in it. Share a voice message or recording.</string>
+    <string name="share_nothing_heard">I found no speech in the recording.</string>
+    <string name="share_needs_model">Load the speech model in Klartext first.</string>
+    <string name="share_open_setup">Open Klartext</string>
+    <string name="share_needs_vad">For long recordings Klartext needs pause detection (%1$s). It is downloaded once and checked by checksum. The recording itself stays on the device.</string>
+    <string name="share_load_vad">Download</string>
+    <string name="share_stage_decoding">Reading the recording …</string>
+    <string name="share_stage_detecting">Finding speech …</string>
+    <string name="share_stage_transcribing">Transcribing …</string>
+    <string name="share_rewriting">Rewriting …</string>
+    <string name="share_share_on">Share</string>
+    <string name="share_open_provider">Set up provider</string>
+    <string name="share_failed_vad">Pause detection is missing. Download it and try again.</string>
+    <string name="share_failed_unreadable">The file cannot be opened. Share it again.</string>
+    <string name="share_failed_unsupported">I cannot read this audio format.</string>
+    <string name="share_failed_corrupt">The recording is damaged or incomplete.</string>
+    <string name="share_failed_too_long">The recording is longer than 30 minutes. That is too long for me.</string>
+    <string name="share_fallback_no_provider">Kept verbatim because no provider is set up yet.</string>
+    <string name="share_fallback_no_key">Kept verbatim because there is no key for your provider.</string>
+    <string name="share_fallback_unauthorized">Kept verbatim because your provider rejected the key.</string>
+    <string name="share_fallback_cleartext">Kept verbatim because your provider\'s address is not encrypted.</string>
+    <string name="share_fallback_rate_limited">Kept verbatim because your provider is not taking requests right now.</string>
+    <string name="share_fallback_network">Kept verbatim because your provider cannot be reached.</string>
+    <string name="share_fallback_server">Kept verbatim because your provider reported an error.</string>
+    <string name="share_fallback_bad_response">Kept verbatim because your provider\'s answer was not usable.</string>
 </resources>

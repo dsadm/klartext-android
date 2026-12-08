@@ -5,7 +5,7 @@ import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.ime.ui.Hint
 
 /** One sentence why the verbatim text was inserted; problems the user can fix lead to the provider settings. */
-internal fun Fallback.hint(): Hint = when (this) {
+fun Fallback.hint(): Hint = when (this) {
     Fallback.NoProvider -> Hint(R.string.fallback_no_provider, AppTarget.PROVIDER)
     is Fallback.Provider -> when (error) {
         ProviderError.NoKey -> Hint(R.string.fallback_no_key, AppTarget.PROVIDER)
