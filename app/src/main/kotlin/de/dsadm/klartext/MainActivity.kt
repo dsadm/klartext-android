@@ -85,6 +85,7 @@ private fun KlartextNav(start: List<NavKey>) {
                         HomeZiel.APP_MODES -> open(AppModesRoute)
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
                         HomeZiel.PROVIDER -> open(ProviderRoute)
+                        HomeZiel.CRASH -> Unit // shown as a dialog on the overview
                     }
                 })
             }

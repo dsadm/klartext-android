@@ -3,7 +3,9 @@ package de.dsadm.klartext.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.DictationSettings
+import kotlinx.coroutines.Dispatchers
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.stt.model.ModelStore
@@ -23,6 +25,8 @@ data class HomeZustand(
     val settings: DictationSettings? = null,
     /** Required setup steps still open; null while unknown. */
     val offeneSchritte: Int? = null,
+    /** Text of the last crash, for copying into a bug report; null when there was none. */
+    val absturz: String? = null,
 )
 
 @HiltViewModel
@@ -31,15 +35,23 @@ class HomeViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     private val setupFacts: SetupFactsReader,
     private val providerConfigured: ProviderConfiguredCheck,
+    private val crashLog: CrashLog,
 ) : ViewModel() {
     private val offen = MutableStateFlow<Int?>(null)
+    private val absturz = MutableStateFlow<String?>(null)
 
-    val zustand: StateFlow<HomeZustand> = combine(modelStore.status, settingsRepository.settings, offen) { model, settings, open ->
-        HomeZustand(model, settings, open)
+    val zustand: StateFlow<HomeZustand> = combine(modelStore.status, settingsRepository.settings, offen, absturz) { model, settings, open, crash ->
+        HomeZustand(model, settings, open, crash)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeZustand())
 
     /** Refreshes what can change outside the app, e.g. when coming back to the overview. */
+    fun absturzLoeschen() {
+        crashLog.clear()
+        absturz.value = null
+    }
+
     fun aktualisieren() {
+        viewModelScope.launch(Dispatchers.IO) { absturz.value = crashLog.read() }
         offen.value = Setup.openSteps(setupFacts.read(providerConfigured())).count { it.required }
         viewModelScope.launch {
             modelStore.observe().collect { offen.value = Setup.openSteps(setupFacts.read(providerConfigured())).count { it.required } }

@@ -26,6 +26,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.ai.Providers
+import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.core.ModeSelection
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.stateIn
 import de.dsadm.klartext.stt.AudioRecorder
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -75,6 +77,7 @@ class KlartextImeService :
     @Inject lateinit var recognizers: RecognizerProvider
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var providers: Providers
+    @Inject lateinit var crashLog: CrashLog
 
     private val settings by lazy {
         settingsRepository.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, DictationSettings())
@@ -232,24 +235,32 @@ class KlartextImeService :
         val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
         state.update { it.copy(phase = KeyboardState.Phase.WORKING) }
         work = lifecycleScope.launch {
-            val current = settings.value
-            // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
-            val rewriter = current.provider?.let { config ->
-                withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss()) }
-            }
-            val result = DictationPipeline(recognizer, current, rewriter).run(samples, before, after, mode = state.value.mode)
-            when (result) {
-                is DictationPipeline.Result.Insert -> {
-                    currentInputConnection?.commitText(result.text, 1)
-                    val fallback = result.fallback
-                    if (fallback != null) {
-                        show(fallback.hint())
-                    } else {
-                        state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
-                    }
+            try {
+                val current = settings.value
+                // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
+                val rewriter = current.provider?.let { config ->
+                    withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss()) }
                 }
-                DictationPipeline.Result.NothingHeard -> show(Hint(R.string.nothing_heard))
-                DictationPipeline.Result.RecognitionFailed -> show(Hint(R.string.recognition_failed))
+                val result = DictationPipeline(recognizer, current, rewriter).run(samples, before, after, mode = state.value.mode)
+                when (result) {
+                    is DictationPipeline.Result.Insert -> {
+                        currentInputConnection?.commitText(result.text, 1)
+                        val fallback = result.fallback
+                        if (fallback != null) {
+                            show(fallback.hint())
+                        } else {
+                            state.update { it.copy(phase = KeyboardState.Phase.IDLE) }
+                        }
+                    }
+                    DictationPipeline.Result.NothingHeard -> show(Hint(R.string.nothing_heard))
+                    DictationPipeline.Result.RecognitionFailed -> show(Hint(R.string.recognition_failed))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A bug in post-processing or rewriting must not take the keyboard down.
+                crashLog.record(e)
+                show(Hint(R.string.recognition_failed))
             }
         }
     }

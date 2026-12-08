@@ -9,7 +9,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +40,7 @@ import de.dsadm.klartext.ui.common.modelStatusText
 import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY }
+enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, CRASH }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -37,6 +48,7 @@ data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
 @Composable
 fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val zustand by viewModel.zustand.collectAsStateWithLifecycle()
+    var showCrash by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         viewModel.aktualisieren()
         onPauseOrDispose { }
@@ -74,8 +86,35 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
                 pluralStringResource(R.plurals.replacements, dictionary.replacements.size, dictionary.replacements.size),
             ),
         ),
+    ) + listOfNotNull(
+        zustand.absturz?.let { HomeRow(HomeZiel.CRASH, stringResource(R.string.crash_title), stringResource(R.string.crash_summary)) },
     )
-    HomeInhalt(rows, onOpen)
+    HomeInhalt(rows, onOpen = { ziel -> if (ziel == HomeZiel.CRASH) showCrash = true else onOpen(ziel) })
+    val report = zustand.absturz
+    if (showCrash && report != null) {
+        CrashDialog(report, onDelete = { viewModel.absturzLoeschen(); showCrash = false }, onDismiss = { showCrash = false })
+    }
+}
+
+@Composable
+private fun CrashDialog(report: String, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.crash_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.crash_text), style = MaterialTheme.typography.bodyMedium)
+                SelectionContainer {
+                    Text(report, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 12.dp))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { clipboard.setText(AnnotatedString(report)) }) { Text(stringResource(R.string.crash_copy)) }
+        },
+        dismissButton = { TextButton(onClick = onDelete) { Text(stringResource(R.string.crash_delete)) } },
+    )
 }
 
 @Composable

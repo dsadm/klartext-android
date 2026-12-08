@@ -1,0 +1,99 @@
+package de.dsadm.klartext.data
+
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+import android.os.Build
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * The last crash, kept only on this device so the user can copy it into a bug report.
+ * Nothing is sent anywhere. Holds stack traces only, never dictated text or keys.
+ */
+class CrashLog(context: Context) {
+    private val app = context.applicationContext
+    private val file = File(app.filesDir, "last_crash.txt")
+    private val prefs = app.getSharedPreferences("crash_log", Context.MODE_PRIVATE)
+
+    /** Catches uncaught exceptions in this process (app and keyboard), notes them, then lets Android handle them. */
+    fun install() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching { write("Absturz im Thread ${thread.name}", error) }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    /** Notes an error the keyboard caught and survived. */
+    fun record(error: Throwable) {
+        runCatching { write("Abgefangener Fehler", error) }
+    }
+
+    /** The last crash report, including what Android says about the last unexpected exit. Null when there is none. */
+    fun read(): String? {
+        val exit = lastExit()
+        val trace = file.takeIf { it.isFile }?.readText()
+        if (exit == null && trace == null) return null
+        return listOfNotNull(header(), exit, trace).joinToString("\n\n")
+    }
+
+    fun clear() {
+        file.delete()
+        prefs.edit().putLong(SEEN_EXIT, System.currentTimeMillis()).apply()
+    }
+
+    private fun write(title: String, error: Throwable) {
+        file.writeText("$title · ${now()}\n${error.stackTraceToString().take(MAX_CHARS)}")
+    }
+
+    private fun header(): String {
+        val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
+        return "Klartext $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL} · " +
+            "${Build.SUPPORTED_ABIS.firstOrNull()} · RAM ${totalRamMb()} MB"
+    }
+
+    private fun lastExit(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val am = app.getSystemService(ActivityManager::class.java) ?: return null
+        val seen = prefs.getLong(SEEN_EXIT, 0)
+        val info = am.getHistoricalProcessExitReasons(app.packageName, 0, 10)
+            .firstOrNull { it.timestamp > seen && it.reason in INTERESTING }
+            ?: return null
+        val reason = when (info.reason) {
+            ApplicationExitInfo.REASON_CRASH -> "Absturz (Java/Kotlin)"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "Absturz im nativen Code (Spracherkennung)"
+            ApplicationExitInfo.REASON_LOW_MEMORY -> "Vom System beendet: zu wenig Speicher"
+            ApplicationExitInfo.REASON_ANR -> "Hing und wurde beendet (ANR)"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Vom System beendet: zu viele Ressourcen"
+            ApplicationExitInfo.REASON_SIGNALED -> "Vom System beendet (Signal ${info.status})"
+            else -> "Grund ${info.reason}"
+        }
+        return "Letztes Ende · ${format(info.timestamp)}\n$reason\nProzess: ${info.processName}\n" +
+            "Speicher: PSS ${info.pss / 1024} MB, RSS ${info.rss / 1024} MB\n" +
+            "Beschreibung: ${info.description ?: "–"}"
+    }
+
+    private fun totalRamMb(): Long {
+        val am = app.getSystemService(ActivityManager::class.java) ?: return 0
+        return ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem / (1024 * 1024)
+    }
+
+    private fun now() = format(System.currentTimeMillis())
+    private fun format(millis: Long) = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).format(Date(millis))
+
+    private companion object {
+        const val SEEN_EXIT = "seen_exit"
+        const val MAX_CHARS = 8_000
+        val INTERESTING = setOf(
+            ApplicationExitInfo.REASON_CRASH,
+            ApplicationExitInfo.REASON_CRASH_NATIVE,
+            ApplicationExitInfo.REASON_LOW_MEMORY,
+            ApplicationExitInfo.REASON_ANR,
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
+            ApplicationExitInfo.REASON_SIGNALED,
+        )
+    }
+}

@@ -137,4 +137,11 @@
     <string name="provider_error_server">Der Anbieter hat einen Fehler gemeldet. Prüfe das Modell und versuch es später noch mal.</string>
     <string name="provider_error_bad_response">Die Antwort war nicht brauchbar. Prüfe das Modell.</string>
     <string name="provider_footer">Nur der erkannte Text geht an deinen Anbieter, nie das Audio und nie der übrige Text im Feld. Der Schlüssel liegt verschlüsselt auf diesem Gerät und kommt nicht ins Backup.</string>
+
+    <!-- Absturzbericht -->
+    <string name="crash_title">Letzter Absturz</string>
+    <string name="crash_summary">Bericht ansehen und kopieren</string>
+    <string name="crash_text">Dieser Bericht bleibt auf deinem Gerät. Kopiere ihn, wenn du einen Fehler melden willst. Er enthält keinen diktierten Text und keine Schlüssel.</string>
+    <string name="crash_copy">Kopieren</string>
+    <string name="crash_delete">Löschen</string>
 </resources>

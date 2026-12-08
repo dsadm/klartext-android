@@ -128,4 +128,11 @@
     <string name="provider_error_server">The provider reported an error. Check the model and try again later.</string>
     <string name="provider_error_bad_response">The answer wasn\'t usable. Check the model.</string>
     <string name="provider_footer">Only the recognized text goes to your provider, never the audio and never the rest of the text in the field. The key is stored encrypted on this device and is not backed up.</string>
+
+    <!-- Crash report -->
+    <string name="crash_title">Last crash</string>
+    <string name="crash_summary">View and copy the report</string>
+    <string name="crash_text">This report stays on your device. Copy it if you want to report a bug. It contains no dictated text and no keys.</string>
+    <string name="crash_copy">Copy</string>
+    <string name="crash_delete">Delete</string>
 </resources>

@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import de.dsadm.klartext.ai.ProviderKeyStore
 import de.dsadm.klartext.ai.Providers
+import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
@@ -31,4 +32,8 @@ object AppModule {
     @Provides
     @Singleton
     fun providers(@ApplicationContext context: Context): Providers = Providers(ProviderKeyStore(context))
+
+    @Provides
+    @Singleton
+    fun crashLog(@ApplicationContext context: Context): CrashLog = CrashLog(context)
 }
