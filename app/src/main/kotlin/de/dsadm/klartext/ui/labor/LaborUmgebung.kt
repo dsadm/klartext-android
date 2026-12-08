@@ -22,7 +22,8 @@ class LaborUmgebung(
     companion object {
         fun android(context: Context, gemma: GemmaOnDevice) = LaborUmgebung(
             stores = LlmModels.all.map { LlmModelStore(context, it) },
-            geraet = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            // The app version first: reports from different builds must not be mixed up.
+            geraet = "${appVersion(context)} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             pssBytes = {
                 val info = Debug.MemoryInfo()
                 Debug.getMemoryInfo(info)
@@ -31,5 +32,8 @@ class LaborUmgebung(
             neuesModell = { LocalLlm() },
             anbieterFreigeben = gemma::release,
         )
+
+        private fun appVersion(context: Context): String =
+            "Version " + context.packageManager.getPackageInfo(context.packageName, 0).versionName
     }
 }

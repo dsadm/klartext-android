@@ -20,3 +20,9 @@ Pixel 10 Pro XL, Android 17, armv9.0-Backend, 4 Threads, Kontext 4096, `swa_full
 - Jetzt bremst die Erzeugung selbst (~7,7 Token/s): 100 Token Antwort ≈ 13 s.
 - In der Tastatur wird die Anweisung beim Sprechen vorgerechnet; ein kurzer Satz sollte damit in etwa 6–7 s fertig sein.
 - Sauber und Locker: gut. Gelassen ist schlechter geworden: die Regel „du bleibt du, Sie bleibt Sie“ ließ das Modell mit „Sie,“ beginnen, und die Wutrede wurde einmal beantwortet statt umgeschrieben („Ich verstehe Ihre Frustration …“). Regel in 0.1.13 neu formuliert (aus Sicht der sprechenden Person, nicht antworten, keine vorangestellte Anrede).
+
+## Zweiter Lauf (gemeldet als 0.1.13)
+
+Gelassen lieferte Wort für Wort dieselben Texte mit denselben Token-Zahlen (502 rein bei „Kurz · Gelassen“) wie 0.1.12. Mit der neuen Regel wäre die Anweisung länger gewesen, also lief vermutlich noch 0.1.12. Ab 0.1.14 steht die App-Version im Bericht.
+
+Zwei Läufe waren stark gebremst: „Kurz · Gelassen“ 57,6 s bis zum ersten Token (0,6 Token/s) und „Absatz · Locker“ 616,6 s, danach Speicher 3,2 GB statt 5,5 GB. Das passt zu App im Hintergrund oder Display aus: Android drosselt und lagert das Modell aus.
