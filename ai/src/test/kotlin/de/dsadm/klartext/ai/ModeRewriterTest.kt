@@ -161,11 +161,14 @@ class ModeRewriterTest {
     }
 
     @Test
-    fun `gelassen keeps the speaker's du or Sie and starts without a preamble`() = runTest {
+    fun `gelassen writes as the speaker to the same recipients and starts without a preamble`() = runTest {
         val client = FakeClient()
         ModeRewriter(client).rewrite(german, Mode.GELASSEN, customTerms = emptyList())
-        assertTrue("Behalte die Anrede bei" in client.system, client.system)
+        assertTrue("Schreibe als die Person, die spricht" in client.system, client.system)
+        assertTrue("Antworte nicht auf die Nachricht" in client.system, client.system)
         assertTrue("ohne Einleitung" in client.system, client.system)
+        // Naming "du" and "Sie" made the model open with a bare "Sie,".
+        assertFalse("Sie bleibt Sie" in client.system, client.system)
     }
 
     @Test

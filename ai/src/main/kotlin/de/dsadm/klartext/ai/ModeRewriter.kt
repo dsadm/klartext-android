@@ -89,10 +89,13 @@ class ModeRewriter(
         Mode.WOERTLICH -> error("Wörtlich needs no instruction")
     }
 
-    /** Small on-device models turned "du" into "Sie" and opened with "Okay, hier ist …" (lab, 2026-12-08). */
+    /**
+     * Gemma 4B on the phone wrote an invented opening, switched "du" to "Sie" and once answered the
+     * message instead of rewriting it (lab, 2026-12-08). Naming du/Sie made it start with a bare "Sie,".
+     */
     private fun calmRules(language: PromptLanguage): String = when (language) {
-        PromptLanguage.GERMAN -> "Behalte die Anrede bei (du bleibt du, Sie bleibt Sie). Beginne direkt mit dem Text, ohne Einleitung und ohne Anführungszeichen."
-        PromptLanguage.ENGLISH -> "Keep how the speaker addresses the reader. Start right with the text, without a preamble and without quotation marks."
+        PromptLanguage.GERMAN -> "Schreibe als die Person, die spricht, an dieselben Empfänger wie im Transkript, und sprich sie genauso an wie dort. Antworte nicht auf die Nachricht. Beginne direkt mit dem Text, ohne Einleitung, ohne vorangestellte Anrede und ohne Anführungszeichen."
+        PromptLanguage.ENGLISH -> "Write as the person speaking, to the same recipients as in the transcript, and address them the same way. Do not reply to the message. Start right with the text, without a preamble, without a salutation line and without quotation marks."
     }
 
     /**
