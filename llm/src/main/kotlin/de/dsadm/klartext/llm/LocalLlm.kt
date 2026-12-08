@@ -18,7 +18,7 @@ class LlmException(message: String) : Exception(message)
  *
  * @param threads CPU threads for prompt and generation.
  */
-class LocalLlm(private val threads: Int = defaultThreads()) : TextGenerator, AutoCloseable {
+class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseable {
     private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "klartext-llm") }
     private val dispatcher = executor.asCoroutineDispatcher()
     private val mutex = Mutex()

@@ -1,0 +1,31 @@
+package de.dsadm.klartext.ui.labor
+
+import android.content.Context
+import android.os.Build
+import android.os.Debug
+import de.dsadm.klartext.llm.LocalLlm
+import de.dsadm.klartext.llm.model.LlmModelStore
+import de.dsadm.klartext.llm.model.LlmModels
+
+/** Everything Android-specific the lab needs, so its ViewModel stays free of Context and system calls. */
+class LaborUmgebung(
+    val stores: List<LlmModelStore>,
+    /** Device and Android version for the report, e.g. "Google Pixel 10 Pro XL · Android 17". */
+    val geraet: String,
+    /** The app process's proportional set size (PSS) in bytes, model memory included. */
+    val pssBytes: () -> Long,
+    val neuesModell: () -> LocalLlm,
+) {
+    companion object {
+        fun android(context: Context) = LaborUmgebung(
+            stores = LlmModels.all.map { LlmModelStore(context, it) },
+            geraet = "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            pssBytes = {
+                val info = Debug.MemoryInfo()
+                Debug.getMemoryInfo(info)
+                info.totalPss * 1024L
+            },
+            neuesModell = { LocalLlm() },
+        )
+    }
+}

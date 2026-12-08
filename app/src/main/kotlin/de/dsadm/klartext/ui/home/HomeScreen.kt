@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,7 +44,7 @@ import de.dsadm.klartext.ui.common.modelStatusText
 import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, CRASH }
+enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, CRASH, LABOR }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -123,10 +124,20 @@ private fun CrashDialog(report: String, onDelete: () -> Unit, onDismiss: () -> U
 
 @Composable
 fun HomeInhalt(rows: List<HomeRow>, onOpen: (HomeZiel) -> Unit, modifier: Modifier = Modifier) {
+    // Five taps on the wordmark open the hidden lab; no ripple, nothing announced.
+    var taps by rememberSaveable { mutableIntStateOf(0) }
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = WindowInsets.safeDrawing.asPaddingValues()) {
         item(key = "header") {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 24.dp)) {
-                Wordmark()
+                Wordmark(
+                    Modifier.clickable(interactionSource = null, indication = null) {
+                        taps += 1
+                        if (taps >= LABOR_TAPS) {
+                            taps = 0
+                            onOpen(HomeZiel.LABOR)
+                        }
+                    },
+                )
                 Text(
                     stringResource(R.string.claim),
                     style = MaterialTheme.typography.bodyLarge,
@@ -144,3 +155,5 @@ fun HomeInhalt(rows: List<HomeRow>, onOpen: (HomeZiel) -> Unit, modifier: Modifi
         }
     }
 }
+
+private const val LABOR_TAPS = 5
