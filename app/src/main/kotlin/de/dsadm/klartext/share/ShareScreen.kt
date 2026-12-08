@@ -179,6 +179,14 @@ private fun Result(
             )
         }
     }
+    if (zustand.mode.needsProvider) {
+        Text(
+            stringResource(R.string.share_provider_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier,
+        )
+    }
     val fallback = zustand.fallback
     if (fallback != null) {
         val hint = fallback.hint()

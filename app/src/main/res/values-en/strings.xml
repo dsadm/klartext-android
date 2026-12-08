@@ -185,4 +185,5 @@
     <string name="share_fallback_network">Kept verbatim because your provider cannot be reached.</string>
     <string name="share_fallback_server">Kept verbatim because your provider reported an error.</string>
     <string name="share_fallback_bad_response">Kept verbatim because your provider\'s answer was not usable.</string>
+    <string name="share_provider_note">For this mode the text goes to your provider, the recording does not.</string>
 </resources>

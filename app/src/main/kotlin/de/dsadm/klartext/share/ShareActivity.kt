@@ -16,7 +16,8 @@ import de.dsadm.klartext.ime.ui.AppTarget
 
 /**
  * Share target for voice messages ("Teilen → Klartext"). The audio is read once through the
- * granted content URI and transcribed on the device; nothing is uploaded.
+ * granted content URI and transcribed on the device; the audio is never uploaded. Only the
+ * modes Sauber, Gelassen and Locker send the text to the user's own provider.
  */
 @AndroidEntryPoint
 class ShareActivity : ComponentActivity() {
@@ -43,8 +44,8 @@ class ShareActivity : ComponentActivity() {
     private fun openApp(target: AppTarget) {
         startActivity(
             Intent(this, MainActivity::class.java)
-                .putExtra(AppTarget.EXTRA, target.name)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                // Same task, so Back returns here with the shared file still readable.
+                .putExtra(AppTarget.EXTRA, target.name),
         )
     }
 

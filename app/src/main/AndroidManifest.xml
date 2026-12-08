@@ -32,7 +32,7 @@
             </intent-filter>
         </activity>
 
-        <!-- "Teilen → Klartext" for voice messages. Transcribed on the device, nothing is uploaded. -->
+        <!-- "Teilen → Klartext" for voice messages. The audio is transcribed on the device and never uploaded. -->
         <activity
             android:name=".share.ShareActivity"
             android:exported="true"
@@ -44,7 +44,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="audio/*" />
             </intent-filter>
-            <!-- WhatsApp and some file managers label .opus/.ogg voice notes as generic files. -->
+            <!-- Some apps label .ogg/.opus voice notes as application/ogg instead of audio/ogg. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.dsadm.klartext.ai.ProviderError
 import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.HistoryEntry
@@ -69,8 +70,9 @@ class ShareViewModel @Inject constructor(
     private var polisher: TranscriptPolisher? = null
     private val results = mutableMapOf<Mode, Polished>()
     private val saved = mutableSetOf<String>()
-    private var job: Job? = null
+    private var transcribeJob: Job? = null
     private var rewriteJob: Job? = null
+    private var vadJob: Job? = null
 
     /** Called by the activity with the shared file; later calls (after rotation) are ignored. */
     fun start(shared: Uri?) {
@@ -84,16 +86,20 @@ class ShareViewModel @Inject constructor(
         prepare()
     }
 
-    /** Re-checks a missing model, e.g. after the user came back from the setup. Other failures stay. */
+    /**
+     * Called when the screen comes back, e.g. from the setup or the provider settings: re-checks a
+     * missing model, and rewrites again where a provider mode had fallen back. Other failures stay.
+     */
     fun retry() {
         if (uri == null) return
-        val missing = when (val z = _zustand.value) {
-            ShareZustand.NeedsSpeechModel -> true
-            is ShareZustand.Failed -> z.reason == FileTranscription.Failure.SPEECH_MODEL_MISSING ||
-                z.reason == FileTranscription.Failure.VAD_MODEL_MISSING
-            else -> false
+        val ready = _zustand.value
+        if (ready is ShareZustand.Ready && results.values.any { it.fallback != null }) {
+            polisher = null
+            results.entries.removeAll { it.value.fallback != null }
+            show(ready.mode)
+            return
         }
-        if (missing) prepare()
+        if (ready == ShareZustand.NeedsSpeechModel) prepare()
     }
 
     private fun prepare() {
@@ -115,8 +121,6 @@ class ShareViewModel @Inject constructor(
         }
     }
 
-    private var vadJob: Job? = null
-
     private fun followVad() {
         if (vadJob?.isActive == true) return
         vadJob = viewModelScope.launch {
@@ -133,14 +137,18 @@ class ShareViewModel @Inject constructor(
 
     private fun transcribe() {
         val uri = uri ?: return
-        job?.cancel()
+        transcribeJob?.cancel()
         _zustand.value = ShareZustand.Working(null)
-        job = viewModelScope.launch {
+        transcribeJob = viewModelScope.launch {
             try {
                 transcriber.transcribe(uri).collect { step ->
                     when (step) {
                         is FileTranscription.Working -> _zustand.value = ShareZustand.Working(step.progress)
-                        is FileTranscription.Failed -> _zustand.value = ShareZustand.Failed(step.reason)
+                        is FileTranscription.Failed -> when (step.reason) {
+                            // A model went missing meanwhile: offer to load it again instead of a dead end.
+                            FileTranscription.Failure.SPEECH_MODEL_MISSING, FileTranscription.Failure.VAD_MODEL_MISSING -> prepare()
+                            else -> _zustand.value = ShareZustand.Failed(step.reason)
+                        }
                         is FileTranscription.Done -> {
                             heard = step.text
                             show(Mode.WOERTLICH)
@@ -177,8 +185,14 @@ class ShareViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Keep what the user already has; a bug in rewriting must not lose the transcript.
                 crashLog.record(e)
-                _zustand.value = ShareZustand.Failed(FileTranscription.Failure.CORRUPT)
+                val verbatim = results[Mode.WOERTLICH]?.text
+                _zustand.value = if (verbatim != null) {
+                    ShareZustand.Ready(mode, verbatim, Fallback.Provider(ProviderError.BadResponse))
+                } else {
+                    ShareZustand.NothingHeard
+                }
             }
         }
     }
