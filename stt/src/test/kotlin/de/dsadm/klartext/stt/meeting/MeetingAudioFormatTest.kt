@@ -12,6 +12,9 @@ import javax.crypto.SecretKey
 class MeetingAudioFormatTest {
     private val key: SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 
+    /** "KMA2" plus a random 16-byte file id. */
+    private val header = 4 + 16
+
     /** Each sample holds its own index, so order and gaps show up. */
     private fun pcm(samples: Int) = ShortArray(samples) { it.toShort() }
 
@@ -44,6 +47,7 @@ class MeetingAudioFormatTest {
             assertArrayEquals(audio.copyOfRange(0, 300), readAll(bytes.copyOf(bytes.size - lastChunk + cut)), "cut=$cut")
         }
         assertArrayEquals(ShortArray(0), readAll(bytes.copyOf(2)), "header cut")
+        assertArrayEquals(ShortArray(0), readAll(bytes.copyOf(header - 1)), "file id cut")
     }
 
     @Test
@@ -57,7 +61,7 @@ class MeetingAudioFormatTest {
     @Test
     fun `a changed byte in a chunk is rejected`() {
         val bytes = record(pcm(300))
-        val tampered = bytes.copyOf().also { it[4 + 4 + 12 + 5] = (it[4 + 4 + 12 + 5] + 1).toByte() }
+        val tampered = bytes.copyOf().also { it[header + 4 + 12 + 5] = (it[header + 4 + 12 + 5] + 1).toByte() }
         assertThrows<MeetingAudioCorruptException> { readAll(tampered) }
     }
 
@@ -65,8 +69,18 @@ class MeetingAudioFormatTest {
     fun `swapped chunks are rejected`() {
         val bytes = record(pcm(200))
         val chunk = 4 + 12 + 200 + 16
-        val swapped = bytes.copyOfRange(0, 4) + bytes.copyOfRange(4 + chunk, 4 + 2 * chunk) + bytes.copyOfRange(4, 4 + chunk)
+        val swapped = bytes.copyOfRange(0, header) + bytes.copyOfRange(header + chunk, header + 2 * chunk) +
+            bytes.copyOfRange(header, header + chunk)
         assertThrows<MeetingAudioCorruptException> { readAll(swapped) }
+    }
+
+    @Test
+    fun `a chunk from another recording is rejected even with the same key`() {
+        val a = record(pcm(100))
+        val b = record(pcm(100))
+        assertArrayEquals(pcm(100), readAll(b.copyOfRange(0, header) + b.copyOfRange(header, b.size)))
+        val transplanted = b.copyOfRange(0, header) + a.copyOfRange(header, a.size)
+        assertThrows<MeetingAudioCorruptException> { readAll(transplanted) }
     }
 
     @Test

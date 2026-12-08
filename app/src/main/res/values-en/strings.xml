@@ -218,7 +218,8 @@
     <string name="meetings_start">Start recording</string>
     <string name="meetings_stop">Stop recording</string>
     <string name="meetings_starting">Starting microphone …</string>
-    <string name="meetings_privacy">The recording stays encrypted on this device and is deleted after the transcript.</string>
+    <string name="meetings_privacy">The recording stays encrypted on this device. Transcription comes in the next step.</string>
+    <string name="meetings_silenced">The microphone is muted right now, for example by a call; recording continues.</string>
     <string name="meetings_limit">Stops by itself after 3 hours.</string>
     <string name="meetings_no_notifications">Notifications are off, recording still works and only shows up here and in the list of active apps.</string>
     <string name="meetings_need_mic">Klartext can\'t record without microphone access.</string>

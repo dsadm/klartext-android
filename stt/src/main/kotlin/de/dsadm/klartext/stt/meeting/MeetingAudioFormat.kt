@@ -8,6 +8,7 @@ import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.GeneralSecurityException
+import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -15,21 +16,26 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * Encrypted meeting audio (16 kHz mono PCM16), written as a stream of independent chunks:
  *
- *     "KMA1"                                      file header
+ *     "KMA2" [file id: 16 random bytes]                               file header
  *     [length: Int32 BE][IV: 12 bytes][ciphertext + 16-byte tag]   repeated, length = 12 + ciphertext + tag
  *
- * Each chunk is AES-GCM with its own random IV; the header and the chunk's index go in as
- * associated data, so chunks can't be swapped, dropped in the middle or moved to another file.
- * A chunk reaches the disk in one write, so after the process dies everything up to the last
- * complete chunk stays readable; an incomplete tail is ignored.
+ * Each chunk is AES-GCM with its own random IV. Magic, file id and the chunk's index go in as
+ * associated data, so chunks can't be changed, swapped, dropped in the middle or moved into
+ * another recording (all recordings share one key, the file id tells them apart).
+ *
+ * Deliberately accepted: chunks missing at the END. A chunk reaches the disk in one write, so
+ * after the process dies everything up to the last complete chunk stays readable and an
+ * incomplete tail is ignored; the format can't tell that apart from someone cutting the file.
  */
 internal object MeetingAudioFormat {
-    val MAGIC = byteArrayOf('K'.code.toByte(), 'M'.code.toByte(), 'A'.code.toByte(), '1'.code.toByte())
+    val MAGIC = byteArrayOf('K'.code.toByte(), 'M'.code.toByte(), 'A'.code.toByte(), '2'.code.toByte())
+    const val FILE_ID_BYTES = 16
     const val TRANSFORMATION = "AES/GCM/NoPadding"
     const val IV_BYTES = 12
     const val TAG_BYTES = 16
 
-    fun aad(index: Long): ByteArray = ByteBuffer.allocate(MAGIC.size + Long.SIZE_BYTES).put(MAGIC).putLong(index).array()
+    fun aad(fileId: ByteArray, index: Long): ByteArray =
+        ByteBuffer.allocate(MAGIC.size + FILE_ID_BYTES + Long.SIZE_BYTES).put(MAGIC).put(fileId).putLong(index).array()
 }
 
 /**
@@ -45,10 +51,11 @@ class MeetingAudioWriter(
     private val pending = ShortArray(chunkSamples)
     private var pendingSize = 0
     private var index = 0L
+    private val fileId = ByteArray(MeetingAudioFormat.FILE_ID_BYTES).also(SecureRandom()::nextBytes)
 
     init {
         require(chunkSamples > 0)
-        out.write(MeetingAudioFormat.MAGIC)
+        out.write(MeetingAudioFormat.MAGIC + fileId)
     }
 
     fun write(samples: ShortArray, offset: Int, length: Int) {
@@ -82,7 +89,7 @@ class MeetingAudioWriter(
         plain.asShortBuffer().put(pending, 0, pendingSize)
         val cipher = Cipher.getInstance(MeetingAudioFormat.TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key)
-        cipher.updateAAD(MeetingAudioFormat.aad(index))
+        cipher.updateAAD(MeetingAudioFormat.aad(fileId, index))
         val sealed = cipher.doFinal(plain.array())
         val iv = cipher.iv
         val chunk = ByteBuffer.allocate(Int.SIZE_BYTES + iv.size + sealed.size)
@@ -108,18 +115,18 @@ class MeetingAudioReader(input: InputStream, private val key: SecretKey) {
      * mid-write) ends the stream quietly.
      */
     fun forEachChunk(onChunk: (ShortArray) -> Unit) {
-        if (!data.readHeader()) return
+        val fileId = data.readHeader() ?: return
         var index = 0L
         while (true) {
             val length = data.readChunkLength() ?: return
             val body = data.readComplete(length) ?: return
             val cipher = Cipher.getInstance(MeetingAudioFormat.TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(MeetingAudioFormat.TAG_BYTES * 8, body, 0, MeetingAudioFormat.IV_BYTES))
-            cipher.updateAAD(MeetingAudioFormat.aad(index))
+            cipher.updateAAD(MeetingAudioFormat.aad(fileId, index))
             val plain = try {
                 cipher.doFinal(body, MeetingAudioFormat.IV_BYTES, length - MeetingAudioFormat.IV_BYTES)
             } catch (e: GeneralSecurityException) {
-                // A complete chunk that doesn't authenticate: changed, reordered or another key.
+                // A complete chunk that doesn't authenticate: changed, reordered, from another file or key.
                 throw MeetingAudioCorruptException("Abschnitt $index lässt sich nicht entschlüsseln", e)
             }
             val samples = ShortArray(plain.size / 2)
@@ -136,7 +143,7 @@ class MeetingAudioReader(input: InputStream, private val key: SecretKey) {
          */
         fun readableSamples(input: InputStream): Long {
             val data = DataInputStream(input)
-            if (!data.readHeader()) return 0
+            if (data.readHeader() == null) return 0
             var samples = 0L
             while (true) {
                 val length = data.readChunkLength() ?: return samples
@@ -149,11 +156,11 @@ class MeetingAudioReader(input: InputStream, private val key: SecretKey) {
         /** Generous upper bound so a garbled length can't make us allocate gigabytes. */
         private const val MAX_BODY = MIN_BODY + 4 * 1024 * 1024
 
-        /** False when the file is empty or cut inside the header. */
-        private fun DataInputStream.readHeader(): Boolean {
-            val magic = readComplete(MeetingAudioFormat.MAGIC.size) ?: return false
+        /** The file id, or null when the file is empty or cut inside the header. */
+        private fun DataInputStream.readHeader(): ByteArray? {
+            val magic = readComplete(MeetingAudioFormat.MAGIC.size) ?: return null
             if (!magic.contentEquals(MeetingAudioFormat.MAGIC)) throw MeetingAudioCorruptException("Kein Meeting-Audio")
-            return true
+            return readComplete(MeetingAudioFormat.FILE_ID_BYTES)
         }
 
         /** Length of the next chunk body, or null at the end of the readable part. */

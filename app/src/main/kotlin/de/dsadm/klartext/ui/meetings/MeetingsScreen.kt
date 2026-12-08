@@ -226,6 +226,7 @@ private fun AufnahmeKarte(
             )
             val meldung = when {
                 mikrofonFehlt -> stringResource(R.string.meetings_need_mic)
+                aufnahme is MeetingState.Recording && aufnahme.silenced -> stringResource(R.string.meetings_silenced)
                 aufnahme is MeetingState.Idle -> endText(aufnahme.ended)
                 else -> null
             }

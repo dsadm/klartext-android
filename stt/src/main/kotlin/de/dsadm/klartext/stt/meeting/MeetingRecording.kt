@@ -14,7 +14,8 @@ sealed interface MeetingState {
     /** The service is starting the microphone. */
     data object Starting : MeetingState
 
-    data class Recording(val id: String, val startedAt: Long, val elapsedMillis: Long) : MeetingState
+    /** [silenced]: Android currently hands us silence, e.g. during a phone call. */
+    data class Recording(val id: String, val startedAt: Long, val elapsedMillis: Long, val silenced: Boolean = false) : MeetingState
 }
 
 /**
@@ -37,8 +38,8 @@ object MeetingRecording {
         }
     }
 
-    internal fun recording(id: String, startedAt: Long, elapsedMillis: Long) {
-        mutableState.value = MeetingState.Recording(id, startedAt, elapsedMillis)
+    internal fun recording(id: String, startedAt: Long, elapsedMillis: Long, silenced: Boolean) {
+        mutableState.value = MeetingState.Recording(id, startedAt, elapsedMillis, silenced)
     }
 
     fun ended(reason: MeetingEnd) {

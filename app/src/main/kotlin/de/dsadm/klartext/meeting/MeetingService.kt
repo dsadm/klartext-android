@@ -10,11 +10,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
-import androidx.core.content.ContextCompat
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.MainActivity
 import de.dsadm.klartext.R
@@ -42,65 +43,72 @@ class MeetingService : Service() {
     @Inject lateinit var store: MeetingStore
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val main = Handler(Looper.getMainLooper())
+    /** Only touched on the main thread. */
     private var recorder: MeetingRecorder? = null
-    /** Start shown by the notification's chronometer. */
-    private var shownSince = 0L
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_START -> start()
-            ACTION_STOP -> recorder?.stop() ?: stopSelf()
-            else -> if (recorder == null) stopSelf()
+            ACTION_STOP -> recorder?.stop() ?: stopIfIdle()
+            else -> stopIfIdle()
         }
         // After the process died there is nothing to resume; the file holds what was written.
         return START_NOT_STICKY
     }
 
     private fun start() {
-        // startForegroundService() demands startForeground() every time, even when we end up not recording.
-        if (recorder == null) shownSince = System.currentTimeMillis()
-        try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(shownSince), foregroundType())
-        } catch (_: RuntimeException) {
-            // No microphone permission or the system refused the foreground start.
-            if (recorder == null) {
-                if (MeetingRecording.claim()) MeetingRecording.ended(MeetingEnd.FAILED)
-                stopSelf()
-            }
-            return
-        }
         if (recorder != null) return // already recording; a second tap changes nothing
         if (!MeetingRecording.claim()) {
-            finish()
+            stopIfIdle()
             return
         }
-        recorder = MeetingRecorder(applicationContext, store).also { it.start() }
+        // Started with startService() from the visible app, not startForegroundService(): if the
+        // system refuses the foreground start (e.g. microphone permission revoked on Android 14+),
+        // we can simply report it and stop, without the "did not call startForeground" crash.
+        try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(System.currentTimeMillis()), foregroundType())
+        } catch (_: RuntimeException) {
+            MeetingRecording.ended(MeetingEnd.FAILED)
+            stopIfIdle()
+            return
+        }
+        val started = MeetingRecorder(applicationContext, store)
+        recorder = started
+        started.start { reason ->
+            main.post {
+                // Let go of the recorder BEFORE the state turns Idle: a start tapped right after
+                // must find this service free, not "already recording".
+                if (recorder === started) recorder = null
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                MeetingRecording.ended(reason)
+                stopIfIdle()
+            }
+        }
         scope.launch {
             val recording = MeetingRecording.state.first { it !is MeetingState.Starting }
             // The chronometer in the notification counts from the real start, no further updates needed.
             if (recording is MeetingState.Recording) showStartedAt(recording.startedAt)
-            MeetingRecording.state.first { it is MeetingState.Idle }
-            recorder = null
-            finish()
         }
     }
 
     @SuppressLint("MissingPermission") // checked via areNotificationsEnabled()
     private fun showStartedAt(startedAt: Long) {
-        shownSince = startedAt
         val manager = NotificationManagerCompat.from(this)
-        if (manager.areNotificationsEnabled()) manager.notify(NOTIFICATION_ID, notification(startedAt))
+        if (recorder != null && manager.areNotificationsEnabled()) manager.notify(NOTIFICATION_ID, notification(startedAt))
     }
 
-    private fun finish() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+    /** Stops only if no start arrived after the last one handled here (stopSelf with start id). */
+    private fun stopIfIdle() {
+        if (recorder == null) stopSelf(lastStartId)
     }
 
     override fun onDestroy() {
-        recorder?.stop()
+        recorder?.stop() // the end callback still publishes the state
         scope.cancel()
         super.onDestroy()
     }
@@ -155,12 +163,22 @@ class MeetingService : Service() {
         private const val CHANNEL_ID = "meetings"
         private const val NOTIFICATION_ID = 20
 
+        /** Call from the visible app (the start button); the service then goes foreground itself. */
         fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, MeetingService::class.java).setAction(ACTION_START))
+            try {
+                context.startService(Intent(context, MeetingService::class.java).setAction(ACTION_START))
+            } catch (_: IllegalStateException) {
+                // App not in the foreground after all: Android refuses to start the service.
+                if (MeetingRecording.claim()) MeetingRecording.ended(MeetingEnd.FAILED)
+            }
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, MeetingService::class.java).setAction(ACTION_STOP))
+            try {
+                context.startService(Intent(context, MeetingService::class.java).setAction(ACTION_STOP))
+            } catch (_: IllegalStateException) {
+                // Not allowed from the background; while recording, the foreground service lets us.
+            }
         }
     }
 }

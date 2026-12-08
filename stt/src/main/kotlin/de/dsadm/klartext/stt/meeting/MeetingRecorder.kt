@@ -25,8 +25,12 @@ class MeetingRecorder(
 ) {
     @Volatile private var running = false
 
-    /** Call after [MeetingRecording.claim] succeeded. Returns at once. */
-    fun start() {
+    /**
+     * Call after [MeetingRecording.claim] succeeded. Returns at once. When the recording is over,
+     * [onEnded] gets the reason on the recording thread; it must publish it with
+     * [MeetingRecording.ended] (after the caller has let go of this recorder).
+     */
+    fun start(onEnded: (MeetingEnd) -> Unit) {
         running = true
         thread(name = "klartext-meeting") {
             val reason = try {
@@ -37,7 +41,7 @@ class MeetingRecorder(
                 MeetingEnd.FAILED
             }
             running = false
-            MeetingRecording.ended(reason)
+            onEnded(reason)
         }
     }
 
@@ -92,7 +96,7 @@ class MeetingRecorder(
             return MeetingEnd.STORAGE_FULL
         }
         val budget = RecordingBudget(SAMPLE_RATE, RecordingBudget.MEETING_MAX_SECONDS)
-        MeetingRecording.recording(id, startedAt, 0)
+        MeetingRecording.recording(id, startedAt, 0, silenced = false)
         var reason = MeetingEnd.USER
         var lastSecond = 0L
         var read = firstRead
@@ -104,7 +108,8 @@ class MeetingRecorder(
                 val elapsed = budget.elapsedMillis
                 if (elapsed / 1_000 != lastSecond) {
                     lastSecond = elapsed / 1_000
-                    MeetingRecording.recording(id, startedAt, elapsed)
+                    // A phone call can silence us mid-meeting; the screen says so, recording goes on.
+                    MeetingRecording.recording(id, startedAt, elapsed, silenced = isSilenced(audio))
                 }
                 if (budget.exhausted) {
                     reason = MeetingEnd.LIMIT
@@ -124,16 +129,18 @@ class MeetingRecorder(
         } catch (_: IOException) {
             // Disk full mid-write: the chunks before are complete, a cut tail is ignored on reading.
             reason = MeetingEnd.STORAGE_FULL
-        }
-        try {
-            writer.close()
-        } catch (_: IOException) {
-            if (reason == MeetingEnd.USER) reason = MeetingEnd.STORAGE_FULL
-        }
-        try {
-            store.finish(Meeting(id, startedAt, budget.elapsedMillis, SAMPLE_RATE))
-        } catch (_: IOException) {
-            // The list recovers the duration from the audio file.
+        } finally {
+            // Also after keystore errors: close the file and record what really is readable.
+            try {
+                writer.close()
+            } catch (_: Exception) {
+                if (reason == MeetingEnd.USER) reason = MeetingEnd.STORAGE_FULL
+            }
+            try {
+                store.finish(id)
+            } catch (_: IOException) {
+                // The list recovers the duration from the audio file.
+            }
         }
         return reason
     }

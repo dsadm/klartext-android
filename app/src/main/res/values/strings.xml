@@ -227,7 +227,8 @@
     <string name="meetings_start">Aufnahme starten</string>
     <string name="meetings_stop">Aufnahme beenden</string>
     <string name="meetings_starting">Mikrofon startet …</string>
-    <string name="meetings_privacy">Die Aufnahme bleibt verschlüsselt auf dem Gerät und wird nach der Abschrift gelöscht.</string>
+    <string name="meetings_privacy">Die Aufnahme bleibt verschlüsselt auf dem Gerät. Abschreiben kommt im nächsten Schritt.</string>
+    <string name="meetings_silenced">Das Mikrofon ist gerade stumm, etwa wegen eines Anrufs, die Aufnahme läuft weiter.</string>
     <string name="meetings_limit">Endet nach 3 Stunden von selbst.</string>
     <string name="meetings_no_notifications">Benachrichtigungen sind aus, die Aufnahme läuft trotzdem und erscheint dann nur hier und in der Liste aktiver Apps.</string>
     <string name="meetings_need_mic">Ohne Mikrofon-Zugriff kann Klartext nicht aufnehmen.</string>
