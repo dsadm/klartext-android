@@ -20,5 +20,5 @@ Phase 2 soll Sauber, Gelassen und Locker auch ohne Cloud-Anbieter ermöglichen. 
 
 - APK +22 MB durch native Bibliotheken, Download 2,5 GB nach Zustimmung.
 - Gelassen braucht Prompt-Anpassungen für kleine Modelle (keine Vorrede, Anrede beibehalten, keine Anführungszeichen); der RewriteGuard fängt Ausreißer ab und liefert dann den wörtlichen Text.
-- Bis zur Messung mit vorgerechnetem Prompt ist der lokale Anbieter auch in der Tastatur wählbar, damit er im Alltag gemessen werden kann; die Tastatur rechnet die Anweisung schon beim Sprechen vor. Danach wird entschieden, ob er dort bleibt.
+- Messung mit vorgerechnetem Prompt (docs/labor/2026-12-08-gemma-3-4b-cache.md): erstes Token ~4 s, Absatz 15–20 s, kurzer Satz in der Tastatur etwa 7 s. Das Ziel „unter 3 s“ aus PLAN.md ist damit nicht erreichbar. Der Anbieter bleibt trotzdem in der Tastatur wählbar, weil er ausdrücklich gewählt wird und der Anbieter-Text die Wartezeit nennt; Standard bleibt Wörtlich bzw. ein Cloud-Anbieter. Hauptnutzen: Teilen und Meetings.
 - Die Anpassungen an Gelassen und das Entfernen umschließender Anführungszeichen gelten für alle Anbieter; sie schaden großen Modellen nicht.
