@@ -31,13 +31,18 @@ sealed interface ModelStatus {
  * Downloads the model with the system DownloadManager (no extra permissions, survives process
  * death), then verifies every file by SHA-256 before it counts as ready. Files live in the app's
  * own external files directory, which is removed together with the app.
+ *
+ * One store per model: each needs its own [prefsName] so download ids and the verified flag of
+ * different models don't mix. The defaults are the speech model (Parakeet).
  */
 class ModelStore(
     private val context: Context,
     val spec: ModelSpec = Parakeet.spec,
+    prefsName: String = "model_downloads",
+    private val downloadTitle: String = "Klartext · Sprachmodell",
 ) {
     private val downloadManager = context.getSystemService(DownloadManager::class.java)
-    private val prefs = context.getSharedPreferences("model_downloads", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
     private val mutex = Mutex()
     private val _status = MutableStateFlow<ModelStatus>(ModelStatus.Checking)
     val status: StateFlow<ModelStatus> = _status.asStateFlow()
@@ -60,7 +65,7 @@ class ModelStore(
             dir.listFiles()?.forEach { it.delete() }
             val ids = spec.files.map { file ->
                 val request = DownloadManager.Request(Uri.parse(file.url))
-                    .setTitle("Klartext · Sprachmodell")
+                    .setTitle(downloadTitle)
                     .setDescription(file.name)
                     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                     .setDestinationInExternalFilesDir(context, null, "models/${spec.id}/${file.name}")
