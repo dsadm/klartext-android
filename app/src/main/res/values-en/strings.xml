@@ -141,4 +141,19 @@
     <string name="emojis_few">Few – one or two per paragraph at most</string>
     <string name="emojis_medium">Medium – about every one or two sentences</string>
     <string name="emojis_many">Many – several per sentence</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_on">On · 7 days</string>
+    <string name="history_off">Off</string>
+    <string name="history_switch">Keep texts for 7 days</string>
+    <string name="history_switch_text">Encrypted and only on this device, not backed up. Turning it off deletes everything right away.</string>
+    <string name="history_empty">Nothing here yet. Dictated texts show up here.</string>
+    <string name="history_copy">Copy</string>
+    <string name="history_copied">Copied.</string>
+    <string name="history_delete">Delete entry</string>
+    <string name="history_clear">Delete all</string>
+    <string name="history_clear_title">Delete the whole history?</string>
+    <string name="history_source_keyboard">Keyboard</string>
+    <string name="history_source_share">Shared</string>
 </resources>

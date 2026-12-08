@@ -9,6 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import de.dsadm.klartext.ai.ProviderKeyStore
 import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.data.CrashLog
+import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.model.ModelStore
@@ -36,4 +37,8 @@ object AppModule {
     @Provides
     @Singleton
     fun crashLog(@ApplicationContext context: Context): CrashLog = CrashLog(context)
+
+    @Provides
+    @Singleton
+    fun historyStore(@ApplicationContext context: Context): HistoryStore = HistoryStore(context)
 }

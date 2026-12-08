@@ -10,3 +10,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object AppPickerRoute : NavKey
 @Serializable data object SetupRoute : NavKey
 @Serializable data object ProviderRoute : NavKey
+@Serializable data object HistoryRoute : NavKey

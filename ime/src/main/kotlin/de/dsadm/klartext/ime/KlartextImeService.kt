@@ -26,7 +26,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.ai.Providers
+import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.CrashLog
+import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.core.ModeSelection
@@ -78,6 +80,7 @@ class KlartextImeService :
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var providers: Providers
     @Inject lateinit var crashLog: CrashLog
+    @Inject lateinit var history: HistoryStore
 
     private val settings by lazy {
         settingsRepository.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, DictationSettings())
@@ -93,6 +96,10 @@ class KlartextImeService :
         savedStateController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         settings // start reading the settings early so the first field already gets its mode
+        // Old history entries go after seven days even if the app itself is never opened.
+        lifecycleScope.launch {
+            if (settingsRepository.current().historyEnabled) history.refresh() else history.clear()
+        }
     }
 
     override fun onCreateInputView(): View {
@@ -253,6 +260,7 @@ class KlartextImeService :
                 when (result) {
                     is DictationPipeline.Result.Insert -> {
                         currentInputConnection?.commitText(result.text, 1)
+                        if (current.historyEnabled) history.add(result.text, HistoryEntry.Source.KEYBOARD, state.value.mode)
                         val fallback = result.fallback
                         if (fallback != null) {
                             show(fallback.hint())

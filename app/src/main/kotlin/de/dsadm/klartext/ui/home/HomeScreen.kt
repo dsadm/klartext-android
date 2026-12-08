@@ -43,7 +43,7 @@ import de.dsadm.klartext.ui.common.modelStatusText
 import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, CRASH }
+enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, HISTORY, CRASH }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -88,6 +88,11 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
                 pluralStringResource(R.plurals.terms, dictionary.terms.size, dictionary.terms.size),
                 pluralStringResource(R.plurals.replacements, dictionary.replacements.size, dictionary.replacements.size),
             ),
+        ),
+        HomeRow(
+            HomeZiel.HISTORY,
+            stringResource(R.string.history_title),
+            zustand.settings?.let { stringResource(if (it.historyEnabled) R.string.history_on else R.string.history_off) }.orEmpty(),
         ),
     ) + listOfNotNull(
         zustand.absturz?.let { HomeRow(HomeZiel.CRASH, stringResource(R.string.crash_title), stringResource(R.string.crash_summary)) },

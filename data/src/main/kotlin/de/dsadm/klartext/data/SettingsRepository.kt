@@ -44,6 +44,8 @@ data class DictationSettings(
     val provider: ProviderConfig? = null,
     /** How many emojis Locker adds; null: Locker is a casual tone without emojis. */
     val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
+    /** Keep the last texts for seven days, encrypted on this device. Off unless the user turns it on. */
+    val historyEnabled: Boolean = false,
 ) {
     fun postProcessor(): TranscriptPostProcessor = TranscriptPostProcessor(
         customTerms = dictionary.terms,
@@ -98,6 +100,10 @@ class SettingsRepository(context: Context) {
         store.edit { it[LOCKER_EMOJIS] = density?.id ?: EMOJIS_OFF }
     }
 
+    suspend fun setHistoryEnabled(enabled: Boolean) {
+        store.edit { it[HISTORY] = enabled }
+    }
+
     private fun read(prefs: Preferences) = DictationSettings(
         dictionary = Dictionary(
             terms = prefs[TERMS]?.let { decodeOrNull { json.decodeFromString(ListSerializer(String.serializer()), it) } }.orEmpty(),
@@ -118,6 +124,7 @@ class SettingsRepository(context: Context) {
             EMOJIS_OFF -> null
             else -> EmojiDensity.entries.firstOrNull { it.id == stored } ?: EmojiDensity.MITTEL
         },
+        historyEnabled = prefs[HISTORY] ?: false,
         provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
     )
 
@@ -136,6 +143,7 @@ class SettingsRepository(context: Context) {
         private val APP_MODES = stringPreferencesKey("app_modes")
         private val PROVIDER = stringPreferencesKey("provider")
         private val LOCKER_EMOJIS = stringPreferencesKey("locker_emojis")
+        private val HISTORY = booleanPreferencesKey("history_enabled")
         private const val EMOJIS_OFF = "aus"
         private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
 

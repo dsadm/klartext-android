@@ -150,4 +150,19 @@
     <string name="emojis_few">Wenig – höchstens ein, zwei pro Absatz</string>
     <string name="emojis_medium">Mittel – etwa alle ein, zwei Sätze</string>
     <string name="emojis_many">Viel – gern mehrere pro Satz</string>
+
+    <!-- Verlauf -->
+    <string name="history_title">Verlauf</string>
+    <string name="history_on">An · 7 Tage</string>
+    <string name="history_off">Aus</string>
+    <string name="history_switch">Texte 7 Tage aufheben</string>
+    <string name="history_switch_text">Verschlüsselt und nur auf diesem Gerät, nicht im Backup. Ausschalten löscht alles sofort.</string>
+    <string name="history_empty">Noch nichts im Verlauf. Diktierte Texte erscheinen hier.</string>
+    <string name="history_copy">Kopieren</string>
+    <string name="history_copied">Kopiert.</string>
+    <string name="history_delete">Eintrag löschen</string>
+    <string name="history_clear">Alles löschen</string>
+    <string name="history_clear_title">Ganzen Verlauf löschen?</string>
+    <string name="history_source_keyboard">Tastatur</string>
+    <string name="history_source_share">Geteilt</string>
 </resources>
