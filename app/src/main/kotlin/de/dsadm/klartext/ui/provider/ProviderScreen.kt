@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,7 +27,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalView
+import android.view.View
+import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -89,6 +96,16 @@ fun ProviderInhalt(
     val keyField = remember { TextFieldState() }
     LaunchedEffect(keyField) { snapshotFlow { keyField.text.toString() }.collect(onSchluessel) }
     LaunchedEffect(zustand.schluessel) { if (zustand.schluessel.isEmpty()) keyField.clearText() }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    // The key field is a password field, so Android's password manager would offer to make up a
+    // "strong password" and to save the key. An API key is neither: keep autofill off this screen.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val before = view.importantForAutofill
+        view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        onDispose { view.importantForAutofill = before }
+    }
     val savedText = stringResource(R.string.provider_saved)
     LaunchedEffect(zustand.gespeichert) {
         if (zustand.gespeichert) {
@@ -150,6 +167,13 @@ fun ProviderInhalt(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    // Keys are copied from the provider's website; the Klartext keyboard has no letter keys.
+                    TextButton(onClick = {
+                        scope.launch {
+                            val text = clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
+                            if (!text.isNullOrBlank()) keyField.setTextAndPlaceCursorAtEnd(text.toString().trim())
+                        }
+                    }) { Text(stringResource(R.string.provider_key_paste)) }
                     zustand.test?.let { test ->
                         Text(
                             testText(test),

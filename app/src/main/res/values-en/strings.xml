@@ -135,4 +135,5 @@
     <string name="crash_text">This report stays on your device. Copy it if you want to report a bug. It contains no dictated text and no keys.</string>
     <string name="crash_copy">Copy</string>
     <string name="crash_delete">Delete</string>
+    <string name="provider_key_paste">Paste key from clipboard</string>
 </resources>

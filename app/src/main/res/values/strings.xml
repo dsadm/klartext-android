@@ -144,4 +144,5 @@
     <string name="crash_text">Dieser Bericht bleibt auf deinem Gerät. Kopiere ihn, wenn du einen Fehler melden willst. Er enthält keinen diktierten Text und keine Schlüssel.</string>
     <string name="crash_copy">Kopieren</string>
     <string name="crash_delete">Löschen</string>
+    <string name="provider_key_paste">Schlüssel aus der Zwischenablage einfügen</string>
 </resources>
