@@ -11,6 +11,7 @@ import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
+import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
 import javax.inject.Singleton
 
@@ -24,6 +25,14 @@ object AppModule {
     @Provides
     @Singleton
     fun recognizerProvider(store: ModelStore): RecognizerProvider = RecognizerProvider(store)
+
+    /** Long audio files (shared voice messages); owns the separate Silero VAD model store. */
+    @Provides
+    @Singleton
+    fun audioFileTranscriber(
+        @ApplicationContext context: Context,
+        recognizers: RecognizerProvider,
+    ): AudioFileTranscriber = AudioFileTranscriber(context, recognizers)
 
     @Provides
     @Singleton
