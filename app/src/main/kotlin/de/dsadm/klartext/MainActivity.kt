@@ -4,6 +4,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -76,6 +81,11 @@ private fun KlartextNav(start: List<NavKey>) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        // Pages slide sideways. The default predictive back shrinks the page towards the middle,
+        // which felt sluggish; sliding follows the finger and matches going forward.
+        transitionSpec = { forward() },
+        popTransitionSpec = { backward() },
+        predictivePopTransitionSpec = { _ -> backward() },
         entryProvider = entryProvider {
             entry<HomeRoute> {
                 HomeScreen(onOpen = { ziel ->
@@ -98,3 +108,19 @@ private fun KlartextNav(start: List<NavKey>) {
         },
     )
 }
+
+private const val SLIDE_MILLIS = 300
+
+/** New page slides in from the right over the old one, which moves a little to the left. */
+private fun forward() = ContentTransform(
+    targetContentEnter = slideInHorizontally(tween(SLIDE_MILLIS, easing = FastOutSlowInEasing)) { it },
+    initialContentExit = slideOutHorizontally(tween(SLIDE_MILLIS, easing = FastOutSlowInEasing)) { -it / 4 },
+)
+
+/** The page slides out to the right and uncovers the one below; also driven by the back swipe. */
+private fun backward() = ContentTransform(
+    targetContentEnter = slideInHorizontally(tween(SLIDE_MILLIS, easing = FastOutSlowInEasing)) { -it / 4 },
+    initialContentExit = slideOutHorizontally(tween(SLIDE_MILLIS, easing = FastOutSlowInEasing)) { it },
+    // The page that leaves stays on top while it slides away.
+    targetContentZIndex = -1f,
+)
