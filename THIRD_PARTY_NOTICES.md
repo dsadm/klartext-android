@@ -49,6 +49,13 @@ Das Spracherkennungsmodell. Es ist nicht in der App enthalten, sondern wird nach
 - Quelle: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 und https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
 - Lizenz: Creative Commons Attribution 4.0 (CC-BY-4.0), © NVIDIA Corporation
 
+## Silero VAD (ONNX-Export von sherpa-onnx)
+
+Erkennt Sprechpausen, damit lange Audios in Abschnitte geteilt werden können. Es ist nicht in der App enthalten, sondern wird nach Zustimmung auf das Gerät geladen.
+
+- Quelle: https://github.com/snakers4/silero-vad und https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+- Lizenz: MIT License, © Silero Team
+
 ## Schriften
 
 - **Fredoka**, © 2016 The Fredoka Project Authors, SIL Open Font License 1.1 – https://github.com/google/fonts/tree/main/ofl/fredoka
