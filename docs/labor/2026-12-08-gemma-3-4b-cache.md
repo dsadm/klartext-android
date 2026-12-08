@@ -26,3 +26,14 @@ Pixel 10 Pro XL, Android 17, armv9.0-Backend, 4 Threads, Kontext 4096, `swa_full
 Gelassen lieferte Wort für Wort dieselben Texte mit denselben Token-Zahlen (502 rein bei „Kurz · Gelassen“) wie 0.1.12. Mit der neuen Regel wäre die Anweisung länger gewesen, also lief vermutlich noch 0.1.12. Ab 0.1.14 steht die App-Version im Bericht.
 
 Zwei Läufe waren stark gebremst: „Kurz · Gelassen“ 57,6 s bis zum ersten Token (0,6 Token/s) und „Absatz · Locker“ 616,6 s, danach Speicher 3,2 GB statt 5,5 GB. Das passt zu App im Hintergrund oder Display aus: Android drosselt und lagert das Modell aus.
+
+## Dritter Lauf (neue Gelassen-Regel, Bericht noch ohne Versionszeile, also 0.1.13)
+
+Gelassen-Anweisung jetzt 533 statt 502 Token, die neue Regel wirkt:
+
+- Kurz: „du“ bleibt, kein „Sie,“ mehr, aber erfundener Zusatz („vor meiner Ankunft …, damit wir effizient arbeiten können“).
+- Absatz: gut, „du“ bleibt, endet als Bitte.
+- Wutrede: bleibt in der Sicht des Sprechers (antwortet nicht mehr). Sprachfehler („dies Monat“, „sich dies zunutze machen“, „Zusammenarbeit in Betracht ziehen“).
+
+Locker „Kurz“/„Absatz“ mit 2,1 bzw. 3,7 Token/s gedrosselt, wohl Wärme nach mehreren Läufen; Speicher blieb bei 5,5 GB.
+Fazit: Sauber und Locker brauchbar, Gelassen brauchbar mit gelegentlichen Fehlern. Warm 4 s bis zum ersten Token, Absatz 15–20 s.
