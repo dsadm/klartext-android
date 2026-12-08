@@ -49,6 +49,20 @@ Das Spracherkennungsmodell. Es ist nicht in der App enthalten, sondern wird nach
 - Quelle: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 und https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
 - Lizenz: Creative Commons Attribution 4.0 (CC-BY-4.0), © NVIDIA Corporation
 
+## llama.cpp und ggml
+
+Lokales Sprachmodell auf dem Gerät (Labor, Ticket 15). Wird beim Bauen aus dem Quell-Tarball des Tags `b13071` übersetzt (SHA-256 im Build geprüft) und als native Bibliothek in die App gepackt.
+
+- Quelle: https://github.com/ggml-org/llama.cpp
+- Lizenz: MIT, © 2023-2026 The ggml authors
+
+## Gemma 3 1B und 4B Instruct (GGUF, Q4_K_M)
+
+Sprachmodelle für das Labor. Sie sind nicht in der App enthalten, sondern werden erst nach Zustimmung auf das Gerät geladen. Googles eigene Repositories auf Hugging Face sind hinter einer Anmeldung gesperrt (gated); Klartext lädt deshalb die ungesperrten GGUF-Umwandlungen derselben Gewichte vom llama.cpp-Projekt, fest auf eine Revision gepinnt und per SHA-256 geprüft.
+
+- Quelle: https://huggingface.co/google/gemma-3-1b-it und https://huggingface.co/google/gemma-3-4b-it (Original), https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF und https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF (Download)
+- Lizenz: Gemma Terms of Use (keine OSI-Lizenz), https://ai.google.dev/gemma/terms, mit der Prohibited Use Policy https://ai.google.dev/gemma/prohibited_use_policy. Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
+
 ## Schriften
 
 - **Fredoka**, © 2016 The Fredoka Project Authors, SIL Open Font License 1.1 – https://github.com/google/fonts/tree/main/ofl/fredoka
