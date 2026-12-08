@@ -219,4 +219,31 @@
     <string name="provider_device_intro">Gemma 3 4B rechnet direkt auf deinem Handy. Kein Schlüssel, nichts verlässt das Gerät. Dafür ist es langsam: gemessen dauerte ein kurzer Satz etwa 14 Sekunden, ein Absatz bis zu 30.</string>
     <string name="provider_device_load">Laden (%1$s)</string>
     <string name="provider_error_model_missing">Das Modell ist noch nicht auf dem Gerät.</string>
+
+    <!-- Meetings (Ticket 20) -->
+    <string name="meetings_title">Meetings</string>
+    <string name="meetings_summary">Im Raum aufnehmen, verschlüsselt auf dem Gerät</string>
+    <string name="meetings_summary_recording">Aufnahme läuft · %1$s</string>
+    <string name="meetings_start">Aufnahme starten</string>
+    <string name="meetings_stop">Aufnahme beenden</string>
+    <string name="meetings_starting">Mikrofon startet …</string>
+    <string name="meetings_privacy">Die Aufnahme bleibt verschlüsselt auf dem Gerät und wird nach der Abschrift gelöscht.</string>
+    <string name="meetings_limit">Endet nach 3 Stunden von selbst.</string>
+    <string name="meetings_no_notifications">Benachrichtigungen sind aus, die Aufnahme läuft trotzdem und erscheint dann nur hier und in der Liste aktiver Apps.</string>
+    <string name="meetings_need_mic">Ohne Mikrofon-Zugriff kann Klartext nicht aufnehmen.</string>
+    <string name="meetings_end_limit">Nach 3 Stunden beendet. Die Aufnahme ist gespeichert.</string>
+    <string name="meetings_end_storage">Der Speicher ist voll. Alles bis hierhin ist gespeichert.</string>
+    <string name="meetings_end_busy">Das Mikrofon ist gerade belegt. Beende die andere Aufnahme und versuch es noch mal.</string>
+    <string name="meetings_end_lost">Das Mikrofon wurde unterbrochen. Alles bis hierhin ist gespeichert.</string>
+    <string name="meetings_end_failed">Die Aufnahme ließ sich nicht starten.</string>
+    <string name="meetings_recordings">Aufnahmen</string>
+    <string name="meetings_empty">Noch keine Aufnahmen.</string>
+    <string name="meetings_delete">Aufnahme löschen</string>
+    <string name="meetings_delete_title">Aufnahme löschen?</string>
+    <string name="meetings_delete_text">Das Audio wird sofort vom Gerät entfernt.</string>
+    <string name="meetings_delete_confirm">Löschen</string>
+    <string name="meetings_channel">Meeting-Aufnahme</string>
+    <string name="meetings_notification_title">Meeting wird aufgenommen</string>
+    <string name="meetings_notification_text">Verschlüsselt auf dem Gerät</string>
+    <string name="meetings_notification_stop">Stopp</string>
 </resources>

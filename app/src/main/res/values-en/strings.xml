@@ -210,4 +210,31 @@
     <string name="provider_device_intro">Gemma 3 4B runs right on your phone. No key, nothing leaves the device. It is slow though: measured, a short sentence took about 14 seconds, a paragraph up to 30.</string>
     <string name="provider_device_load">Download (%1$s)</string>
     <string name="provider_error_model_missing">The model is not on the device yet.</string>
+
+    <!-- Meetings (Ticket 20) -->
+    <string name="meetings_title">Meetings</string>
+    <string name="meetings_summary">Record in the room, encrypted on this device</string>
+    <string name="meetings_summary_recording">Recording · %1$s</string>
+    <string name="meetings_start">Start recording</string>
+    <string name="meetings_stop">Stop recording</string>
+    <string name="meetings_starting">Starting microphone …</string>
+    <string name="meetings_privacy">The recording stays encrypted on this device and is deleted after the transcript.</string>
+    <string name="meetings_limit">Stops by itself after 3 hours.</string>
+    <string name="meetings_no_notifications">Notifications are off, recording still works and only shows up here and in the list of active apps.</string>
+    <string name="meetings_need_mic">Klartext can\'t record without microphone access.</string>
+    <string name="meetings_end_limit">Stopped after 3 hours. The recording is saved.</string>
+    <string name="meetings_end_storage">Storage is full. Everything up to here is saved.</string>
+    <string name="meetings_end_busy">The microphone is busy. Stop the other recording and try again.</string>
+    <string name="meetings_end_lost">The microphone was interrupted. Everything up to here is saved.</string>
+    <string name="meetings_end_failed">The recording couldn\'t start.</string>
+    <string name="meetings_recordings">Recordings</string>
+    <string name="meetings_empty">No recordings yet.</string>
+    <string name="meetings_delete">Delete recording</string>
+    <string name="meetings_delete_title">Delete recording?</string>
+    <string name="meetings_delete_text">The audio is removed from this device right away.</string>
+    <string name="meetings_delete_confirm">Delete</string>
+    <string name="meetings_channel">Meeting recording</string>
+    <string name="meetings_notification_title">Recording meeting</string>
+    <string name="meetings_notification_text">Encrypted on this device</string>
+    <string name="meetings_notification_stop">Stop</string>
 </resources>

@@ -39,12 +39,15 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
 import de.dsadm.klartext.designsystem.Wordmark
+import de.dsadm.klartext.stt.meeting.MeetingRecording
+import de.dsadm.klartext.stt.meeting.MeetingState
+import de.dsadm.klartext.stt.meeting.formatElapsed
 import de.dsadm.klartext.ui.common.modeLabel
 import de.dsadm.klartext.ui.common.modelStatusText
 import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, HISTORY, CRASH, LABOR }
+enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, HISTORY, MEETINGS, CRASH, LABOR }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -57,6 +60,7 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
         viewModel.aktualisieren()
         onPauseOrDispose { }
     }
+    val meeting by MeetingRecording.state.collectAsStateWithLifecycle()
     val dictionary = zustand.settings?.dictionary
     val rows = listOf(
         HomeRow(
@@ -94,6 +98,15 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
             HomeZiel.HISTORY,
             stringResource(R.string.history_title),
             zustand.settings?.let { stringResource(if (it.historyEnabled) R.string.history_on else R.string.history_off) }.orEmpty(),
+        ),
+        HomeRow(
+            HomeZiel.MEETINGS,
+            stringResource(R.string.meetings_title),
+            when (val m = meeting) {
+                is MeetingState.Recording -> stringResource(R.string.meetings_summary_recording, formatElapsed(m.elapsedMillis))
+                MeetingState.Starting -> stringResource(R.string.meetings_starting)
+                is MeetingState.Idle -> stringResource(R.string.meetings_summary)
+            },
         ),
     ) + listOfNotNull(
         zustand.absturz?.let { HomeRow(HomeZiel.CRASH, stringResource(R.string.crash_title), stringResource(R.string.crash_summary)) },

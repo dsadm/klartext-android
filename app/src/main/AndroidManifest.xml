@@ -4,6 +4,12 @@
     <!-- Only for the model download and the user's own provider. RECORD_AUDIO comes from :ime. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Only for meetings in the room: a foreground service keeps the microphone open while the
+         screen is off, with a notification as long as it records. Asked for at the first meeting. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Lists launcher apps for "Modus pro App". No permission, only apps with a launcher icon. -->
     <queries>
         <intent>
@@ -51,5 +57,10 @@
                 <data android:mimeType="application/ogg" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".meeting.MeetingService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
     </application>
 </manifest>

@@ -12,6 +12,7 @@ import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
+import de.dsadm.klartext.stt.meeting.MeetingStore
 import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
@@ -63,4 +64,8 @@ object AppModule {
     @Provides
     @Singleton
     fun historyStore(@ApplicationContext context: Context): HistoryStore = HistoryStore(context)
+
+    @Provides
+    @Singleton
+    fun meetingStore(@ApplicationContext context: Context): MeetingStore = MeetingStore(context)
 }

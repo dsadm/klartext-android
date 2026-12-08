@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import de.dsadm.klartext.stt.AudioRecorder
 import de.dsadm.klartext.stt.RecognizerProvider
+import de.dsadm.klartext.stt.meeting.MeetingRecording
 import de.dsadm.klartext.stt.model.ModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -228,6 +229,9 @@ class KlartextImeService :
             !state.value.dictationAllowed -> Hint(R.string.password_field)
             !recorder.hasPermission() -> Hint(R.string.need_microphone, AppTarget.SETUP)
             !modelStore.isReady -> Hint(R.string.need_model, AppTarget.SETUP)
+            // A meeting runs in this same process. Android would let both record and silence one of
+            // them, so the keyboard steps back and says the microphone is busy.
+            MeetingRecording.isActive -> Hint(R.string.mic_unavailable)
             !recorder.start() -> Hint(R.string.mic_unavailable)
             else -> null
         }

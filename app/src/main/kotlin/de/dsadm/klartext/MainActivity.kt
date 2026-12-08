@@ -30,6 +30,9 @@ import de.dsadm.klartext.nav.LaborRoute
 import de.dsadm.klartext.ui.labor.LaborScreen
 import de.dsadm.klartext.nav.ModelRoute
 import de.dsadm.klartext.nav.HistoryRoute
+import de.dsadm.klartext.nav.MeetingsRoute
+import de.dsadm.klartext.meeting.MeetingService
+import de.dsadm.klartext.ui.meetings.MeetingsScreen
 import de.dsadm.klartext.nav.ProviderRoute
 import de.dsadm.klartext.ui.history.HistoryScreen
 import de.dsadm.klartext.nav.SetupRoute
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity() {
         // A hint in the keyboard can lead straight to the place that fixes it.
         val target = intent.getStringExtra(AppTarget.EXTRA)?.let { name -> AppTarget.entries.firstOrNull { it.name == name } }
         val start: List<NavKey> = when {
+            intent.getBooleanExtra(MeetingService.EXTRA_OPEN_MEETINGS, false) -> listOf(HomeRoute, MeetingsRoute)
             target == AppTarget.PROVIDER -> listOf(HomeRoute, ProviderRoute)
             target == AppTarget.SETUP || needsSetup -> listOf(HomeRoute, SetupRoute)
             else -> listOf(HomeRoute)
@@ -100,6 +104,7 @@ private fun KlartextNav(start: List<NavKey>) {
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
                         HomeZiel.PROVIDER -> open(ProviderRoute)
                         HomeZiel.HISTORY -> open(HistoryRoute)
+                        HomeZiel.MEETINGS -> open(MeetingsRoute)
                         HomeZiel.LABOR -> open(LaborRoute)
                         HomeZiel.CRASH -> Unit // shown as a dialog on the overview
                     }
@@ -113,6 +118,7 @@ private fun KlartextNav(start: List<NavKey>) {
             entry<ProviderRoute> { ProviderScreen(onUp = ::up) }
             entry<HistoryRoute> { HistoryScreen(onUp = ::up) }
             entry<LaborRoute> { LaborScreen(onUp = ::up) }
+            entry<MeetingsRoute> { MeetingsScreen(onUp = ::up) }
         },
     )
 }
