@@ -13,6 +13,12 @@ data class KeyboardState(
     enum class Phase { IDLE, LISTENING, WORKING }
 }
 
+/**
+ * A screen timeout closes the keyboard, and a closed keyboard drops the dictation it was recording
+ * or writing; so the screen stays on until the text is in.
+ */
+val KeyboardState.Phase.keepsScreenOn: Boolean get() = this != KeyboardState.Phase.IDLE
+
 /** One sentence under the mic button. With a [target], tapping it opens that place in the app. */
 data class Hint(@StringRes val text: Int, val target: AppTarget? = null)
 

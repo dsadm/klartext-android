@@ -8,6 +8,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -56,6 +57,7 @@ import de.dsadm.klartext.ime.ui.KeyboardContent
 import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.ime.ui.Hint
 import de.dsadm.klartext.ime.ui.KeyboardState
+import de.dsadm.klartext.ime.ui.keepsScreenOn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -114,12 +116,14 @@ class KlartextImeService :
             imeWindow.decorView.setViewTreeViewModelStoreOwner(this)
         }
         return ComposeView(this).apply {
+            val inputView = this
             setViewTreeLifecycleOwner(this@KlartextImeService)
             setViewTreeSavedStateRegistryOwner(this@KlartextImeService)
             setViewTreeViewModelStoreOwner(this@KlartextImeService)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(this@KlartextImeService))
             setContent {
                 val current by state.collectAsStateWithLifecycle()
+                SideEffect { inputView.keepScreenOn = current.phase.keepsScreenOn }
                 KlartextTheme(darkTheme = true) {
                     KeyboardContent(current, this@KlartextImeService)
                 }
