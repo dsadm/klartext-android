@@ -30,8 +30,10 @@ import de.dsadm.klartext.nav.LaborRoute
 import de.dsadm.klartext.ui.labor.LaborScreen
 import de.dsadm.klartext.nav.ModelRoute
 import de.dsadm.klartext.nav.HistoryRoute
+import de.dsadm.klartext.nav.MeetingRoute
 import de.dsadm.klartext.nav.MeetingsRoute
 import de.dsadm.klartext.meeting.MeetingService
+import de.dsadm.klartext.ui.meetings.MeetingScreen
 import de.dsadm.klartext.ui.meetings.MeetingsScreen
 import de.dsadm.klartext.nav.ProviderRoute
 import de.dsadm.klartext.ui.history.HistoryScreen
@@ -118,7 +120,8 @@ private fun KlartextNav(start: List<NavKey>) {
             entry<ProviderRoute> { ProviderScreen(onUp = ::up) }
             entry<HistoryRoute> { HistoryScreen(onUp = ::up) }
             entry<LaborRoute> { LaborScreen(onUp = ::up) }
-            entry<MeetingsRoute> { MeetingsScreen(onUp = ::up) }
+            entry<MeetingsRoute> { MeetingsScreen(onUp = ::up, onOpen = { open(MeetingRoute(it)) }) }
+            entry<MeetingRoute> { route -> MeetingScreen(id = route.id, onUp = ::up, onModel = { open(ModelRoute) }) }
         },
     )
 }

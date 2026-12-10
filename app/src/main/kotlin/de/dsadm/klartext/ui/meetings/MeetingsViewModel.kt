@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.meeting.MeetingService
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingRecording
@@ -15,7 +16,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,6 +28,8 @@ data class MeetingsZustand(
     val aufnahme: MeetingState = MeetingState.Idle(),
     val laedt: Boolean = true,
     val meetings: List<Meeting> = emptyList(),
+    /** Keep the audio after a transcript (setting "Audio behalten"). */
+    val audioBehalten: Boolean = false,
 )
 
 /** The service owns the recording; this only reads its state and sends start/stop. */
@@ -32,11 +37,16 @@ data class MeetingsZustand(
 class MeetingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val store: MeetingStore,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     private val meetings = MutableStateFlow<List<Meeting>?>(null)
 
-    val zustand: StateFlow<MeetingsZustand> = combine(MeetingRecording.state, meetings) { aufnahme, list ->
-        MeetingsZustand(aufnahme, laedt = list == null, meetings = list.orEmpty())
+    val zustand: StateFlow<MeetingsZustand> = combine(
+        MeetingRecording.state,
+        meetings,
+        settings.settings.map { it.keepMeetingAudio }.distinctUntilChanged(),
+    ) { aufnahme, list, behalten ->
+        MeetingsZustand(aufnahme, laedt = list == null, meetings = list.orEmpty(), audioBehalten = behalten)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeetingsZustand(MeetingRecording.state.value))
 
     init {
@@ -52,6 +62,15 @@ class MeetingsViewModel @Inject constructor(
     fun beenden() = MeetingService.stop(context)
 
     fun meldungGesehen() = MeetingRecording.acknowledge()
+
+    fun audioBehalten(behalten: Boolean) {
+        viewModelScope.launch { settings.setKeepMeetingAudio(behalten) }
+    }
+
+    /** The screen is visible again, e.g. back from a transcript that changed a meeting. */
+    fun aktualisieren() {
+        viewModelScope.launch { refresh() }
+    }
 
     fun loeschen(id: String) {
         viewModelScope.launch {

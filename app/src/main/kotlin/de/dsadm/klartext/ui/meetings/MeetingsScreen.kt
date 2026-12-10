@@ -6,6 +6,7 @@ import android.os.Build
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -59,13 +62,14 @@ import de.dsadm.klartext.ui.common.ScreenTitle
 import de.dsadm.klartext.ui.common.SettingsScaffold
 
 @Composable
-fun MeetingsScreen(onUp: () -> Unit, viewModel: MeetingsViewModel = hiltViewModel()) {
+fun MeetingsScreen(onUp: () -> Unit, onOpen: (String) -> Unit, viewModel: MeetingsViewModel = hiltViewModel()) {
     val zustand by viewModel.zustand.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var mikrofonFehlt by rememberSaveable { mutableStateOf(false) }
     var benachrichtigungenAus by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         benachrichtigungenAus = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        viewModel.aktualisieren()
         onPauseOrDispose { }
     }
 
@@ -104,6 +108,8 @@ fun MeetingsScreen(onUp: () -> Unit, viewModel: MeetingsViewModel = hiltViewMode
         },
         onBeenden = viewModel::beenden,
         onLoeschen = viewModel::loeschen,
+        onOeffnen = onOpen,
+        onAudioBehalten = viewModel::audioBehalten,
     )
 }
 
@@ -116,6 +122,8 @@ fun MeetingsInhalt(
     onStarten: () -> Unit,
     onBeenden: () -> Unit,
     onLoeschen: (String) -> Unit,
+    onOeffnen: (String) -> Unit,
+    onAudioBehalten: (Boolean) -> Unit,
 ) {
     var askDelete by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -128,11 +136,20 @@ fun MeetingsInhalt(
             item(key = "control") {
                 AufnahmeKarte(
                     aufnahme = zustand.aufnahme,
+                    audioBehalten = zustand.audioBehalten,
                     mikrofonFehlt = mikrofonFehlt,
                     benachrichtigungenAus = benachrichtigungenAus,
                     onStarten = onStarten,
                     onBeenden = onBeenden,
                     modifier = Modifier.padding(16.dp),
+                )
+            }
+            item(key = "keep") {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.meetings_keep_audio)) },
+                    supportingContent = { Text(stringResource(R.string.meetings_keep_audio_summary)) },
+                    trailingContent = { Switch(checked = zustand.audioBehalten, onCheckedChange = null) },
+                    modifier = Modifier.clickable(role = Role.Switch) { onAudioBehalten(!zustand.audioBehalten) },
                 )
             }
             item(key = "header") {
@@ -154,7 +171,7 @@ fun MeetingsInhalt(
                 }
             }
             items(zustand.meetings, key = { it.id }) { meeting ->
-                MeetingRow(meeting, onDelete = { askDelete = meeting.id })
+                MeetingRow(meeting, onOpen = { onOeffnen(meeting.id) }, onDelete = { askDelete = meeting.id })
             }
         }
     }
@@ -175,6 +192,7 @@ fun MeetingsInhalt(
 @Composable
 private fun AufnahmeKarte(
     aufnahme: MeetingState,
+    audioBehalten: Boolean,
     mikrofonFehlt: Boolean,
     benachrichtigungenAus: Boolean,
     onStarten: () -> Unit,
@@ -240,7 +258,7 @@ private fun AufnahmeKarte(
                 )
             }
             Text(
-                stringResource(R.string.meetings_privacy) + if (laeuft) " " + stringResource(R.string.meetings_limit) else "",
+                stringResource(if (audioBehalten) R.string.meetings_privacy_keep else R.string.meetings_privacy) + if (laeuft) " " + stringResource(R.string.meetings_limit) else "",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -268,7 +286,7 @@ private fun endText(ended: MeetingEnd?): String? = when (ended) {
 }
 
 @Composable
-private fun MeetingRow(meeting: Meeting, onDelete: () -> Unit) {
+private fun MeetingRow(meeting: Meeting, onOpen: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     val date = DateUtils.formatDateTime(
         context,
@@ -277,12 +295,16 @@ private fun MeetingRow(meeting: Meeting, onDelete: () -> Unit) {
     )
     ListItem(
         headlineContent = { Text(date) },
-        supportingContent = { Text(formatElapsed(meeting.durationMillis)) },
+        supportingContent = {
+            val status = stringResource(if (meeting.hasTranscript) R.string.meetings_row_done else R.string.meetings_row_open)
+            Text("${formatElapsed(meeting.durationMillis)} · $status")
+        },
         trailingContent = {
             IconButton(onClick = onDelete) {
                 Icon(KlartextIcons.Entfernen, contentDescription = stringResource(R.string.meetings_delete))
             }
         },
+        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.meetings_open), onClick = onOpen),
     )
 }
 
@@ -302,6 +324,8 @@ private fun MeetingsVorschau() {
             onStarten = {},
             onBeenden = {},
             onLoeschen = {},
+            onOeffnen = {},
+            onAudioBehalten = {},
         )
     }
 }

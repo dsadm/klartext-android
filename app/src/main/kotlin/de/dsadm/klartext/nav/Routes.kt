@@ -13,3 +13,4 @@ import kotlinx.serialization.Serializable
 @Serializable data object HistoryRoute : NavKey
 @Serializable data object LaborRoute : NavKey
 @Serializable data object MeetingsRoute : NavKey
+@Serializable data class MeetingRoute(val id: String) : NavKey

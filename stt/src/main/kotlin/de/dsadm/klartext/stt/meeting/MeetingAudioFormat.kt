@@ -109,31 +109,45 @@ class MeetingAudioWriter(
 /** Streams the samples of a file written by [MeetingAudioWriter] back, chunk by chunk. */
 class MeetingAudioReader(input: InputStream, private val key: SecretKey) {
     private val data = DataInputStream(input)
+    private var fileId: ByteArray? = null
+    private var index = 0L
+    private var ended = false
 
     /**
      * Calls [onChunk] for every complete chunk in order. An incomplete tail (the process died
      * mid-write) ends the stream quietly.
      */
     fun forEachChunk(onChunk: (ShortArray) -> Unit) {
-        val fileId = data.readHeader() ?: return
-        var index = 0L
-        while (true) {
-            val length = data.readChunkLength() ?: return
-            val body = data.readComplete(length) ?: return
-            val cipher = Cipher.getInstance(MeetingAudioFormat.TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(MeetingAudioFormat.TAG_BYTES * 8, body, 0, MeetingAudioFormat.IV_BYTES))
-            cipher.updateAAD(MeetingAudioFormat.aad(fileId, index))
-            val plain = try {
-                cipher.doFinal(body, MeetingAudioFormat.IV_BYTES, length - MeetingAudioFormat.IV_BYTES)
-            } catch (e: GeneralSecurityException) {
-                // A complete chunk that doesn't authenticate: changed, reordered, from another file or key.
-                throw MeetingAudioCorruptException("Abschnitt $index lässt sich nicht entschlüsseln", e)
-            }
-            val samples = ShortArray(plain.size / 2)
-            ByteBuffer.wrap(plain).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
-            onChunk(samples)
-            index++
+        while (true) onChunk(next() ?: return)
+    }
+
+    /**
+     * The samples of the next complete chunk, or null at the end of the readable part.
+     * Throws [MeetingAudioCorruptException] for a chunk that doesn't authenticate.
+     */
+    fun next(): ShortArray? {
+        if (ended) return null
+        val id = fileId ?: data.readHeader()?.also { fileId = it } ?: return end()
+        val length = data.readChunkLength() ?: return end()
+        val body = data.readComplete(length) ?: return end()
+        val cipher = Cipher.getInstance(MeetingAudioFormat.TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(MeetingAudioFormat.TAG_BYTES * 8, body, 0, MeetingAudioFormat.IV_BYTES))
+        cipher.updateAAD(MeetingAudioFormat.aad(id, index))
+        val plain = try {
+            cipher.doFinal(body, MeetingAudioFormat.IV_BYTES, length - MeetingAudioFormat.IV_BYTES)
+        } catch (e: GeneralSecurityException) {
+            // A complete chunk that doesn't authenticate: changed, reordered, from another file or key.
+            throw MeetingAudioCorruptException("Abschnitt $index lässt sich nicht entschlüsseln", e)
         }
+        val samples = ShortArray(plain.size / 2)
+        ByteBuffer.wrap(plain).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples)
+        index++
+        return samples
+    }
+
+    private fun end(): ShortArray? {
+        ended = true
+        return null
     }
 
     companion object {

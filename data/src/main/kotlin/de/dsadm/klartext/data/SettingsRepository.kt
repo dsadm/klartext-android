@@ -46,6 +46,8 @@ data class DictationSettings(
     val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
     /** Keep the last texts for seven days, encrypted on this device. Off unless the user turns it on. */
     val historyEnabled: Boolean = false,
+    /** Keep a meeting's audio after its transcript is done. Off: the audio is deleted then. */
+    val keepMeetingAudio: Boolean = false,
 ) {
     fun postProcessor(): TranscriptPostProcessor = TranscriptPostProcessor(
         customTerms = dictionary.terms,
@@ -104,6 +106,10 @@ class SettingsRepository(context: Context) {
         store.edit { it[HISTORY] = enabled }
     }
 
+    suspend fun setKeepMeetingAudio(keep: Boolean) {
+        store.edit { it[KEEP_MEETING_AUDIO] = keep }
+    }
+
     private fun read(prefs: Preferences) = DictationSettings(
         dictionary = Dictionary(
             terms = prefs[TERMS]?.let { decodeOrNull { json.decodeFromString(ListSerializer(String.serializer()), it) } }.orEmpty(),
@@ -125,6 +131,7 @@ class SettingsRepository(context: Context) {
             else -> EmojiDensity.entries.firstOrNull { it.id == stored } ?: EmojiDensity.MITTEL
         },
         historyEnabled = prefs[HISTORY] ?: false,
+        keepMeetingAudio = prefs[KEEP_MEETING_AUDIO] ?: false,
         provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
     )
 
@@ -144,6 +151,7 @@ class SettingsRepository(context: Context) {
         private val PROVIDER = stringPreferencesKey("provider")
         private val LOCKER_EMOJIS = stringPreferencesKey("locker_emojis")
         private val HISTORY = booleanPreferencesKey("history_enabled")
+        private val KEEP_MEETING_AUDIO = booleanPreferencesKey("keep_meeting_audio")
         private const val EMOJIS_OFF = "aus"
         private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
 

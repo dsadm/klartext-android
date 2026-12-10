@@ -56,6 +56,20 @@ Erkennt Sprechpausen, damit lange Audios in Abschnitte geteilt werden können. E
 - Quelle: https://github.com/snakers4/silero-vad und https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
 - Lizenz: MIT License, © Silero Team
 
+## pyannote segmentation 3.0 (ONNX-Export von sherpa-onnx)
+
+Findet in Meeting-Aufnahmen, wann jemand spricht und wann die Stimme wechselt (Sprecher-Erkennung). Es ist nicht in der App enthalten, sondern wird nach Zustimmung auf das Gerät geladen, fest auf eine Revision gepinnt und per SHA-256 geprüft.
+
+- Quelle: https://huggingface.co/pyannote/segmentation-3.0 (Original) und https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0 (Download)
+- Lizenz: MIT License, © 2022 CNRS
+
+## 3D-Speaker CAM++ (VoxCeleb, ONNX-Export von sherpa-onnx)
+
+Stimm-Merkmale (Speaker Embedding), mit denen Klartext Sprecher in Meetings auseinanderhält. Es ist nicht in der App enthalten, sondern wird nach Zustimmung auf das Gerät geladen und per SHA-256 geprüft.
+
+- Quelle: https://github.com/modelscope/3D-Speaker und https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
+- Lizenz: Apache License 2.0, © Alibaba, 3D-Speaker-Projekt
+
 ## llama.cpp und ggml
 
 Lokales Sprachmodell auf dem Gerät (Labor, Ticket 15). Wird beim Bauen aus dem Quell-Tarball des Tags `b13071` übersetzt (SHA-256 im Build geprüft) und als native Bibliothek in die App gepackt.

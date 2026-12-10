@@ -3,29 +3,61 @@ package de.dsadm.klartext.stt.meeting
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.Closeable
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.KeyGenerator
+import javax.crypto.Cipher
 import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
-/** A finished (or crash-cut) meeting recording. Holds no audio content. */
-data class Meeting(val id: String, val startedAt: Long, val durationMillis: Long, val sampleRate: Int)
+/**
+ * A finished (or crash-cut) meeting recording. Holds no audio content.
+ * [hasAudio] is false once the audio was deleted after a transcript; [hasTranscript] tells
+ * whether a transcript was saved.
+ */
+data class Meeting(
+    val id: String,
+    val startedAt: Long,
+    val durationMillis: Long,
+    val sampleRate: Int,
+    val hasAudio: Boolean = true,
+    val hasTranscript: Boolean = false,
+)
+
+/** The audio of one meeting, read chunk by chunk. Close it when done. */
+class MeetingAudioSource internal constructor(
+    private val input: Closeable,
+    private val reader: MeetingAudioReader,
+) : Closeable {
+    /** The next chunk of PCM16 samples, or null at the end. Throws [MeetingAudioCorruptException]. */
+    fun next(): ShortArray? = reader.next()
+
+    override fun close() = input.close()
+}
 
 /**
  * Meeting recordings in app-private storage (filesDir/meetings, excluded from backup):
  * `<id>.kma` holds the audio as [MeetingAudioWriter] chunks, encrypted with a key that never
- * leaves the Android Keystore; `<id>.json` holds start time, duration and sample rate only.
+ * leaves the Android Keystore; `<id>.json` holds start time, duration and sample rate only;
+ * `<id>.kmt` holds the transcript (Ticket 21), AES-GCM with the same key. After a transcript the
+ * audio may be deleted while metadata and transcript stay.
  */
 class MeetingStore(context: Context) {
     private val dir = File(context.applicationContext.filesDir, DIR)
 
     fun audioFile(id: String) = File(dir, "$id.kma")
     private fun metaFile(id: String) = File(dir, "$id.json")
+    private fun transcriptFile(id: String) = File(dir, "$id.kmt")
 
     /** Free space where recordings go. */
     fun usableBytes(): Long = dir.apply { mkdirs() }.usableSpace
@@ -88,10 +120,99 @@ class MeetingStore(context: Context) {
         }
     }
 
-    /** Streams the audio back (Ticket 21 decodes it for the transcription). */
-    fun reader(id: String, onChunk: (ShortArray) -> Unit) {
-        FileInputStream(audioFile(id)).use { MeetingAudioReader(it, secretKey()).forEachChunk(onChunk) }
+    /** Opens the audio for reading it back chunk by chunk (for the transcription). */
+    fun openAudio(id: String): MeetingAudioSource {
+        val input = FileInputStream(audioFile(id))
+        return try {
+            MeetingAudioSource(input, MeetingAudioReader(BufferedInputStream(input, 64 * 1024), secretKey()))
+        } catch (e: Exception) {
+            input.close()
+            throw e
+        }
     }
+
+    fun hasAudio(id: String): Boolean = audioFile(id).isFile
+
+    /** Removes only the audio, e.g. after a successful transcript; metadata and transcript stay. */
+    fun deleteAudio(id: String) {
+        audioFile(id).delete()
+    }
+
+    /** One meeting by id, or null when it is gone. */
+    fun find(id: String): Meeting? {
+        val json = try {
+            JSONObject(metaFile(id).readText())
+        } catch (_: Exception) {
+            return null
+        }
+        return meeting(id, json)
+    }
+
+    /** Saves the transcript encrypted next to the meeting, replacing an earlier one. */
+    fun saveTranscript(id: String, transcript: MeetingTranscript) {
+        val json = JSONObject()
+            .put(T_CREATED, transcript.createdAt)
+            .put(T_NAMES, JSONObject().apply { transcript.names.forEach { (speaker, name) -> put(speaker.toString(), name) } })
+            .put(
+                T_TURNS,
+                JSONArray().apply { transcript.turns.forEach { put(JSONObject().put(T_SPEAKER, it.speaker).put(T_TEXT, it.text)) } },
+            )
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        cipher.updateAAD(transcriptAad(id))
+        val sealed = TRANSCRIPT_MAGIC + cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
+        dir.mkdirs()
+        val temp = File(dir, "$id.kmt.tmp")
+        temp.writeBytes(sealed)
+        if (!temp.renameTo(transcriptFile(id))) {
+            transcriptFile(id).delete()
+            if (!temp.renameTo(transcriptFile(id))) throw IOException("Abschrift ließ sich nicht speichern")
+        }
+    }
+
+    fun hasTranscript(id: String): Boolean = transcriptFile(id).isFile
+
+    /** The saved transcript, or null when there is none or it can't be read any more (e.g. key gone). */
+    fun transcript(id: String): MeetingTranscript? {
+        val file = transcriptFile(id)
+        if (!file.isFile) return null
+        return try {
+            val bytes = file.readBytes()
+            val header = TRANSCRIPT_MAGIC.size
+            if (bytes.size < header + IV_BYTES || !bytes.copyOfRange(0, header).contentEquals(TRANSCRIPT_MAGIC)) return null
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_BITS, bytes, header, IV_BYTES))
+            cipher.updateAAD(transcriptAad(id))
+            val json = JSONObject(String(cipher.doFinal(bytes, header + IV_BYTES, bytes.size - header - IV_BYTES), Charsets.UTF_8))
+            val names = json.optJSONObject(T_NAMES)
+            val turns = json.getJSONArray(T_TURNS)
+            MeetingTranscript(
+                turns = List(turns.length()) { i ->
+                    val turn = turns.getJSONObject(i)
+                    SpeakerTurn(turn.getInt(T_SPEAKER), turn.getString(T_TEXT))
+                },
+                createdAt = json.optLong(T_CREATED),
+                names = names?.keys()?.asSequence()?.mapNotNull { key -> key.toIntOrNull()?.let { it to names.getString(key) } }?.toMap().orEmpty(),
+            )
+        } catch (_: GeneralSecurityException) {
+            null
+        } catch (_: JSONException) {
+            null
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    private fun transcriptAad(id: String) = TRANSCRIPT_MAGIC + id.toByteArray(Charsets.UTF_8)
+
+    private fun meeting(id: String, json: JSONObject) = Meeting(
+        id = id,
+        startedAt = json.optLong(START),
+        durationMillis = json.optLong(DURATION),
+        sampleRate = json.optInt(RATE, 16_000),
+        hasAudio = hasAudio(id),
+        hasTranscript = hasTranscript(id),
+    )
 
     /**
      * All finished recordings, newest first. While a recording runs ([recordingActive]),
@@ -100,12 +221,14 @@ class MeetingStore(context: Context) {
      */
     fun list(recordingActive: Boolean): List<Meeting> {
         val files = dir.listFiles().orEmpty()
-        // Leftovers of an interrupted metadata write, and audio whose metadata is already gone
+        // Leftovers of an interrupted write, and audio or transcripts whose metadata is already gone
         // (delete() removes the metadata first). Never while recording: that file may be new.
         if (!recordingActive) {
             val metaIds = files.filter { it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }.toSet()
-            files.filter { it.name.endsWith(".json.tmp") || (it.name.endsWith(".kma") && it.name.removeSuffix(".kma") !in metaIds) }
-                .forEach { it.delete() }
+            files.filter { file ->
+                file.name.endsWith(".json.tmp") ||
+                    listOf(".kma", ".kmt").any { file.name.endsWith(it) && file.name.removeSuffix(it) !in metaIds }
+            }.forEach { it.delete() }
         }
         val metas = files.filter { it.name.endsWith(".json") && it.isFile }
         return metas.mapNotNull { file ->
@@ -116,7 +239,7 @@ class MeetingStore(context: Context) {
                 // Garbled or deleted meanwhile.
                 return@mapNotNull null
             }
-            val meeting = Meeting(id, json.optLong(START), json.optLong(DURATION), json.optInt(RATE, 16_000))
+            val meeting = meeting(id, json)
             if (json.optBoolean(FINISHED)) return@mapNotNull meeting
             if (recordingActive) return@mapNotNull null
             // Cut short by the process dying: take the duration from the readable chunks.
@@ -132,7 +255,9 @@ class MeetingStore(context: Context) {
     fun delete(id: String) {
         metaFile(id).delete()
         audioFile(id).delete()
+        transcriptFile(id).delete()
         File(dir, "$id.json.tmp").delete()
+        File(dir, "$id.kmt.tmp").delete()
     }
 
     private fun writeMeta(id: String, startedAt: Long, durationMillis: Long, sampleRate: Int, finished: Boolean) {
@@ -171,5 +296,14 @@ class MeetingStore(context: Context) {
         const val DURATION = "durationMillis"
         const val RATE = "sampleRate"
         const val FINISHED = "finished"
+        const val TRANSFORMATION = "AES/GCM/NoPadding"
+        const val IV_BYTES = 12
+        const val TAG_BITS = 128
+        val TRANSCRIPT_MAGIC = "KMT1".toByteArray(Charsets.US_ASCII)
+        const val T_CREATED = "createdAt"
+        const val T_NAMES = "names"
+        const val T_TURNS = "turns"
+        const val T_SPEAKER = "speaker"
+        const val T_TEXT = "text"
     }
 }
