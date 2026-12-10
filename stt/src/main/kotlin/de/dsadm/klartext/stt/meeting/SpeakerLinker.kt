@@ -13,16 +13,23 @@ import kotlin.math.sqrt
  * - Otherwise the voice becomes a new speaker, unless [maxSpeakers] are already known: then it
  *   joins the most similar one.
  * - A known speaker's voice is the mean of all voices that joined it.
+ * - An unusable voice (all zeros or not finite, e.g. too little audio for an embedding) can't be
+ *   compared. It goes to one "unknown" speaker that is kept for the whole meeting, never to a new
+ *   speaker per block, and it never changes what a known speaker sounds like. When no speaker may
+ *   be added any more, it joins the first one not talking in this block.
  */
 class SpeakerLinker(private val threshold: Float, private val maxSpeakers: Int? = null) {
-    private val voices = mutableListOf<FloatArray>() // sums of normalized embeddings, one per speaker
+    /** One entry per meeting speaker: sum of normalized embeddings, null for the unknown speaker. */
+    private val voices = mutableListOf<FloatArray?>()
+    private var unknown: Int? = null
+
+    private val room: Boolean get() = maxSpeakers == null || voices.size < maxSpeakers
 
     /** Block speaker → meeting speaker, for every voice in [blockVoices]. */
     fun link(blockVoices: Map<Int, FloatArray>): Map<Int, Int> {
-        val locals = blockVoices.mapValues { normalized(it.value) }
-        val known = voices.size
-        val pairs = locals.flatMap { (local, voice) ->
-            (0 until known).map { speaker -> Triple(local, speaker, similarity(voice, voices[speaker])) }
+        val usable = blockVoices.mapValues { normalized(it.value) }.filterValues { it != null }.mapValues { it.value!! }
+        val pairs = usable.flatMap { (local, voice) ->
+            voices.indices.mapNotNull { speaker -> voices[speaker]?.let { Triple(local, speaker, similarity(voice, it)) } }
         }.sortedByDescending { it.third }
 
         val result = mutableMapOf<Int, Int>()
@@ -33,27 +40,46 @@ class SpeakerLinker(private val threshold: Float, private val maxSpeakers: Int? 
             result[local] = speaker
             taken += speaker
         }
-        for (local in locals.keys.sorted()) {
+        for (local in usable.keys.sorted()) {
             if (local in result) continue
-            val voice = locals.getValue(local)
-            result[local] = if (maxSpeakers == null || voices.size < maxSpeakers) {
+            val voice = usable.getValue(local)
+            val known = voices.indices.filter { voices[it] != null }
+            val speaker = if (room || known.isEmpty()) {
                 voices += FloatArray(voice.size)
                 voices.lastIndex
             } else {
-                voices.indices.maxBy { similarity(voice, voices[it]) }
+                known.maxBy { similarity(voice, voices[it]!!) }
             }
+            result[local] = speaker
+            taken += speaker
         }
         for ((local, speaker) in result) {
-            val voice = locals.getValue(local)
-            val sum = voices[speaker]
+            val sum = voices[speaker] ?: continue
+            val voice = usable.getValue(local)
             for (i in sum.indices) sum[i] += voice.getOrElse(i) { 0f }
+        }
+        for (local in blockVoices.keys.sorted()) {
+            if (local in usable) continue
+            result[local] = unknownSpeaker(taken)
         }
         return result
     }
 
-    private fun normalized(v: FloatArray): FloatArray {
+    private fun unknownSpeaker(taken: Set<Int>): Int {
+        unknown?.let { return it }
+        if (room || voices.isEmpty()) {
+            voices += null
+            return voices.lastIndex.also { unknown = it }
+        }
+        // All speakers are known; not remembered as "unknown", so a later block decides again.
+        return voices.indices.firstOrNull { it !in taken } ?: 0
+    }
+
+    /** Unit length, or null when the voice can't be compared. */
+    private fun normalized(v: FloatArray): FloatArray? {
+        if (v.isEmpty() || v.any { !it.isFinite() }) return null
         val norm = sqrt(v.fold(0.0) { acc, x -> acc + x * x }).toFloat()
-        return if (norm == 0f) v.copyOf() else FloatArray(v.size) { v[it] / norm }
+        return if (norm == 0f) null else FloatArray(v.size) { v[it] / norm }
     }
 
     private fun similarity(a: FloatArray, b: FloatArray): Float {

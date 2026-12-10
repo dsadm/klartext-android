@@ -27,12 +27,14 @@ data class MeetingProgress(val stage: MeetingStage, val fraction: Float)
 
 /**
  * Meeting audio → speaker turns, in blocks of [blockSamples] so memory stays flat however long the
- * meeting is (a 10-minute block is ~38 MB as floats; a whole 3-hour meeting would be ~690 MB).
+ * meeting is: one reused buffer (a 10-minute block is ~38 MB as floats; a whole 3-hour meeting
+ * would be ~690 MB) plus the short carry-over at a cut.
  *
  * Per block: cut at the quietest moment near the block end (rest goes into the next block), find
  * the speakers, map them to meeting-wide speakers by their voices ([SpeakerLinker]), cut the speech
  * into one-speaker pieces ([SpeakerPiecePlanner]) and transcribe them. At the end
- * [SpeakerTurns.assign] puts text and speakers together.
+ * [SpeakerTurns.assign] puts text and speakers together. The diarizer always gets the whole buffer;
+ * behind the valid audio it is silence (zeros), so nothing is copied.
  *
  * A meeting that fits in one block is diarized in one go, with the chosen number of speakers and
  * without voice comparison. Cancellation is checked between pieces.
@@ -48,12 +50,12 @@ class MeetingTranscriptionPipeline(
     private val linkThreshold: Float = LINK_THRESHOLD,
 ) {
     init {
-        require(cutSearchSamples in 1 until blockSamples)
+        require(cutSearchSamples > 0 && 2 * cutSearchSamples <= blockSamples)
     }
 
     /**
      * [next] hands out the meeting audio (PCM16) chunk by chunk and null at the end.
-     * [totalSamples] is only used for progress.
+     * [totalSamples] sizes the buffer for short meetings and drives the progress.
      */
     suspend fun run(
         next: () -> ShortArray?,
@@ -61,7 +63,6 @@ class MeetingTranscriptionPipeline(
         speakers: Int?,
         onProgress: (MeetingProgress) -> Unit,
     ): List<SpeakerTurn> {
-        val oneBlock = totalSamples <= blockSamples
         val linker = SpeakerLinker(linkThreshold, maxSpeakers = speakers)
         val segments = mutableListOf<SpeakerSegment>()
         val pieces = mutableListOf<TimedText>()
@@ -73,18 +74,20 @@ class MeetingTranscriptionPipeline(
             onProgress(MeetingProgress(stage, reported))
         }
 
-        suspend fun process(block: FloatArray, offset: Long) {
+        /** [block] holds [length] samples of audio from [offset] on, then zeros. */
+        suspend fun process(block: FloatArray, length: Int, offset: Long, oneBlock: Boolean) {
             currentCoroutineContext().ensureActive()
-            report(MeetingStage.SPEAKERS, offset, block.size, 0f)
+            report(MeetingStage.SPEAKERS, offset, length, 0f)
             val found = diarizer.diarize(block, if (oneBlock) speakers else null) {
-                report(MeetingStage.SPEAKERS, offset, block.size, it * DIARIZE_SHARE)
+                report(MeetingStage.SPEAKERS, offset, length, it * DIARIZE_SHARE)
             }
-            report(MeetingStage.TRANSCRIBING, offset, block.size, DIARIZE_SHARE)
-            if (found.isEmpty()) return
+            currentCoroutineContext().ensureActive()
+            report(MeetingStage.TRANSCRIBING, offset, length, DIARIZE_SHARE)
+            // Only what lies in the valid audio counts; a speaker left with nothing is dropped.
             val ranges = found.map {
                 SpeakerRange(
-                    (it.start * RATE).roundToInt().coerceIn(0, block.size),
-                    (it.end * RATE).roundToInt().coerceIn(0, block.size),
+                    (it.start * RATE).roundToInt().coerceIn(0, length),
+                    (it.end * RATE).roundToInt().coerceIn(0, length),
                     it.speaker,
                 )
             }.filter { it.length > 0 }
@@ -95,9 +98,10 @@ class MeetingTranscriptionPipeline(
                 linker.link(ranges.map { it.speaker }.distinct().associateWith { embedder.embed(voiceOf(block, ranges, it)) })
             }
             val start = offset.toDouble() / RATE
-            found.forEach { segments += SpeakerSegment(start + it.start, start + it.end, meetingSpeaker.getValue(it.speaker)) }
+            val linked = ranges.map { it.copy(speaker = meetingSpeaker.getValue(it.speaker)) }
+            linked.forEach { segments += SpeakerSegment(start + it.start.toDouble() / RATE, start + it.end.toDouble() / RATE, it.speaker) }
 
-            val planned = planner.plan(ranges, block.size)
+            val planned = planner.plan(linked, length)
             val planTotal = planned.sumOf { it.length.toLong() }.coerceAtLeast(1)
             var planDone = 0L
             for (piece in planned) {
@@ -105,32 +109,38 @@ class MeetingTranscriptionPipeline(
                 val text = recognizer.transcribe(block.copyOfRange(piece.start, piece.end))
                 pieces += TimedText(start + piece.start.toDouble() / RATE, start + piece.end.toDouble() / RATE, text)
                 planDone += piece.length
-                report(MeetingStage.TRANSCRIBING, offset, block.size, DIARIZE_SHARE + (1 - DIARIZE_SHARE) * planDone / planTotal)
+                report(MeetingStage.TRANSCRIBING, offset, length, DIARIZE_SHARE + (1 - DIARIZE_SHARE) * planDone / planTotal)
             }
         }
 
-        val buffer = FloatArray(blockSamples)
+        // A short meeting gets a buffer just big enough (plus a second of slack for the estimate).
+        val size = (totalSamples + RATE).coerceIn(2L * cutSearchSamples, blockSamples.toLong()).toInt()
+        val buffer = FloatArray(size)
         var filled = 0
         var offset = 0L
         while (true) {
             val chunk = next() ?: break
             var from = 0
             while (from < chunk.size) {
-                val n = minOf(chunk.size - from, blockSamples - filled)
+                val n = minOf(chunk.size - from, size - filled)
                 for (i in 0 until n) buffer[filled + i] = chunk[from + i] / 32768f
                 filled += n
                 from += n
-                if (filled == blockSamples) {
-                    val cut = QuietCut.find(buffer, blockSamples - cutSearchSamples, blockSamples, cutWindowSamples)
-                        .coerceIn(1, blockSamples)
-                    process(buffer.copyOfRange(0, cut), offset)
+                if (filled == size) {
+                    val cut = QuietCut.find(buffer, size - cutSearchSamples, size, cutWindowSamples).coerceIn(1, size)
+                    val carry = buffer.copyOfRange(cut, size)
+                    buffer.fill(0f, cut, size)
+                    process(buffer, cut, offset, oneBlock = false)
                     offset += cut
-                    System.arraycopy(buffer, cut, buffer, 0, blockSamples - cut)
-                    filled = blockSamples - cut
+                    carry.copyInto(buffer)
+                    filled = carry.size
                 }
             }
         }
-        if (filled > 0) process(buffer.copyOfRange(0, filled), offset)
+        if (filled > 0) {
+            buffer.fill(0f, filled, size)
+            process(buffer, filled, offset, oneBlock = offset == 0L)
+        }
         currentCoroutineContext().ensureActive()
         onProgress(MeetingProgress(MeetingStage.TRANSCRIBING, 1f))
         return SpeakerTurns.assign(segments, pieces)

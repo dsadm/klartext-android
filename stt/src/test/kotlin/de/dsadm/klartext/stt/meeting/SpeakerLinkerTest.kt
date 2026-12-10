@@ -45,6 +45,31 @@ class SpeakerLinkerTest {
         assertEquals(mapOf(0 to 0, 1 to 1, 2 to 1), linker.link(mapOf(0 to anna, 1 to ben, 2 to mostlyBen)))
     }
 
+    private val unusable = floatArrayOf(0f, 0f, 0f)
+
+    @Test
+    fun `an unusable voice gets one stable speaker of its own instead of a new one every block`() {
+        val linker = SpeakerLinker(threshold = 0.5f)
+        assertEquals(mapOf(0 to 1, 1 to 0), linker.link(mapOf(0 to unusable, 1 to anna)))
+        assertEquals(mapOf(0 to 1, 1 to 2), linker.link(mapOf(0 to unusable, 1 to ben)))
+        assertEquals(mapOf(0 to 1), linker.link(mapOf(0 to floatArrayOf(Float.NaN, 1f, 0f))))
+    }
+
+    @Test
+    fun `an unusable voice does not change what known speakers sound like`() {
+        val linker = SpeakerLinker(threshold = 0.5f)
+        linker.link(mapOf(0 to anna))
+        linker.link(mapOf(0 to unusable))
+        assertEquals(mapOf(0 to 0), linker.link(mapOf(0 to near(anna))))
+    }
+
+    @Test
+    fun `with all speakers known an unusable voice joins one not talking in this block`() {
+        val linker = SpeakerLinker(threshold = 0.5f, maxSpeakers = 2)
+        linker.link(mapOf(0 to anna, 1 to ben))
+        assertEquals(mapOf(0 to 1, 1 to 0), linker.link(mapOf(0 to unusable, 1 to anna)))
+    }
+
     @Test
     fun `with a fixed number of speakers a dissimilar voice still joins an existing one`() {
         val linker = SpeakerLinker(threshold = 0.5f, maxSpeakers = 1)

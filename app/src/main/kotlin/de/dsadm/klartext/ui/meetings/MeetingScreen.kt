@@ -60,7 +60,6 @@ import de.dsadm.klartext.R
 import de.dsadm.klartext.designsystem.KlartextShapes
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.stt.meeting.Meeting
-import de.dsadm.klartext.stt.meeting.MeetingProgress
 import de.dsadm.klartext.stt.meeting.MeetingStage
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription.Failure
@@ -121,7 +120,7 @@ fun MeetingInhalt(
 ) {
     val zustand = seite.zustand
     // Transcribing a long meeting takes a while; the screen must not go off meanwhile, because
-    // without a foreground service the work only runs while this screen is there.
+    // without a foreground service Android throttles (or stops) the work in the background.
     if (zustand is MeetingZustand.Arbeitet) KeepScreenOn()
     var umbenennen by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -145,12 +144,12 @@ fun MeetingInhalt(
                 MeetingZustand.Unlesbar -> item { Nachricht(stringResource(R.string.meeting_unreadable), wide) }
                 MeetingZustand.Bereit -> item { StartKarte(seite.sprecher, onSprecher, onAbschreiben, wide) }
                 MeetingZustand.BrauchtSprachmodell -> item {
-                    Nachricht(stringResource(R.string.share_needs_model), wide) {
+                    Nachricht(stringResource(R.string.meeting_needs_model), wide) {
                         Button(onClick = onModel) { Text(stringResource(R.string.meeting_open_model)) }
                     }
                 }
                 is MeetingZustand.BrauchtSprechermodelle -> item { ModellKarte(zustand, onModelleLaden, wide) }
-                is MeetingZustand.Arbeitet -> item { Fortschritt(zustand.progress, onAbbrechen, wide) }
+                is MeetingZustand.Arbeitet -> item { Fortschritt(zustand, onAbbrechen, wide) }
                 is MeetingZustand.Fehler -> item {
                     Nachricht(stringResource(fehlerText(zustand.grund)), wide) {
                         if (zustand.grund != Failure.AUDIO_MISSING && seite.meeting?.hasAudio == true) {
@@ -247,7 +246,7 @@ private fun ModellKarte(zustand: MeetingZustand.BrauchtSprechermodelle, onLoad: 
         when (status) {
             ModelStatus.NotLoaded, is ModelStatus.Failed -> {
                 if (status is ModelStatus.Failed) Text(modelStatusText(status), color = MaterialTheme.colorScheme.error)
-                Button(onClick = onLoad) { Text(stringResource(R.string.share_load_vad)) }
+                Button(onClick = onLoad) { Text(stringResource(R.string.meeting_load_models)) }
             }
             is ModelStatus.Downloading -> LinearProgressIndicator(
                 progress = { if (status.totalBytes > 0) status.downloadedBytes.toFloat() / status.totalBytes else 0f },
@@ -259,11 +258,13 @@ private fun ModellKarte(zustand: MeetingZustand.BrauchtSprechermodelle, onLoad: 
 }
 
 @Composable
-private fun Fortschritt(progress: MeetingProgress?, onAbbrechen: () -> Unit, modifier: Modifier) {
-    val text = when (progress?.stage) {
-        null -> R.string.meeting_stage_preparing
-        MeetingStage.SPEAKERS -> R.string.meeting_stage_speakers
-        MeetingStage.TRANSCRIBING -> R.string.share_stage_transcribing
+private fun Fortschritt(zustand: MeetingZustand.Arbeitet, onAbbrechen: () -> Unit, modifier: Modifier) {
+    val progress = zustand.progress
+    val text = when {
+        zustand.speichert -> R.string.meeting_stage_saving
+        progress == null -> R.string.meeting_stage_preparing
+        progress.stage == MeetingStage.SPEAKERS -> R.string.meeting_stage_speakers
+        else -> R.string.meeting_stage_transcribing
     }
     Nachricht(stringResource(text), modifier) {
         if (progress == null) {
@@ -276,7 +277,7 @@ private fun Fortschritt(progress: MeetingProgress?, onAbbrechen: () -> Unit, mod
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = onAbbrechen) { Text(stringResource(R.string.cancel)) }
+        if (!zustand.speichert) OutlinedButton(onClick = onAbbrechen) { Text(stringResource(R.string.cancel)) }
     }
 }
 
@@ -299,12 +300,12 @@ private fun Aktionen(transcript: MeetingTranscript, audioDa: Boolean, onTeilen: 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-            OutlinedButton(onClick = { onTeilen(text()) }) { Text(stringResource(R.string.share_share_on)) }
+            OutlinedButton(onClick = { onTeilen(text()) }) { Text(stringResource(R.string.meeting_share)) }
             Button(onClick = {
                 val plain = text()
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Klartext", plain))) }
                 copied = true
-            }) { Text(stringResource(if (copied) R.string.history_copied else R.string.history_copy)) }
+            }) { Text(stringResource(if (copied) R.string.meeting_copied else R.string.meeting_copy)) }
         }
     }
 }
@@ -355,7 +356,7 @@ private fun fehlerText(grund: Failure?): Int = when (grund) {
     Failure.CORRUPT -> R.string.meeting_failed_corrupt
     Failure.NO_SPEECH -> R.string.meeting_failed_no_speech
     Failure.AUDIO_MISSING -> R.string.meeting_failed_audio_missing
-    Failure.SPEECH_MODEL_MISSING -> R.string.share_needs_model
+    Failure.SPEECH_MODEL_MISSING -> R.string.meeting_needs_model
     Failure.SPEAKER_MODELS_MISSING -> R.string.meeting_failed_models
     null -> R.string.meeting_failed
 }

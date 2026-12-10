@@ -262,10 +262,10 @@
     <string name="meeting_needs_speaker_models">Um Sprecher zu unterscheiden, braucht Klartext zwei Zusatzmodelle (%1$s). Sie werden einmal geladen und mit Prüfsumme geprüft. Die Aufnahme bleibt auf dem Gerät.</string>
     <string name="meeting_stage_preparing">Wird vorbereitet …</string>
     <string name="meeting_stage_speakers">Sprecher werden erkannt …</string>
-    <string name="meeting_keep_open">Lass diese Seite offen. Wenn du sie verlässt, bricht das Abschreiben ab.</string>
+    <string name="meeting_keep_open">Lass diese Seite offen, sonst wird es sehr langsam.</string>
     <string name="meeting_retry">Noch mal versuchen</string>
     <string name="meeting_failed_corrupt">Die Aufnahme lässt sich nicht lesen, das Audio bleibt auf dem Gerät.</string>
-    <string name="meeting_failed_no_speech">In der Aufnahme habe ich keine Sprache gefunden, das Audio bleibt auf dem Gerät.</string>
+    <string name="meeting_failed_no_speech">In der Aufnahme ist keine Sprache zu finden, das Audio bleibt auf dem Gerät.</string>
     <string name="meeting_failed_audio_missing">Das Audio dieser Aufnahme ist nicht mehr da.</string>
     <string name="meeting_failed_models">Die Modelle für die Sprecher fehlen, das Audio bleibt auf dem Gerät.</string>
     <string name="meeting_failed">Das Abschreiben hat nicht geklappt, das Audio bleibt auf dem Gerät.</string>
@@ -280,4 +280,11 @@
     <string name="meeting_rename_hint">Gilt für die ganze Abschrift. Leer lassen für „%1$s“.</string>
     <string name="meeting_rename_save">Speichern</string>
     <string name="meeting_rename_action">%1$s umbenennen</string>
+    <string name="meeting_needs_model">Lade zuerst das Sprachmodell in Klartext.</string>
+    <string name="meeting_load_models">Laden</string>
+    <string name="meeting_stage_transcribing">Wird abgeschrieben …</string>
+    <string name="meeting_stage_saving">Abschrift wird gespeichert …</string>
+    <string name="meeting_copy">Kopieren</string>
+    <string name="meeting_copied">Kopiert.</string>
+    <string name="meeting_share">Teilen</string>
 </resources>

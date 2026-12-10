@@ -20,6 +20,7 @@ import de.dsadm.klartext.stt.model.ModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,7 +44,8 @@ sealed interface MeetingZustand {
     data object BrauchtSprachmodell : MeetingZustand
     /** The speaker models are missing; the screen asks before it downloads them. */
     data class BrauchtSprechermodelle(val status: ModelStatus, val totalBytes: Long) : MeetingZustand
-    data class Arbeitet(val progress: MeetingProgress?) : MeetingZustand
+    /** [speichert]: the text is done and being saved; that can't be cancelled any more. */
+    data class Arbeitet(val progress: MeetingProgress?, val speichert: Boolean = false) : MeetingZustand
     /** [grund] null: something unexpected. The audio is still there unless [grund] says it is gone. */
     data class Fehler(val grund: MeetingTranscription.Failure?) : MeetingZustand
     data class Abschrift(val transcript: MeetingTranscript) : MeetingZustand
@@ -88,9 +90,18 @@ class MeetingViewModel @Inject constructor(
         if (id != null) return
         id = meetingId
         viewModelScope.launch {
+            val keep = settings.current().keepMeetingAudio
             val (meeting, transcript) = withContext(Dispatchers.IO) {
-                val meeting = store.find(meetingId)
-                meeting to meeting?.takeIf { it.hasTranscript }?.let { store.transcript(it.id) }
+                val found = store.find(meetingId)
+                val transcript = found?.takeIf { it.hasTranscript }?.let { store.transcript(it.id) }
+                // Left over from a crash between saving the transcript and deleting the audio.
+                val meeting = if (found != null && transcript != null && found.hasAudio && !keep) {
+                    store.deleteAudio(found.id)
+                    found.copy(hasAudio = false)
+                } else {
+                    found
+                }
+                meeting to transcript
             }
             _seite.update { it.copy(meeting = meeting) }
             zustand = when {
@@ -149,6 +160,7 @@ class MeetingViewModel @Inject constructor(
     }
 
     fun abbrechen() {
+        if ((zustand as? MeetingZustand.Arbeitet)?.speichert == true) return
         job?.cancel()
         job = null
         if (zustand is MeetingZustand.Arbeitet) zustand = MeetingZustand.Bereit
@@ -170,7 +182,12 @@ class MeetingViewModel @Inject constructor(
                         }
                         else -> zustand = MeetingZustand.Fehler(step.reason)
                     }
-                    is MeetingTranscription.Done -> finish(meeting, step.turns)
+                    is MeetingTranscription.Done -> {
+                        zustand = MeetingZustand.Arbeitet(null, speichert = true)
+                        // Not cancellable: leaving now must neither lose the transcript nor
+                        // leave it saved with the audio still there.
+                        withContext(NonCancellable) { finish(meeting, step.turns) }
+                    }
                 }
             }
         } catch (e: CancellationException) {

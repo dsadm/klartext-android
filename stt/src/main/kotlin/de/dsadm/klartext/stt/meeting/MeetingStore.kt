@@ -12,6 +12,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.UUID
@@ -138,6 +140,16 @@ class MeetingStore(context: Context) {
         audioFile(id).delete()
     }
 
+    /**
+     * Deletes the audio if a readable transcript is saved, e.g. left over when the app died
+     * between saving the transcript and deleting the audio. Returns whether it deleted.
+     */
+    fun deleteAudioIfTranscribed(id: String): Boolean {
+        if (!hasAudio(id) || transcript(id) == null) return false
+        deleteAudio(id)
+        return true
+    }
+
     /** One meeting by id, or null when it is gone. */
     fun find(id: String): Meeting? {
         val json = try {
@@ -148,7 +160,10 @@ class MeetingStore(context: Context) {
         return meeting(id, json)
     }
 
-    /** Saves the transcript encrypted next to the meeting, replacing an earlier one. */
+    /**
+     * Saves the transcript encrypted next to the meeting, replacing an earlier one. When this
+     * returns, the transcript is on disk (synced), so the audio may be deleted after it.
+     */
     fun saveTranscript(id: String, transcript: MeetingTranscript) {
         val json = JSONObject()
             .put(T_CREATED, transcript.createdAt)
@@ -163,10 +178,25 @@ class MeetingStore(context: Context) {
         val sealed = TRANSCRIPT_MAGIC + cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
         dir.mkdirs()
         val temp = File(dir, "$id.kmt.tmp")
-        temp.writeBytes(sealed)
+        FileOutputStream(temp).use {
+            it.write(sealed)
+            it.fd.sync()
+        }
         if (!temp.renameTo(transcriptFile(id))) {
             transcriptFile(id).delete()
             if (!temp.renameTo(transcriptFile(id))) throw IOException("Abschrift ließ sich nicht speichern")
+        }
+        syncDirectory()
+    }
+
+    /** Makes the rename durable. Best effort: not every file system lets a directory be synced. */
+    private fun syncDirectory() {
+        try {
+            FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
+        } catch (_: IOException) {
+            // The transcript itself is synced; at worst the rename is lost and the audio stays.
+        } catch (_: UnsupportedOperationException) {
+        } catch (_: SecurityException) {
         }
     }
 
@@ -225,8 +255,11 @@ class MeetingStore(context: Context) {
         // (delete() removes the metadata first). Never while recording: that file may be new.
         if (!recordingActive) {
             val metaIds = files.filter { it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }.toSet()
+            val stale = System.currentTimeMillis() - STALE_TEMP_MILLIS
             files.filter { file ->
                 file.name.endsWith(".json.tmp") ||
+                    // A transcript being saved right now is young; an old one is left from a crash.
+                    (file.name.endsWith(".kmt.tmp") && file.lastModified() < stale) ||
                     listOf(".kma", ".kmt").any { file.name.endsWith(it) && file.name.removeSuffix(it) !in metaIds }
             }.forEach { it.delete() }
         }
@@ -296,6 +329,7 @@ class MeetingStore(context: Context) {
         const val DURATION = "durationMillis"
         const val RATE = "sampleRate"
         const val FINISHED = "finished"
+        const val STALE_TEMP_MILLIS = 10 * 60 * 1_000L
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
         const val TAG_BITS = 128

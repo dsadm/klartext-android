@@ -253,10 +253,10 @@
     <string name="meeting_needs_speaker_models">To tell speakers apart, Klartext needs two extra models (%1$s). They are downloaded once and checked by checksum. The recording stays on this device.</string>
     <string name="meeting_stage_preparing">Getting ready …</string>
     <string name="meeting_stage_speakers">Finding speakers …</string>
-    <string name="meeting_keep_open">Keep this page open. Leaving it stops transcribing.</string>
+    <string name="meeting_keep_open">Keep this page open, otherwise it gets very slow.</string>
     <string name="meeting_retry">Try again</string>
     <string name="meeting_failed_corrupt">The recording can\'t be read, the audio stays on this device.</string>
-    <string name="meeting_failed_no_speech">I found no speech in the recording, the audio stays on this device.</string>
+    <string name="meeting_failed_no_speech">There is no speech in the recording, the audio stays on this device.</string>
     <string name="meeting_failed_audio_missing">The audio of this recording is gone.</string>
     <string name="meeting_failed_models">The speaker models are missing, the audio stays on this device.</string>
     <string name="meeting_failed">Transcribing didn\'t work, the audio stays on this device.</string>
@@ -271,4 +271,11 @@
     <string name="meeting_rename_hint">Applies to the whole transcript. Leave empty for “%1$s”.</string>
     <string name="meeting_rename_save">Save</string>
     <string name="meeting_rename_action">Rename %1$s</string>
+    <string name="meeting_needs_model">Load the speech model in Klartext first.</string>
+    <string name="meeting_load_models">Download</string>
+    <string name="meeting_stage_transcribing">Transcribing …</string>
+    <string name="meeting_stage_saving">Saving transcript …</string>
+    <string name="meeting_copy">Copy</string>
+    <string name="meeting_copied">Copied.</string>
+    <string name="meeting_share">Share</string>
 </resources>

@@ -109,6 +109,34 @@ class MeetingTranscriptionPipelineTest {
     }
 
     @Test
+    fun `speakers with only empty or out-of-range segments are ignored`() = runBlocking {
+        val samples = audio(0.5 to 1000, 0.1 to 0, 0.32 to 2000, 0.06 to 0, 0.52 to 1000, 0.1 to 0, 0.4 to 2000)
+        val real = FakeDiarizer()
+        val noisy = SpeakerDiarizer { block, speakers, onProgress ->
+            real.diarize(block, speakers, onProgress) +
+                SpeakerSegment(0.2, 0.2, 7) + // zero length
+                SpeakerSegment(50.0, 60.0, 8) + // after the end of the block
+                SpeakerSegment(-3.0, -1.0, 9) // before its start
+        }
+        val turns = pipeline(noisy).run(source(samples), samples.size.toLong(), speakers = null) {}
+        assertEquals(
+            listOf(SpeakerTurn(0, "Anna."), SpeakerTurn(1, "Ben."), SpeakerTurn(0, "Anna."), SpeakerTurn(1, "Ben. Ben.")),
+            turns,
+        )
+    }
+
+    @Test
+    fun `a short meeting with a bogus speaker still works`() = runBlocking {
+        val samples = audio(0.3 to 1000, 0.1 to 0, 0.3 to 2000)
+        val real = FakeDiarizer()
+        val noisy = SpeakerDiarizer { block, speakers, onProgress ->
+            real.diarize(block, speakers, onProgress) + SpeakerSegment(0.5, 0.5, 5)
+        }
+        val turns = pipeline(noisy).run(source(samples), samples.size.toLong(), speakers = null) {}
+        assertEquals(listOf(SpeakerTurn(0, "Anna."), SpeakerTurn(1, "Ben.")), turns)
+    }
+
+    @Test
     fun `silence gives no turns`() = runBlocking {
         val samples = audio(2.5 to 0)
         assertEquals(emptyList<SpeakerTurn>(), pipeline(FakeDiarizer()).run(source(samples), samples.size.toLong(), null) {})

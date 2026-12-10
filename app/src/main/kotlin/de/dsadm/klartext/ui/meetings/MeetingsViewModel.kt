@@ -63,8 +63,12 @@ class MeetingsViewModel @Inject constructor(
 
     fun meldungGesehen() = MeetingRecording.acknowledge()
 
+    /** Switching off also deletes the audio of meetings that already have a transcript. */
     fun audioBehalten(behalten: Boolean) {
-        viewModelScope.launch { settings.setKeepMeetingAudio(behalten) }
+        viewModelScope.launch {
+            settings.setKeepMeetingAudio(behalten)
+            if (!behalten) refresh()
+        }
     }
 
     /** The screen is visible again, e.g. back from a transcript that changed a meeting. */
@@ -80,6 +84,19 @@ class MeetingsViewModel @Inject constructor(
     }
 
     private suspend fun refresh() {
-        meetings.value = withContext(Dispatchers.IO) { store.list(recordingActive = MeetingRecording.isActive) }
+        val keep = settings.current().keepMeetingAudio
+        meetings.value = withContext(Dispatchers.IO) {
+            val list = store.list(recordingActive = MeetingRecording.isActive)
+            if (keep) return@withContext list
+            // Audio left over from a crash between saving a transcript and deleting the audio,
+            // or kept while "Audio behalten" was on: only with a readable transcript.
+            list.map { meeting ->
+                if (meeting.hasAudio && meeting.hasTranscript && store.deleteAudioIfTranscribed(meeting.id)) {
+                    meeting.copy(hasAudio = false)
+                } else {
+                    meeting
+                }
+            }
+        }
     }
 }

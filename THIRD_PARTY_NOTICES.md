@@ -67,7 +67,7 @@ Findet in Meeting-Aufnahmen, wann jemand spricht und wann die Stimme wechselt (S
 
 Stimm-Merkmale (Speaker Embedding), mit denen Klartext Sprecher in Meetings auseinanderhält. Es ist nicht in der App enthalten, sondern wird nach Zustimmung auf das Gerät geladen und per SHA-256 geprüft.
 
-- Quelle: https://github.com/modelscope/3D-Speaker und https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
+- Quelle: https://github.com/modelscope/3D-Speaker (Original), https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models und https://huggingface.co/csukuangfj/speaker-embedding-models (Download, fest auf eine Revision gepinnt)
 - Lizenz: Apache License 2.0, © Alibaba, 3D-Speaker-Projekt
 
 ## llama.cpp und ggml

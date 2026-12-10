@@ -1,6 +1,7 @@
 package de.dsadm.klartext.stt.meeting
 
 import android.content.Context
+import de.dsadm.klartext.stt.ExclusiveResource
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.SpeechRecognizer
 import de.dsadm.klartext.stt.model.ModelStore
@@ -11,6 +12,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** State of one meeting transcription, as emitted by [MeetingTranscriber.transcribe]. */
 sealed interface MeetingTranscription {
@@ -47,6 +50,13 @@ class MeetingTranscriber(
     val speakerStore: ModelStore,
 ) {
     /**
+     * One transcription at a time. A cancelled run can't stop the native diarization of its
+     * current block (see [SherpaSpeakerModels.diarize]); a new run waits for it instead of
+     * competing for CPU and memory.
+     */
+    private val running = Mutex()
+
+    /**
      * Cold flow: starts when collected, stops when the collector is cancelled (after the native
      * step that is running). Ends with exactly one [MeetingTranscription.Done] or
      * [MeetingTranscription.Failed]; progress may be conflated. Other errors are thrown.
@@ -72,14 +82,20 @@ class MeetingTranscriber(
         }
         val totalSamples = meeting.durationMillis * meeting.sampleRate / 1_000
         val turns = try {
-            SherpaSpeakerModels(dir).use { models ->
-                store.openAudio(meeting.id).use { audio ->
-                    MeetingTranscriptionPipeline(recognizer, models, models)
-                        .run(audio::next, totalSamples, speakers) { trySend(MeetingTranscription.Working(it)) }
+            running.withLock {
+                SherpaSpeakerModels(dir).use { models ->
+                    store.openAudio(meeting.id).use { audio ->
+                        MeetingTranscriptionPipeline(recognizer, models, models)
+                            .run(audio::next, totalSamples, speakers) { trySend(MeetingTranscription.Working(it)) }
+                    }
                 }
             }
         } catch (_: MeetingAudioCorruptException) {
             send(MeetingTranscription.Failed(MeetingTranscription.Failure.CORRUPT))
+            return@channelFlow
+        } catch (_: ExclusiveResource.ClosedException) {
+            // Parakeet was removed while we were transcribing.
+            send(MeetingTranscription.Failed(MeetingTranscription.Failure.SPEECH_MODEL_MISSING))
             return@channelFlow
         }
         send(
