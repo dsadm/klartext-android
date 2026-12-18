@@ -26,8 +26,6 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
-import de.dsadm.klartext.ai.ProviderKind
-import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.HistoryStore
@@ -40,6 +38,7 @@ import de.dsadm.klartext.stt.AudioRecorder
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.meeting.MeetingRecording
 import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.text.Klartext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Deferred
@@ -84,7 +83,7 @@ class KlartextImeService :
     @Inject lateinit var modelStore: ModelStore
     @Inject lateinit var recognizers: RecognizerProvider
     @Inject lateinit var settingsRepository: SettingsRepository
-    @Inject lateinit var providers: Providers
+    @Inject lateinit var klartext: Klartext
     @Inject lateinit var crashLog: CrashLog
     @Inject lateinit var history: HistoryStore
 
@@ -272,21 +271,9 @@ class KlartextImeService :
      * user still speaks, so only the dictation itself is left when they stop.
      */
     private fun prepareRewrite() {
-        val current = settings.value
-        val config = current.provider?.takeIf { it.kind == ProviderKind.ON_DEVICE } ?: return
         val mode = state.value.mode
-        if (!mode.needsProvider) return
         preparing?.cancel()
-        preparing = lifecycleScope.launch(Dispatchers.Default) {
-            try {
-                providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss(), lockerEmojis = current.lockerEmojis)
-                    .prepare(mode, current.dictionary.terms)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                crashLog.record(e)
-            }
-        }
+        preparing = lifecycleScope.launch(Dispatchers.Default) { klartext.prepare(mode) }
     }
 
     private fun finishListening() {
@@ -309,11 +296,7 @@ class KlartextImeService :
                 val before = connection?.getTextBeforeCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
                 val after = connection?.getTextAfterCursor(CONTEXT_CHARS, 0)?.toString().orEmpty()
                 val current = settings.value
-                // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
-                val rewriter = current.provider?.let { config ->
-                    withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss(), lockerEmojis = current.lockerEmojis) }
-                }
-                val result = DictationPipeline(recognizer, current, rewriter).run(samples, before, after, mode = state.value.mode)
+                val result = DictationPipeline(recognizer, klartext).run(samples, before, after, mode = state.value.mode)
                 when (result) {
                     is DictationPipeline.Result.Insert -> {
                         currentInputConnection?.commitText(result.text, 1)

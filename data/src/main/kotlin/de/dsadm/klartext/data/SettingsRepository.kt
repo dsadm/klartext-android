@@ -13,7 +13,6 @@ import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
 import de.dsadm.klartext.core.support.GermanVariant
 import de.dsadm.klartext.core.text.TermReplacement
-import de.dsadm.klartext.core.text.TranscriptPostProcessor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -48,15 +47,7 @@ data class DictationSettings(
     val historyEnabled: Boolean = false,
     /** Keep a meeting's audio after its transcript is done. Off: the audio is deleted then. */
     val keepMeetingAudio: Boolean = false,
-) {
-    fun postProcessor(): TranscriptPostProcessor = TranscriptPostProcessor(
-        customTerms = dictionary.terms,
-        replacements = dictionary.replacements,
-        removeFillerWords = removeFillerWords,
-        language = TranscriptPostProcessor.automaticLanguage,
-        swissSpelling = germanVariant.isSwiss(),
-    )
-}
+)
 
 /** Single source of truth for settings shared by the app and the keyboard. */
 class SettingsRepository(context: Context) {

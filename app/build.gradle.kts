@@ -76,6 +76,7 @@ dependencies {
     implementation(project(":designsystem"))
     implementation(project(":stt"))
     implementation(project(":llm"))
+    implementation(project(":text"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -31,10 +31,11 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 :ai     Kotlin/Android-Library: Anbieter-Clients (OpenAI, Anthropic, Gemini, Mistral, OpenRouter, OpenAI-kompatibel), Key-Speicher
 :ime    Android-Library: InputMethodService, Tastatur-UI, Diktier-Ablauf
 :data   Android-Library: Einstellungen in DataStore (Wörterbuch, Modus pro App, Anbieter-Konfiguration ohne Key), von App und Tastatur geteilt
+:text   Android-Library: Klartext – Nachbearbeitung und Schreibschritt hinter einer Schnittstelle, für Tastatur, Teilen und Meeting
 :app    Anwendung: Einstellungen, Assistent, Theme; bindet :ime ein (eine APK)
 ```
 
-Abhängigkeiten: `app → ime → data, stt, ai, core`; `data → core, ai`; `stt, ai → core`. Gemeinsames Theme (Farben, Schriften, Formen) liegt in einem kleinen `:designsystem`-Modul, damit App und Tastatur dasselbe nutzen.
+Abhängigkeiten: `app → ime → text, data, stt, ai, core`; `app → text`; `text → data`; `data → core, ai`; `stt, ai → core`. Gemeinsames Theme (Farben, Schriften, Formen) liegt in einem kleinen `:designsystem`-Modul, damit App und Tastatur dasselbe nutzen.
 
 ## Portierung `:core` (1:1 aus Swift)
 

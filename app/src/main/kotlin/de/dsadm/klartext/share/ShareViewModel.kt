@@ -4,23 +4,20 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.dsadm.klartext.ai.ProviderError
-import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.SettingsRepository
-import de.dsadm.klartext.ime.Fallback
-import de.dsadm.klartext.ime.Polished
-import de.dsadm.klartext.ime.TranscriptPolisher
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.file.FileTranscription
 import de.dsadm.klartext.stt.file.TranscriptionProgress
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.text.Fallback
+import de.dsadm.klartext.text.Klartext
+import de.dsadm.klartext.text.Polished
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** What the share screen shows. */
@@ -56,7 +52,7 @@ class ShareViewModel @Inject constructor(
     private val transcriber: AudioFileTranscriber,
     private val speechModel: ModelStore,
     private val settings: SettingsRepository,
-    private val providers: Providers,
+    private val klartext: Klartext,
     private val history: HistoryStore,
     private val crashLog: CrashLog,
 ) : ViewModel() {
@@ -67,7 +63,6 @@ class ShareViewModel @Inject constructor(
     private var uri: Uri? = null
     private var started = false
     private var heard: String? = null
-    private var polisher: TranscriptPolisher? = null
     private val results = mutableMapOf<Mode, Polished>()
     private val saved = mutableSetOf<String>()
     private var transcribeJob: Job? = null
@@ -94,7 +89,6 @@ class ShareViewModel @Inject constructor(
         if (uri == null) return
         val ready = _zustand.value
         if (ready is ShareZustand.Ready && results.values.any { it.fallback != null }) {
-            polisher = null
             results.entries.removeAll { it.value.fallback != null }
             show(ready.mode)
             return
@@ -175,7 +169,7 @@ class ShareViewModel @Inject constructor(
         rewriteJob?.cancel()
         rewriteJob = viewModelScope.launch {
             try {
-                val polished = polisher().polish(heard, mode)
+                val polished = klartext.of(heard, mode)
                 if (polished == null) {
                     _zustand.value = ShareZustand.NothingHeard
                     return@launch
@@ -185,25 +179,12 @@ class ShareViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Keep what the user already has; a bug in rewriting must not lose the transcript.
+                // Klartext turns every Schreibschritt problem into a Rückfall; what is left is a bug
+                // in the Nachbearbeitung, which would hit every mode alike.
                 crashLog.record(e)
-                val verbatim = results[Mode.WOERTLICH]?.text
-                _zustand.value = if (verbatim != null) {
-                    ShareZustand.Ready(mode, verbatim, Fallback.Provider(ProviderError.BadResponse))
-                } else {
-                    ShareZustand.NothingHeard
-                }
+                _zustand.value = ShareZustand.NothingHeard
             }
         }
-    }
-
-    private suspend fun polisher(): TranscriptPolisher = polisher ?: run {
-        val current = settings.settings.first()
-        // Reading the key decrypts it with the Android Keystore; keep that off the main thread.
-        val rewriter = current.provider?.let { config ->
-            withContext(Dispatchers.IO) { providers.rewriter(config, swissSpelling = current.germanVariant.isSwiss(), lockerEmojis = current.lockerEmojis) }
-        }
-        TranscriptPolisher(current, rewriter).also { polisher = it }
     }
 
     /** The text was copied or shared on: keep it in the history like an inserted dictation. */

@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":stt"))
     implementation(project(":ai"))
+    implementation(project(":text"))
     implementation(project(":designsystem"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.service)

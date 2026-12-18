@@ -47,13 +47,13 @@ import de.dsadm.klartext.ai.ProviderError
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.designsystem.KlartextShapes
 import de.dsadm.klartext.designsystem.KlartextTheme
-import de.dsadm.klartext.ime.Fallback
 import de.dsadm.klartext.ime.hint
 import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.stt.file.FileTranscription.Failure
 import de.dsadm.klartext.stt.file.TranscriptionProgress
 import de.dsadm.klartext.stt.file.TranscriptionStage
 import de.dsadm.klartext.stt.model.ModelStatus
+import de.dsadm.klartext.text.Fallback
 import de.dsadm.klartext.ui.common.ScreenTitle
 import de.dsadm.klartext.ui.common.SettingsScaffold
 import de.dsadm.klartext.ui.common.modeLabel

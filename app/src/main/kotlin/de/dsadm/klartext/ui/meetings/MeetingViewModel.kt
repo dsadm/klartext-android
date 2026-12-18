@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.SettingsRepository
-import de.dsadm.klartext.ime.TranscriptPolisher
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingProgress
 import de.dsadm.klartext.stt.meeting.MeetingStore
@@ -17,6 +16,7 @@ import de.dsadm.klartext.stt.meeting.SpeakerTurn
 import de.dsadm.klartext.stt.meeting.SpeakerTurns
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.text.Klartext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,6 +69,7 @@ class MeetingViewModel @Inject constructor(
     private val transcriber: MeetingTranscriber,
     private val speechModel: ModelStore,
     private val settings: SettingsRepository,
+    private val klartext: Klartext,
     private val crashLog: CrashLog,
 ) : ViewModel() {
     private val _seite = MutableStateFlow(MeetingSeite())
@@ -201,9 +202,8 @@ class MeetingViewModel @Inject constructor(
     /** Same clean-up as a dictation in Wörtlich, per turn; then save and drop the audio. */
     private suspend fun finish(meeting: Meeting, turns: List<SpeakerTurn>) {
         val current = settings.current()
-        val polisher = TranscriptPolisher(current)
         val cleaned = SpeakerTurns.merge(
-            turns.map { SpeakerTurn(it.speaker, polisher.polish(it.text, Mode.WOERTLICH)?.text.orEmpty()) },
+            turns.map { SpeakerTurn(it.speaker, klartext.of(it.text, Mode.WOERTLICH)?.text.orEmpty()) },
         )
         if (cleaned.isEmpty()) {
             zustand = MeetingZustand.Fehler(MeetingTranscription.Failure.NO_SPEECH)

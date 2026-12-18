@@ -3,6 +3,7 @@ package de.dsadm.klartext.ime
 import de.dsadm.klartext.ai.ProviderError
 import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.ime.ui.Hint
+import de.dsadm.klartext.text.Fallback
 
 /** One sentence why the verbatim text was inserted; problems the user can fix lead to the provider settings. */
 fun Fallback.hint(): Hint = when (this) {

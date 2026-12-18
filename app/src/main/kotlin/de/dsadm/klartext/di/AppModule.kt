@@ -17,6 +17,7 @@ import de.dsadm.klartext.stt.meeting.MeetingTranscriber
 import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.ui.labor.LaborUmgebung
 import javax.inject.Singleton
 
@@ -57,6 +58,15 @@ object AppModule {
     @Singleton
     fun laborUmgebung(@ApplicationContext context: Context, gemma: GemmaOnDevice): LaborUmgebung =
         LaborUmgebung.android(context, gemma)
+
+    /** Heard text to finished text, for the keyboard, Teilen and Meeting. */
+    @Provides
+    @Singleton
+    fun klartext(settings: SettingsRepository, providers: Providers, crashLog: CrashLog): Klartext = Klartext(
+        settings = settings::current,
+        chatClient = { config -> providers.client(config) },
+        recordError = crashLog::record,
+    )
 
     @Provides
     @Singleton

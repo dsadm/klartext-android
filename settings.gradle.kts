@@ -53,4 +53,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "klartext"
 
-include(":app", ":ime", ":core", ":stt", ":ai", ":designsystem", ":data", ":llm")
+include(":app", ":ime", ":core", ":stt", ":ai", ":designsystem", ":data", ":llm", ":text")
