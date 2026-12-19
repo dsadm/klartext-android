@@ -11,8 +11,6 @@ import de.dsadm.klartext.core.text.TranscriptPostProcessor
 import de.dsadm.klartext.core.transcription.HallucinationFilter
 import de.dsadm.klartext.data.DictationSettings
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Why a mode that needs a provider kept the verbatim text instead (the Rückfall). */
 sealed interface Fallback {
@@ -31,12 +29,12 @@ data class Polished(val text: String, val fallback: Fallback? = null)
  * Settings and key are read on every call, so a change takes effect on the next text.
  *
  * @param settings The current settings.
- * @param chatClient The client for the user's Anbieter. May block (it decrypts the key).
+ * @param chatClient The client for the user's Anbieter. Moves off the caller's thread itself (it decrypts the key).
  * @param recordError Notes an unexpected error in the Schreibschritt, e.g. in the CrashLog.
  */
 class Klartext(
     private val settings: suspend () -> DictationSettings,
-    private val chatClient: (ProviderConfig) -> ChatClient,
+    private val chatClient: suspend (ProviderConfig) -> ChatClient,
     private val recordError: (Throwable) -> Unit,
 ) {
     /**
@@ -83,9 +81,9 @@ class Klartext(
         }
     }
 
-    /** Builds the client on IO: reading the key decrypts it with the Android Keystore. */
+    /** Builds the rewriter for the user's Anbieter; [chatClient] reads and decrypts the key off the caller's thread. */
     private suspend fun rewriter(settings: DictationSettings, config: ProviderConfig) = ModeRewriter(
-        client = withContext(Dispatchers.IO) { chatClient(config) },
+        client = chatClient(config),
         swissSpelling = settings.germanVariant.isSwiss(),
         lockerEmojis = settings.lockerEmojis,
     )

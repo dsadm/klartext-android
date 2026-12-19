@@ -19,6 +19,8 @@ import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.ui.labor.LaborUmgebung
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Singleton
 
 @Module
@@ -64,7 +66,7 @@ object AppModule {
     @Singleton
     fun klartext(settings: SettingsRepository, providers: Providers, crashLog: CrashLog): Klartext = Klartext(
         settings = settings::current,
-        chatClient = { config -> providers.client(config) },
+        chatClient = { config -> withContext(Dispatchers.IO) { providers.client(config) } },
         recordError = crashLog::record,
     )
 

@@ -15,7 +15,7 @@ class SherpaRecognizer(private val modelDir: File) : SpeechRecognizer, AutoClose
     private val recognizer = ExclusiveResource(create = ::load, free = OfflineRecognizer::release)
 
     /** Loads the model ahead of the first dictation. Does nothing once closed. */
-    suspend fun warmUp() {
+    override suspend fun warmUp() {
         try {
             recognizer.use { }
         } catch (_: ExclusiveResource.ClosedException) {

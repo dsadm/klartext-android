@@ -22,22 +22,22 @@ import kotlin.concurrent.thread
  * after the other on a control thread, and only the reading thread touches the [AudioRecord]
  * once it records. That thread also stops and frees it, so it is never freed under a running read.
  */
-class AudioRecorder(private val context: Context, private val maxSeconds: Int = 300) {
+class AudioRecorder(private val context: Context, private val maxSeconds: Int = 300) : Microphone {
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "klartext-audio-control") }
     private val control = executor.asCoroutineDispatcher()
     private var session: Session? = null // only touched on [control]
 
-    fun hasPermission(): Boolean =
+    override fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     /** Starts recording. Returns false when the microphone is not available. */
-    suspend fun start(): Boolean = withContext(control) { open() }
+    override suspend fun start(): Boolean = withContext(control) { open() }
 
     /** Stops and returns everything recorded since [start]; empty when nothing was recording. */
-    suspend fun stop(): FloatArray = withContext(control) { finish() }
+    override suspend fun stop(): FloatArray = withContext(control) { finish() }
 
     /** Stops without waiting, e.g. when the keyboard closes; the recording is dropped. */
-    fun cancel() {
+    override fun cancel() {
         if (!executor.isShutdown) executor.execute { finish() }
     }
 
