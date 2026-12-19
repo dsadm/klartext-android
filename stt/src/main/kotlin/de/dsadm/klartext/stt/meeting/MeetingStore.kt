@@ -140,16 +140,6 @@ class MeetingStore(context: Context) {
         audioFile(id).delete()
     }
 
-    /**
-     * Deletes the audio if a readable transcript is saved, e.g. left over when the app died
-     * between saving the transcript and deleting the audio. Returns whether it deleted.
-     */
-    fun deleteAudioIfTranscribed(id: String): Boolean {
-        if (!hasAudio(id) || transcript(id) == null) return false
-        deleteAudio(id)
-        return true
-    }
-
     /** One meeting by id, or null when it is gone. */
     fun find(id: String): Meeting? {
         val json = try {

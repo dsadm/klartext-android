@@ -7,11 +7,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.meeting.MeetingService
+import de.dsadm.klartext.meeting.Meetings
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingRecording
 import de.dsadm.klartext.stt.meeting.MeetingState
-import de.dsadm.klartext.stt.meeting.MeetingStore
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,7 +20,6 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class MeetingsZustand(
@@ -36,14 +34,14 @@ data class MeetingsZustand(
 @HiltViewModel
 class MeetingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val store: MeetingStore,
+    private val meetings: Meetings,
     private val settings: SettingsRepository,
 ) : ViewModel() {
-    private val meetings = MutableStateFlow<List<Meeting>?>(null)
+    private val liste = MutableStateFlow<List<Meeting>?>(null)
 
     val zustand: StateFlow<MeetingsZustand> = combine(
         MeetingRecording.state,
-        meetings,
+        liste,
         settings.settings.map { it.keepMeetingAudio }.distinctUntilChanged(),
     ) { aufnahme, list, behalten ->
         MeetingsZustand(aufnahme, laedt = list == null, meetings = list.orEmpty(), audioBehalten = behalten)
@@ -63,7 +61,7 @@ class MeetingsViewModel @Inject constructor(
 
     fun meldungGesehen() = MeetingRecording.acknowledge()
 
-    /** Switching off also deletes the audio of meetings that already have a transcript. */
+    /** Switching off also lets the Aufnahmen of Meetings with a readable Abschrift go (in [refresh]). */
     fun audioBehalten(behalten: Boolean) {
         viewModelScope.launch {
             settings.setKeepMeetingAudio(behalten)
@@ -78,25 +76,12 @@ class MeetingsViewModel @Inject constructor(
 
     fun loeschen(id: String) {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { store.delete(id) }
+            meetings.delete(id)
             refresh()
         }
     }
 
     private suspend fun refresh() {
-        val keep = settings.current().keepMeetingAudio
-        meetings.value = withContext(Dispatchers.IO) {
-            val list = store.list(recordingActive = MeetingRecording.isActive)
-            if (keep) return@withContext list
-            // Audio left over from a crash between saving a transcript and deleting the audio,
-            // or kept while "Audio behalten" was on: only with a readable transcript.
-            list.map { meeting ->
-                if (meeting.hasAudio && meeting.hasTranscript && store.deleteAudioIfTranscribed(meeting.id)) {
-                    meeting.copy(hasAudio = false)
-                } else {
-                    meeting
-                }
-            }
-        }
+        liste.value = meetings.list(recordingActive = MeetingRecording.isActive)
     }
 }

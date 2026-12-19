@@ -32,10 +32,11 @@ Stand: 07.12.2026 · Paket `de.dsadm.klartext` · Referenz: Blitztext (MIT), lok
 :ime    Android-Library: InputMethodService, Tastatur-UI, Diktier-Ablauf
 :data   Android-Library: Einstellungen in DataStore (Wörterbuch, Modus pro App, Anbieter-Konfiguration ohne Key), von App und Tastatur geteilt
 :text   Android-Library: Klartext – Nachbearbeitung und Schreibschritt hinter einer Schnittstelle, für Tastatur, Teilen und Meeting
+:meeting Android-Library: Meetings – öffnen, abschreiben, Abschrift speichern, Sprecher umbenennen, Audio behalten hinter einer Schnittstelle
 :app    Anwendung: Einstellungen, Assistent, Theme; bindet :ime ein (eine APK)
 ```
 
-Abhängigkeiten: `app → ime → text, data, stt, ai, core`; `app → text`; `text → data`; `data → core, ai`; `stt, ai → core`. Gemeinsames Theme (Farben, Schriften, Formen) liegt in einem kleinen `:designsystem`-Modul, damit App und Tastatur dasselbe nutzen.
+Abhängigkeiten: `app → ime → text, data, stt, ai, core`; `app → text, meeting`; `meeting → stt, text`; `text → data`; `data → core, ai`; `stt, ai → core`. Gemeinsames Theme (Farben, Schriften, Formen) liegt in einem kleinen `:designsystem`-Modul, damit App und Tastatur dasselbe nutzen.
 
 ## Portierung `:core` (1:1 aus Swift)
 

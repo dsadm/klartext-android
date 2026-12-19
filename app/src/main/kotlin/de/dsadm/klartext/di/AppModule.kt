@@ -15,6 +15,8 @@ import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.meeting.MeetingStore
 import de.dsadm.klartext.stt.meeting.MeetingTranscriber
 import de.dsadm.klartext.llm.GemmaOnDevice
+import de.dsadm.klartext.meeting.Meetings
+import de.dsadm.klartext.meeting.StoreArchive
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.text.Klartext
@@ -90,4 +92,21 @@ object AppModule {
         store: MeetingStore,
         recognizers: RecognizerProvider,
     ): MeetingTranscriber = MeetingTranscriber(store, recognizers, MeetingTranscriber.speakerModelStore(context))
+
+    /** Saved Meetings from open to Abschrift; one instance, so renames save in order app-wide. */
+    @Provides
+    @Singleton
+    fun meetings(
+        store: MeetingStore,
+        transcriber: MeetingTranscriber,
+        klartext: Klartext,
+        settings: SettingsRepository,
+        crashLog: CrashLog,
+    ): Meetings = Meetings(
+        archive = StoreArchive(store),
+        transcribe = transcriber::transcribe,
+        klartext = klartext,
+        keepAudio = { settings.current().keepMeetingAudio },
+        recordError = crashLog::record,
+    )
 }

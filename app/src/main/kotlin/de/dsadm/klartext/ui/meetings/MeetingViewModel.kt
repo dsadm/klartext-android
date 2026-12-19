@@ -3,31 +3,23 @@ package de.dsadm.klartext.ui.meetings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.dsadm.klartext.core.Mode
-import de.dsadm.klartext.data.CrashLog
-import de.dsadm.klartext.data.SettingsRepository
+import de.dsadm.klartext.meeting.Meetings
+import de.dsadm.klartext.meeting.Opened
+import de.dsadm.klartext.meeting.Step
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingProgress
-import de.dsadm.klartext.stt.meeting.MeetingStore
 import de.dsadm.klartext.stt.meeting.MeetingTranscriber
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
-import de.dsadm.klartext.stt.meeting.SpeakerTurn
-import de.dsadm.klartext.stt.meeting.SpeakerTurns
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.stt.model.ModelStore
-import de.dsadm.klartext.text.Klartext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -59,18 +51,15 @@ data class MeetingSeite(
 )
 
 /**
- * Transcribes one meeting with speakers and shows the result. The work runs in this ViewModel's
- * scope, so leaving the screen cancels it; the audio stays until a transcript is saved, then it is
- * deleted unless the user keeps meeting audio.
+ * Shows one Meeting and its Abschrift. Opening, transcribing, saving and the Aufnahme rule live in
+ * [Meetings]; this checks the models first and translates its steps into [MeetingZustand]. The
+ * work runs in this ViewModel's scope, so leaving the screen cancels it until saving begins.
  */
 @HiltViewModel
 class MeetingViewModel @Inject constructor(
-    private val store: MeetingStore,
+    private val meetings: Meetings,
     private val transcriber: MeetingTranscriber,
     private val speechModel: ModelStore,
-    private val settings: SettingsRepository,
-    private val klartext: Klartext,
-    private val crashLog: CrashLog,
 ) : ViewModel() {
     private val _seite = MutableStateFlow(MeetingSeite())
     val seite: StateFlow<MeetingSeite> = _seite.asStateFlow()
@@ -79,8 +68,6 @@ class MeetingViewModel @Inject constructor(
     private var id: String? = null
     private var job: Job? = null
     private var modelJob: Job? = null
-    /** Renames save one after another, so the last name always wins on disk. */
-    private val saving = Mutex()
 
     private var zustand: MeetingZustand
         get() = _seite.value.zustand
@@ -91,27 +78,13 @@ class MeetingViewModel @Inject constructor(
         if (id != null) return
         id = meetingId
         viewModelScope.launch {
-            val keep = settings.current().keepMeetingAudio
-            val (meeting, transcript) = withContext(Dispatchers.IO) {
-                val found = store.find(meetingId)
-                val transcript = found?.takeIf { it.hasTranscript }?.let { store.transcript(it.id) }
-                // Left over from a crash between saving the transcript and deleting the audio.
-                val meeting = if (found != null && transcript != null && found.hasAudio && !keep) {
-                    store.deleteAudio(found.id)
-                    found.copy(hasAudio = false)
-                } else {
-                    found
-                }
-                meeting to transcript
+            val (meeting, zustand) = when (val opened = meetings.open(meetingId)) {
+                Opened.Gone -> null to MeetingZustand.Weg
+                is Opened.Ready -> opened.meeting to MeetingZustand.Bereit
+                is Opened.Unreadable -> opened.meeting to MeetingZustand.Unlesbar
+                is Opened.Transcribed -> opened.meeting to MeetingZustand.Abschrift(opened.transcript)
             }
-            _seite.update { it.copy(meeting = meeting) }
-            zustand = when {
-                meeting == null -> MeetingZustand.Weg
-                transcript != null -> MeetingZustand.Abschrift(transcript)
-                meeting.hasAudio -> MeetingZustand.Bereit
-                meeting.hasTranscript -> MeetingZustand.Unlesbar
-                else -> MeetingZustand.Weg
-            }
+            _seite.update { it.copy(meeting = meeting, zustand = zustand) }
         }
     }
 
@@ -170,55 +143,21 @@ class MeetingViewModel @Inject constructor(
     private suspend fun transcribe() {
         val meeting = _seite.value.meeting ?: return
         zustand = MeetingZustand.Arbeitet(null)
-        try {
-            transcriber.transcribe(meeting, _seite.value.sprecher).collect { step ->
-                when (step) {
-                    is MeetingTranscription.Working -> zustand = MeetingZustand.Arbeitet(step.progress)
-                    is MeetingTranscription.Failed -> when (step.reason) {
-                        // A model went missing meanwhile: offer to load it again instead of a dead end.
-                        MeetingTranscription.Failure.SPEECH_MODEL_MISSING -> zustand = MeetingZustand.BrauchtSprachmodell
-                        MeetingTranscription.Failure.SPEAKER_MODELS_MISSING -> {
-                            zustand = MeetingZustand.BrauchtSprechermodelle(speakerStore.status.value, speakerStore.spec.totalBytes)
-                            followModels()
-                        }
-                        else -> zustand = MeetingZustand.Fehler(step.reason)
+        meetings.transcribe(meeting, _seite.value.sprecher).collect { step ->
+            when (step) {
+                is Step.Working -> zustand = MeetingZustand.Arbeitet(step.progress)
+                Step.Saving -> zustand = MeetingZustand.Arbeitet(null, speichert = true)
+                is Step.Done -> _seite.update { it.copy(meeting = step.meeting, zustand = MeetingZustand.Abschrift(step.transcript)) }
+                is Step.Failed -> when (step.reason) {
+                    // A model went missing meanwhile: offer to load it again instead of a dead end.
+                    MeetingTranscription.Failure.SPEECH_MODEL_MISSING -> zustand = MeetingZustand.BrauchtSprachmodell
+                    MeetingTranscription.Failure.SPEAKER_MODELS_MISSING -> {
+                        zustand = MeetingZustand.BrauchtSprechermodelle(speakerStore.status.value, speakerStore.spec.totalBytes)
+                        followModels()
                     }
-                    is MeetingTranscription.Done -> {
-                        zustand = MeetingZustand.Arbeitet(null, speichert = true)
-                        // Not cancellable: leaving now must neither lose the transcript nor
-                        // leave it saved with the audio still there.
-                        withContext(NonCancellable) { finish(meeting, step.turns) }
-                    }
+                    else -> zustand = MeetingZustand.Fehler(step.reason)
                 }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            crashLog.record(e)
-            zustand = MeetingZustand.Fehler(null)
-        }
-    }
-
-    /** Same clean-up as a dictation in Wörtlich, per turn; then save and drop the audio. */
-    private suspend fun finish(meeting: Meeting, turns: List<SpeakerTurn>) {
-        val current = settings.current()
-        val cleaned = SpeakerTurns.merge(
-            turns.map { SpeakerTurn(it.speaker, klartext.of(it.text, Mode.WOERTLICH)?.text.orEmpty()) },
-        )
-        if (cleaned.isEmpty()) {
-            zustand = MeetingZustand.Fehler(MeetingTranscription.Failure.NO_SPEECH)
-            return
-        }
-        val transcript = MeetingTranscript(cleaned, createdAt = System.currentTimeMillis())
-        withContext(Dispatchers.IO) {
-            store.saveTranscript(meeting.id, transcript)
-            if (!current.keepMeetingAudio) store.deleteAudio(meeting.id)
-        }
-        _seite.update {
-            it.copy(
-                meeting = meeting.copy(hasAudio = current.keepMeetingAudio, hasTranscript = true),
-                zustand = MeetingZustand.Abschrift(transcript),
-            )
         }
     }
 
@@ -227,16 +166,8 @@ class MeetingViewModel @Inject constructor(
         val meeting = _seite.value.meeting ?: return
         val current = zustand as? MeetingZustand.Abschrift ?: return
         val renamed = current.transcript.renamed(speaker, name)
+        // Shown right away, so a second rename builds on this one; saving follows in order.
         zustand = MeetingZustand.Abschrift(renamed)
-        viewModelScope.launch {
-            try {
-                saving.withLock { withContext(Dispatchers.IO) { store.saveTranscript(meeting.id, renamed) } }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // The name still shows; it just isn't saved. Not worth losing the screen over.
-                crashLog.record(e)
-            }
-        }
+        viewModelScope.launch { meetings.saveNames(meeting, renamed) }
     }
 }

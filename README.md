@@ -73,6 +73,7 @@ Hinweis: Parakeet braucht ein 64-Bit-Gerät mit etwa 1,5 GB freiem RAM.
 | `:ai` | Clients für die Anbieter, Schlüsselspeicher |
 | `:data` | Einstellungen (DataStore), von App und Tastatur geteilt |
 | `:text` | Klartext: vom gehörten zum fertigen Text (Nachbearbeitung und Schreibschritt), für Tastatur, Teilen und Meeting |
+| `:meeting` | Gespeicherte Meetings: öffnen, abschreiben, Abschrift speichern, Audio behalten |
 | `:designsystem` | Farben, Schriften, Formen |
 
 ## Lizenz und Herkunft
