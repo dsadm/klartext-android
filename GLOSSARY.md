@@ -4,6 +4,10 @@ Diktier-Tastatur für Android: aus gesprochener Sprache wird fertiger Text, in d
 
 ## Sprache
 
+**Diktat**:
+Ein Durchgang in der Tastatur: Mikrofon halten oder antippen, sprechen, und der Klartext landet am Cursor des Felds, in dem diktiert wurde.
+_Avoid_: Dictation, Aufnahme
+
 **Klartext**:
 Der Weg vom gehörten Text zum fertigen Text: erst die Nachbearbeitung, dann in Sauber, Gelassen und Locker der Schreibschritt. Gilt gleich für Diktat, Teilen und Meeting.
 _Avoid_: Feinschliff, Polieren, Polish
