@@ -24,6 +24,25 @@ _Avoid_: Rewrite, KI-Schritt
 Wenn der Schreibschritt nicht möglich ist oder scheitert, bleibt der nachbearbeitete wörtliche Text, und der Grund wird in einem Satz genannt.
 _Avoid_: Fallback, Fehlertext
 
+**Meeting**:
+Ein längeres Gespräch, in der App aufgenommen, aus dem eine Abschrift mit Sprechern wird.
+_Avoid_: Besprechung, Sitzung
+
+**Aufnahme**:
+Das verschlüsselt gespeicherte Audio eines Meetings.
+_Avoid_: Recording, Audiodatei
+
+**Abschrift**:
+Der gespeicherte Text eines Meetings, als Abschnitte je Sprecher.
+_Avoid_: Transcript, Protokoll
+
+**Sprecher**:
+Eine in der Abschrift erkannte Stimme: „Sprecher 1“ oder ein selbst vergebener Name.
+_Avoid_: Speaker
+
+**Audio behalten**:
+Die Einstellung, die die Aufnahme nach der Abschrift aufhebt. Ist sie aus, verschwindet die Aufnahme, sobald eine lesbare Abschrift gespeichert ist.
+
 **Modus**:
 Wie der Klartext klingen soll: Wörtlich, Sauber, Gelassen oder Locker.
 _Avoid_: Stil, Ton
