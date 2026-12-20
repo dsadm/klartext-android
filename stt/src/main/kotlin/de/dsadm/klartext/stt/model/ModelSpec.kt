@@ -8,9 +8,3 @@ data class ModelSpec(val id: String, val files: List<ModelFile>) {
     val totalBytes: Long get() = files.sumOf { it.sizeBytes }
 }
 
-/** Result of checking a model directory against its [ModelSpec]. */
-sealed interface ModelCheck {
-    data object Ready : ModelCheck
-    data class Missing(val files: List<String>) : ModelCheck
-    data class Corrupt(val files: List<String>) : ModelCheck
-}

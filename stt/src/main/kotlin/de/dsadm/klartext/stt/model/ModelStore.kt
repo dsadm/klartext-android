@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import de.dsadm.klartext.core.files.VerifiedCopy
 import java.io.File
+import java.io.IOException
 
 /** What the user can see about the speech model. */
 sealed interface ModelStatus {
@@ -29,8 +31,10 @@ sealed interface ModelStatus {
 
 /**
  * Downloads the model with the system DownloadManager (no extra permissions, survives process
- * death), then verifies every file by SHA-256 before it counts as ready. Files live in the app's
- * own external files directory, which is removed together with the app.
+ * death) into the app's external files directory, then copies every file into [directory] inside
+ * the app, checking its SHA-256 on the way, and deletes the download. Models are only ever loaded
+ * from [directory]: the external copy could be replaced after the check (USB, or other apps with
+ * the storage permission on Android 8–10), the internal one cannot.
  *
  * One store per model: each needs its own [prefsName] so download ids and the verified flag of
  * different models don't mix. The defaults are the speech model (Parakeet).
@@ -47,20 +51,28 @@ class ModelStore(
     private val _status = MutableStateFlow<ModelStatus>(ModelStatus.Checking)
     val status: StateFlow<ModelStatus> = _status.asStateFlow()
 
-    /** Directory holding the model files, or null when no app storage is available. */
+    /**
+     * Directory holding the checked model files: app-internal and outside backups. Only
+     * [VerifiedCopy] puts files here, so a file of the right size in it has been checked.
+     */
     val directory: File?
+        get() = File(context.noBackupFilesDir, "models/${spec.id}")
+
+    /** Where DownloadManager writes; null when no external app storage is available. */
+    private val downloadDirectory: File?
         get() = context.getExternalFilesDir(null)?.let { File(it, "models/${spec.id}") }
 
-    /** Cheap readiness check for the keyboard: the last full verification said ready. */
+    /** Cheap readiness check for the keyboard: the files were checked and copied in. */
     val isReady: Boolean get() = prefs.getBoolean(KEY_VERIFIED, false) && directory?.let { dir ->
         spec.files.all { File(dir, it.name).length() == it.sizeBytes }
     } == true
 
     /** Starts (or restarts) the download of all files. */
     suspend fun startDownload(): Unit = mutex.withLock {
-        val dir = directory ?: run { _status.value = ModelStatus.Failed(ModelStatus.Reason.NO_STORAGE); return }
+        val dir = downloadDirectory ?: run { _status.value = ModelStatus.Failed(ModelStatus.Reason.NO_STORAGE); return }
         withContext(Dispatchers.IO) {
             cancelPending()
+            directory?.deleteRecursively()
             dir.mkdirs()
             dir.listFiles()?.forEach { it.delete() }
             val ids = spec.files.map { file ->
@@ -84,6 +96,7 @@ class ModelStore(
         withContext(Dispatchers.IO) {
             cancelPending()
             directory?.deleteRecursively()
+            downloadDirectory?.deleteRecursively()
             prefs.edit { putBoolean(KEY_VERIFIED, false) }
         }
         _status.value = ModelStatus.NotLoaded
@@ -148,27 +161,43 @@ class ModelStore(
         return verify()
     }
 
+    /**
+     * Copies finished downloads into [directory], checking each on the way. Also moves models
+     * downloaded by older versions, which loaded them straight from external storage.
+     */
     private fun verify(): ModelStatus {
+        if (isReady) return ModelStatus.Ready
         val dir = directory ?: return ModelStatus.Failed(ModelStatus.Reason.NO_STORAGE)
-        if (prefs.getBoolean(KEY_VERIFIED, false) && isReady) return ModelStatus.Ready
-        if (!dir.exists()) return ModelStatus.NotLoaded
-        _status.value = ModelStatus.Verifying
-        return when (ModelVerifier.check(dir, spec)) {
-            ModelCheck.Ready -> {
-                prefs.edit { putBoolean(KEY_VERIFIED, true) }
-                ModelStatus.Ready
+        val download = downloadDirectory
+        val toCopy = spec.files.filter { File(dir, it.name).length() != it.sizeBytes }
+        val sources = toCopy.map { file -> download?.let { File(it, file.name) }?.takeIf { it.isFile } ?: return ModelStatus.NotLoaded }
+        if (toCopy.isNotEmpty()) {
+            _status.value = ModelStatus.Verifying
+            // The download stays until its copy is in, so for a moment the model takes twice the space.
+            if (context.noBackupFilesDir.usableSpace < toCopy.sumOf { it.sizeBytes } + SPACE_MARGIN_BYTES) {
+                return ModelStatus.Failed(ModelStatus.Reason.NOT_ENOUGH_SPACE)
             }
-            is ModelCheck.Missing -> ModelStatus.NotLoaded
-            is ModelCheck.Corrupt -> {
-                dir.deleteRecursively()
-                ModelStatus.Failed(ModelStatus.Reason.CORRUPT)
+            for ((file, source) in toCopy.zip(sources)) {
+                val good = try {
+                    VerifiedCopy.copy(source, File(dir, file.name), file.sizeBytes, file.sha256)
+                } catch (_: IOException) {
+                    return ModelStatus.Failed(ModelStatus.Reason.NOT_ENOUGH_SPACE)
+                }
+                if (!good) {
+                    download?.deleteRecursively()
+                    return ModelStatus.Failed(ModelStatus.Reason.CORRUPT)
+                }
             }
         }
+        prefs.edit { putBoolean(KEY_VERIFIED, true) }
+        download?.deleteRecursively()
+        return ModelStatus.Ready
     }
 
     private companion object {
         const val KEY_IDS = "download_ids"
         const val KEY_VERIFIED = "verified"
         const val POLL_MILLIS = 700L
+        const val SPACE_MARGIN_BYTES = 50L * 1024 * 1024
     }
 }

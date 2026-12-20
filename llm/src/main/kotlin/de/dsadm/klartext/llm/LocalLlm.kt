@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 /** The local model could not be loaded or did not answer. */
 class LlmException(message: String) : Exception(message)
@@ -23,14 +24,16 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
     private val dispatcher = executor.asCoroutineDispatcher()
     private val mutex = Mutex()
 
-    @Volatile private var handle = 0L
+    @Volatile private var session: LlamaBridge.Session? = null
     @Volatile private var closed = false
+    // Numbers each completion, so a cancel only ever stops the call it was meant for.
+    private val generations = AtomicLong()
 
     /** Name of the CPU backend library in use, known after the first [load]. */
     @Volatile var backend: String = ""
         private set
 
-    val isLoaded: Boolean get() = handle != 0L
+    val isLoaded: Boolean get() = session != null
 
     /** Loads [modelPath], replacing a model loaded before. */
     suspend fun load(modelPath: String, contextSize: Int = DEFAULT_CONTEXT) = mutex.withLock {
@@ -39,9 +42,7 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
             backend = LlamaBridge.backendInit()
             if (backend.isEmpty()) throw LlmException("No CPU backend fits this device")
             freeLoaded()
-            val loaded = LlamaBridge.load(modelPath, contextSize, threads)
-            if (loaded == 0L) throw LlmException("Model could not be loaded")
-            handle = loaded
+            session = LlamaBridge.open(modelPath, contextSize, threads) ?: throw LlmException("Model could not be loaded")
         }
     }
 
@@ -53,12 +54,13 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
      * near-greedy sampling. Cancelling the coroutine stops the generation within one token.
      */
     override suspend fun complete(system: String, user: String, maxTokens: Int): Completion = mutex.withLock {
-        val h = handle
-        if (closed || h == 0L) throw LlmException("No model loaded")
+        val current = session
+        if (closed || current == null) throw LlmException("No model loaded")
+        val generation = generations.incrementAndGet()
         coroutineScope {
             val run = async(dispatcher) {
                 val stats = LongArray(LlamaBridge.Stats.SIZE)
-                val bytes = LlamaBridge.complete(h, system, user, maxTokens, TEMPERATURE, SEED, stats)
+                val bytes = current.complete(generation, system, user, maxTokens, TEMPERATURE, SEED, stats)
                 Completion(
                     text = bytes.toString(Charsets.UTF_8),
                     promptTokens = stats[LlamaBridge.Stats.PROMPT_TOKENS].toInt(),
@@ -72,7 +74,8 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
             try {
                 run.await()
             } catch (e: CancellationException) {
-                LlamaBridge.cancel(h)
+                // Safe even if the session was freed meanwhile, and harmless if the call already ended.
+                current.cancel(generation)
                 throw e
             }
         }
@@ -87,19 +90,16 @@ class LocalLlm(val threads: Int = defaultThreads()) : TextGenerator, AutoCloseab
     override fun close() {
         if (closed) return
         closed = true
-        val h = handle
-        if (h != 0L) LlamaBridge.cancel(h)
+        session?.cancel(Long.MAX_VALUE)
         // Same single thread as every native call, so this runs after a generation has stopped.
         executor.execute { freeLoaded() }
         executor.shutdown()
     }
 
     private fun freeLoaded() {
-        val h = handle
-        if (h != 0L) {
-            handle = 0L
-            LlamaBridge.free(h)
-        }
+        val current = session ?: return
+        session = null
+        current.close()
     }
 
     companion object {

@@ -37,3 +37,6 @@ add_subdirectory(${LLAMA_SOURCE_DIR} llama-build)
 
 add_library(klartext_llm SHARED klartext_llm.cpp)
 target_link_libraries(klartext_llm PRIVATE llama ggml android log)
+# Export only the JNIEXPORT entry points; everything else in the bridge stays internal.
+target_compile_options(klartext_llm PRIVATE -fvisibility=hidden -fvisibility-inlines-hidden)
+target_link_options(klartext_llm PRIVATE -Wl,--exclude-libs,ALL)
