@@ -97,7 +97,8 @@ Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 a
 
 # Phase 2
 
-Stand: 08.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
+Stand: 20.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
+Status Phase 2: Tickets 15–21 fertig (16 mit 17 umgesetzt), offen sind 22 (optional) und 23. Danach die Issues #1–#6 aus dem ANR-/JNI-Audit und den Modul-Umbauten erledigt; Testversion 0.1.19 wartet auf den Gerätetest (Labor, Umschreiben, einmaliger Umzug der Modelle nach innen).
 
 ## Entscheidungen
 
