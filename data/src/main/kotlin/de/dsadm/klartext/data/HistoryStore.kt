@@ -49,6 +49,9 @@ class HistoryStore(context: Context, private val clock: () -> Long = System::cur
 
     suspend fun delete(id: String) = update { list -> list.filterNot { it.id == id } }
 
+    /** Puts a just deleted [entry] back (undo); the retention rules still apply. */
+    suspend fun restore(entry: HistoryEntry) = update { list -> list.filterNot { it.id == entry.id } + entry }
+
     /** Deletes every entry and the file itself, e.g. when the history is switched off. */
     suspend fun clear() = withContext(Dispatchers.IO) {
         mutex.withLock {

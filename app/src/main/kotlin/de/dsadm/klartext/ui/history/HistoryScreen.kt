@@ -3,6 +3,7 @@ package de.dsadm.klartext.ui.history
 import android.content.ClipData
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,8 +15,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +55,7 @@ fun HistoryScreen(onUp: () -> Unit, viewModel: HistoryViewModel = hiltViewModel(
         onUp = onUp,
         onEinschalten = viewModel::einschalten,
         onLoeschen = viewModel::loeschen,
+        onWiederherstellen = viewModel::wiederherstellen,
         onAllesLoeschen = viewModel::allesLoeschen,
     )
 }
@@ -61,14 +65,18 @@ fun HistoryInhalt(
     zustand: HistoryZustand,
     onUp: () -> Unit,
     onEinschalten: (Boolean) -> Unit,
-    onLoeschen: (String) -> Unit,
+    onLoeschen: (HistoryEntry) -> Unit,
+    onWiederherstellen: (HistoryEntry) -> Unit,
     onAllesLoeschen: () -> Unit,
 ) {
     var askClear by rememberSaveable { mutableStateOf(false) }
+    var askOff by rememberSaveable { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val copied = stringResource(R.string.history_copied)
+    val deleted = stringResource(R.string.history_deleted)
+    val undo = stringResource(R.string.undo)
 
     SettingsScaffold(title = { ScreenTitle(stringResource(R.string.history_title)) }, onUp = onUp) { padding ->
         Box(Modifier.fillMaxSize()) {
@@ -81,7 +89,11 @@ fun HistoryInhalt(
                         headlineContent = { Text(stringResource(R.string.history_switch)) },
                         supportingContent = { Text(stringResource(R.string.history_switch_text)) },
                         trailingContent = { Switch(checked = zustand.eingeschaltet, onCheckedChange = null) },
-                        modifier = Modifier.clickable(role = Role.Switch) { onEinschalten(!zustand.eingeschaltet) },
+                        // toggleable, not clickable: TalkBack then says whether it is on or off.
+                        modifier = Modifier.toggleable(value = zustand.eingeschaltet, role = Role.Switch) { on ->
+                            // Switching off deletes everything; ask first when there is something to lose.
+                            if (!on && zustand.eintraege.isNotEmpty()) askOff = true else onEinschalten(on)
+                        },
                     )
                 }
                 if (zustand.eingeschaltet && !zustand.laedt && zustand.eintraege.isEmpty()) {
@@ -103,7 +115,14 @@ fun HistoryInhalt(
                                 snackbar.showSnackbar(copied)
                             }
                         },
-                        onDelete = { onLoeschen(entry.id) },
+                        onDelete = {
+                            onLoeschen(entry)
+                            scope.launch {
+                                snackbar.currentSnackbarData?.dismiss()
+                                val result = snackbar.showSnackbar(deleted, actionLabel = undo, duration = SnackbarDuration.Short)
+                                if (result == SnackbarResult.ActionPerformed) onWiederherstellen(entry)
+                            }
+                        },
                     )
                 }
                 if (zustand.eintraege.isNotEmpty()) {
@@ -116,6 +135,16 @@ fun HistoryInhalt(
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding()))
         }
+    }
+
+    if (askOff) {
+        AlertDialog(
+            onDismissRequest = { askOff = false },
+            title = { Text(stringResource(R.string.history_off_title)) },
+            text = { Text(stringResource(R.string.history_off_text)) },
+            confirmButton = { TextButton(onClick = { askOff = false; onEinschalten(false) }) { Text(stringResource(R.string.history_off_confirm)) } },
+            dismissButton = { TextButton(onClick = { askOff = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 
     if (askClear) {

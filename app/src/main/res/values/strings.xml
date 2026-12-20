@@ -4,6 +4,7 @@
     <string name="claim">Gesagt. Geschrieben.</string>
     <string name="nav_up">Zurück</string>
     <string name="cancel">Abbrechen</string>
+    <string name="undo">Rückgängig</string>
 
     <!-- Sprachmodell -->
     <string name="model_title">Sprachmodell</string>
@@ -161,6 +162,10 @@
     <string name="history_copy">Kopieren</string>
     <string name="history_copied">Kopiert.</string>
     <string name="history_delete">Eintrag löschen</string>
+    <string name="history_deleted">Eintrag gelöscht.</string>
+    <string name="history_off_title">Verlauf ausschalten?</string>
+    <string name="history_off_text">Alle gespeicherten Texte werden sofort gelöscht.</string>
+    <string name="history_off_confirm">Ausschalten und löschen</string>
     <string name="history_clear">Alles löschen</string>
     <string name="history_clear_title">Ganzen Verlauf löschen?</string>
     <string name="history_source_keyboard">Tastatur</string>

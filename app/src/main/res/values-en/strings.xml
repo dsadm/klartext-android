@@ -3,6 +3,7 @@
     <string name="claim">Said. Written.</string>
     <string name="nav_up">Back</string>
     <string name="cancel">Cancel</string>
+    <string name="undo">Undo</string>
 
     <string name="model_title">Speech model</string>
     <string name="model_status_checking">Checking …</string>
@@ -152,6 +153,10 @@
     <string name="history_copy">Copy</string>
     <string name="history_copied">Copied.</string>
     <string name="history_delete">Delete entry</string>
+    <string name="history_deleted">Entry deleted.</string>
+    <string name="history_off_title">Turn off history?</string>
+    <string name="history_off_text">All saved texts are deleted right away.</string>
+    <string name="history_off_confirm">Turn off and delete</string>
     <string name="history_clear">Delete all</string>
     <string name="history_clear_title">Delete the whole history?</string>
     <string name="history_source_keyboard">Keyboard</string>

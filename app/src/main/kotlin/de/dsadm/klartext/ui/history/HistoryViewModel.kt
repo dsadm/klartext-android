@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 data class HistoryZustand(
@@ -33,19 +35,29 @@ class HistoryViewModel @Inject constructor(
         viewModelScope.launch { history.refresh() }
     }
 
-    /** Switching off deletes everything at once; nothing stays behind "just in case". */
+    /**
+     * Switching off deletes everything at once; nothing stays behind "just in case". Runs to the
+     * end even if the user leaves the screen right away.
+     */
     fun einschalten(enabled: Boolean) {
         viewModelScope.launch {
-            settings.setHistoryEnabled(enabled)
-            if (!enabled) history.clear()
+            withContext(NonCancellable) {
+                settings.setHistoryEnabled(enabled)
+                if (!enabled) history.clear()
+            }
         }
     }
 
-    fun loeschen(id: String) {
-        viewModelScope.launch { history.delete(id) }
+    fun loeschen(entry: HistoryEntry) {
+        viewModelScope.launch { withContext(NonCancellable) { history.delete(entry.id) } }
+    }
+
+    /** Undo of [loeschen]. */
+    fun wiederherstellen(entry: HistoryEntry) {
+        viewModelScope.launch { withContext(NonCancellable) { history.restore(entry) } }
     }
 
     fun allesLoeschen() {
-        viewModelScope.launch { history.clear() }
+        viewModelScope.launch { withContext(NonCancellable) { history.clear() } }
     }
 }
