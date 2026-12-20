@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import de.dsadm.klartext.core.crash.TombstoneSummary
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -89,7 +90,7 @@ class CrashLog(context: Context) {
             ?: return null
         val reason = when (info.reason) {
             ApplicationExitInfo.REASON_CRASH -> "Absturz (Java/Kotlin)"
-            ApplicationExitInfo.REASON_CRASH_NATIVE -> "Absturz im nativen Code (Spracherkennung)"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "Absturz im nativen Code"
             ApplicationExitInfo.REASON_LOW_MEMORY -> "Vom System beendet: zu wenig Speicher"
             ApplicationExitInfo.REASON_ANR -> "Hing und wurde beendet (ANR)"
             ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "Vom System beendet: zu viele Ressourcen"
@@ -98,7 +99,39 @@ class CrashLog(context: Context) {
         }
         return "Letztes Ende · ${format(info.timestamp)}\n$reason\nProzess: ${info.processName}\n" +
             "Speicher: PSS ${info.pss / 1024} MB, RSS ${info.rss / 1024} MB\n" +
-            "Beschreibung: ${info.description ?: "–"}"
+            "Beschreibung: ${info.description ?: "–"}" +
+            (details(info)?.let { "\n\n$it" } ?: "")
+    }
+
+    /** Ab Android 12: der Stack aus dem Tombstone bei nativen Abstürzen, der Hauptthread bei ANRs. */
+    private fun details(info: ApplicationExitInfo): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return runCatching {
+            val bytes = info.traceInputStream?.use { readAtMost(it, MAX_TRACE_BYTES) } ?: return null
+            when (info.reason) {
+                ApplicationExitInfo.REASON_CRASH_NATIVE -> TombstoneSummary.read(bytes)
+                ApplicationExitInfo.REASON_ANR -> mainThread(bytes.decodeToString())
+                else -> null
+            }
+        }.getOrNull()
+    }
+
+    private fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (out.size() < limit) {
+            val n = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+            if (n < 0) break
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    /** Der Block des Hauptthreads aus einem ANR-Trace, gekürzt. */
+    private fun mainThread(trace: String): String? {
+        val lines = trace.lines()
+        val start = lines.indexOfFirst { it.startsWith("\"main\"") }.takeIf { it >= 0 } ?: return null
+        return lines.drop(start).takeWhile { it.isNotBlank() }.take(MAX_ANR_LINES).joinToString("\n")
     }
 
     private fun totalRamMb(): Long {
@@ -113,6 +146,8 @@ class CrashLog(context: Context) {
         const val SEEN_EXIT = "seen_exit"
         const val MAX_CHARS = 8_000
         const val KEEP = 3
+        const val MAX_TRACE_BYTES = 4 * 1024 * 1024
+        const val MAX_ANR_LINES = 40
         const val SEPARATOR = "\n\n――――――――\n\n"
         val INTERESTING = setOf(
             ApplicationExitInfo.REASON_CRASH,
