@@ -250,10 +250,10 @@
     <string name="meetings_end_busy">Das Mikrofon ist gerade belegt. Beende die andere Aufnahme und versuch es noch mal.</string>
     <string name="meetings_end_lost">Das Mikrofon wurde unterbrochen. Alles bis hierhin ist gespeichert.</string>
     <string name="meetings_end_failed">Die Aufnahme ließ sich nicht starten.</string>
-    <string name="meetings_recordings">Aufnahmen</string>
-    <string name="meetings_empty">Noch keine Aufnahmen.</string>
-    <string name="meetings_delete">Aufnahme löschen</string>
-    <string name="meetings_delete_title">Aufnahme löschen?</string>
+    <string name="meetings_recordings">Meetings</string>
+    <string name="meetings_empty">Noch keine Meetings.</string>
+    <string name="meetings_delete">Meeting vom %1$s löschen</string>
+    <string name="meetings_delete_title">Meeting löschen?</string>
     <string name="meetings_delete_text">Audio und Abschrift werden sofort vom Gerät entfernt.</string>
     <string name="meetings_delete_confirm">Löschen</string>
     <string name="meetings_channel">Meeting-Aufnahme</string>
@@ -262,7 +262,7 @@
     <string name="meetings_notification_stop">Stopp</string>
     <string name="meetings_privacy_keep">Die Aufnahme bleibt verschlüsselt auf dem Gerät, auch nach dem Abschreiben.</string>
     <string name="meetings_keep_audio">Audio behalten</string>
-    <string name="meetings_keep_audio_summary">Nach dem Abschreiben das Audio nicht löschen</string>
+    <string name="meetings_keep_audio_summary">Die Aufnahme bleibt nach dem Abschreiben auf dem Gerät</string>
     <string name="meetings_row_done">Abgeschrieben</string>
     <string name="meetings_row_open">Noch nicht abgeschrieben</string>
     <string name="meetings_open">Öffnen</string>
@@ -286,7 +286,7 @@
     <string name="meeting_failed_audio_missing">Das Audio dieser Aufnahme ist nicht mehr da.</string>
     <string name="meeting_failed_models">Die Modelle für die Sprecher fehlen, das Audio bleibt auf dem Gerät.</string>
     <string name="meeting_failed">Das Abschreiben hat nicht geklappt, das Audio bleibt auf dem Gerät.</string>
-    <string name="meeting_gone">Diese Aufnahme gibt es nicht mehr.</string>
+    <string name="meeting_gone">Dieses Meeting gibt es nicht mehr.</string>
     <string name="meeting_unreadable">Die Abschrift lässt sich auf diesem Gerät nicht mehr lesen.</string>
     <string name="meeting_audio_deleted">Das Audio ist gelöscht, die Abschrift bleibt verschlüsselt auf dem Gerät.</string>
     <string name="meeting_audio_kept">Abschrift und Audio bleiben verschlüsselt auf dem Gerät.</string>
@@ -296,6 +296,7 @@
     <string name="meeting_rename_label">Name</string>
     <string name="meeting_rename_hint">Gilt für die ganze Abschrift. Leer lassen für „%1$s“.</string>
     <string name="meeting_rename_save">Speichern</string>
+    <string name="meeting_rename_failed">Der Name ließ sich nicht speichern.</string>
     <string name="meeting_rename_action">%1$s umbenennen</string>
     <string name="meeting_needs_model">Lade zuerst das Sprachmodell in Klartext.</string>
     <string name="meeting_load_models">Laden</string>

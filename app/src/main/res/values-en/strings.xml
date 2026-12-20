@@ -241,10 +241,10 @@
     <string name="meetings_end_busy">The microphone is busy. Stop the other recording and try again.</string>
     <string name="meetings_end_lost">The microphone was interrupted. Everything up to here is saved.</string>
     <string name="meetings_end_failed">The recording couldn\'t start.</string>
-    <string name="meetings_recordings">Recordings</string>
-    <string name="meetings_empty">No recordings yet.</string>
-    <string name="meetings_delete">Delete recording</string>
-    <string name="meetings_delete_title">Delete recording?</string>
+    <string name="meetings_recordings">Meetings</string>
+    <string name="meetings_empty">No meetings yet.</string>
+    <string name="meetings_delete">Delete meeting from %1$s</string>
+    <string name="meetings_delete_title">Delete meeting?</string>
     <string name="meetings_delete_text">Audio and transcript are removed from this device right away.</string>
     <string name="meetings_delete_confirm">Delete</string>
     <string name="meetings_channel">Meeting recording</string>
@@ -253,7 +253,7 @@
     <string name="meetings_notification_stop">Stop</string>
     <string name="meetings_privacy_keep">The recording stays encrypted on this device, also after transcribing.</string>
     <string name="meetings_keep_audio">Keep audio</string>
-    <string name="meetings_keep_audio_summary">Don\'t delete the audio after transcribing</string>
+    <string name="meetings_keep_audio_summary">The recording stays on this device after transcribing</string>
     <string name="meetings_row_done">Transcribed</string>
     <string name="meetings_row_open">Not transcribed yet</string>
     <string name="meetings_open">Open</string>
@@ -277,7 +277,7 @@
     <string name="meeting_failed_audio_missing">The audio of this recording is gone.</string>
     <string name="meeting_failed_models">The speaker models are missing, the audio stays on this device.</string>
     <string name="meeting_failed">Transcribing didn\'t work, the audio stays on this device.</string>
-    <string name="meeting_gone">This recording no longer exists.</string>
+    <string name="meeting_gone">This meeting no longer exists.</string>
     <string name="meeting_unreadable">The transcript can no longer be read on this device.</string>
     <string name="meeting_audio_deleted">The audio is deleted, the transcript stays encrypted on this device.</string>
     <string name="meeting_audio_kept">Transcript and audio stay encrypted on this device.</string>
@@ -287,6 +287,7 @@
     <string name="meeting_rename_label">Name</string>
     <string name="meeting_rename_hint">Applies to the whole transcript. Leave empty for “%1$s”.</string>
     <string name="meeting_rename_save">Save</string>
+    <string name="meeting_rename_failed">The name couldn\'t be saved.</string>
     <string name="meeting_rename_action">Rename %1$s</string>
     <string name="meeting_needs_model">Load the speech model in Klartext first.</string>
     <string name="meeting_load_models">Download</string>

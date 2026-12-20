@@ -162,7 +162,7 @@ class MeetingService : Service() {
         const val EXTRA_OPEN_MEETINGS = "de.dsadm.klartext.OPEN_MEETINGS"
         private const val ACTION_START = "de.dsadm.klartext.meeting.START"
         private const val ACTION_STOP = "de.dsadm.klartext.meeting.STOP"
-        private const val CHANNEL_ID = "meetings"
+        internal const val CHANNEL_ID = "meetings"
         private const val NOTIFICATION_ID = 20
 
         /** Call from the visible app (the start button); the service then goes foreground itself. */

@@ -1,12 +1,10 @@
 package de.dsadm.klartext.ui.meetings
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import de.dsadm.klartext.data.SettingsRepository
-import de.dsadm.klartext.meeting.MeetingService
+import de.dsadm.klartext.meeting.MeetingControl
 import de.dsadm.klartext.meeting.Meetings
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingRecording
@@ -33,7 +31,7 @@ data class MeetingsZustand(
 /** The service owns the recording; this only reads its state and sends start/stop. */
 @HiltViewModel
 class MeetingsViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
+    private val control: MeetingControl,
     private val meetings: Meetings,
     private val settings: SettingsRepository,
 ) : ViewModel() {
@@ -55,9 +53,9 @@ class MeetingsViewModel @Inject constructor(
         }
     }
 
-    fun starten() = MeetingService.start(context)
+    fun starten() = control.start()
 
-    fun beenden() = MeetingService.stop(context)
+    fun beenden() = control.stop()
 
     fun meldungGesehen() = MeetingRecording.acknowledge()
 

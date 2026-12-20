@@ -15,7 +15,9 @@ import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.meeting.MeetingStore
 import de.dsadm.klartext.stt.meeting.MeetingTranscriber
 import de.dsadm.klartext.llm.GemmaOnDevice
+import de.dsadm.klartext.meeting.MeetingControl
 import de.dsadm.klartext.meeting.Meetings
+import de.dsadm.klartext.meeting.ServiceMeetingControl
 import de.dsadm.klartext.meeting.StoreArchive
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelStore
@@ -28,6 +30,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
+    @Provides
+    fun meetingControl(control: ServiceMeetingControl): MeetingControl = control
+
     @Provides
     @Singleton
     fun modelStore(@ApplicationContext context: Context): ModelStore = ModelStore(context)

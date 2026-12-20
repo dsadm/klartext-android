@@ -27,6 +27,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -98,6 +101,7 @@ fun MeetingScreen(
         onModelleLaden = viewModel::modelleLaden,
         onAbbrechen = viewModel::abbrechen,
         onUmbenennen = viewModel::umbenennen,
+        onMeldungGesehen = viewModel::meldungGesehen,
         onTeilen = { text -> shareText(context, text) },
     )
 }
@@ -117,9 +121,18 @@ fun MeetingInhalt(
     onModelleLaden: () -> Unit,
     onAbbrechen: () -> Unit,
     onUmbenennen: (Int, String) -> Unit,
+    onMeldungGesehen: () -> Unit,
     onTeilen: (String) -> Unit,
 ) {
     val zustand = seite.zustand
+    val snackbar = remember { SnackbarHostState() }
+    val nameFehler = stringResource(R.string.meeting_rename_failed)
+    LaunchedEffect(seite.nameNichtGespeichert) {
+        if (seite.nameNichtGespeichert) {
+            onMeldungGesehen()
+            snackbar.showSnackbar(nameFehler)
+        }
+    }
     // Transcribing a long meeting takes a while; the screen must not go off meanwhile, because
     // without a foreground service Android throttles (or stops) the work in the background.
     if (zustand is MeetingZustand.Arbeitet) KeepScreenOn()
@@ -141,7 +154,11 @@ fun MeetingInhalt(
         )
     }
 
-    SettingsScaffold(title = { ScreenTitle(stringResource(R.string.meeting_title)) }, onUp = up) { padding ->
+    SettingsScaffold(
+        title = { ScreenTitle(stringResource(R.string.meeting_title)) },
+        onUp = up,
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
         val wide = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -337,9 +354,10 @@ private fun Beitrag(turn: SpeakerTurn, transcript: MeetingTranscript, onName: ()
             name,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
+            // At least 48 dp high, so the name is easy to hit.
             modifier = Modifier
-                .clickable(onClickLabel = action, role = Role.Button, onClick = onName)
-                .padding(vertical = 8.dp),
+                .minimumInteractiveComponentSize()
+                .clickable(onClickLabel = action, role = Role.Button, onClick = onName),
         )
         SelectionContainer { Text(turn.text, style = MaterialTheme.typography.bodyLarge) }
     }
@@ -393,7 +411,7 @@ private fun MeetingVorschau() {
                     ),
                 ),
             ),
-            onUp = {}, onModel = {}, onSprecher = {}, onAbschreiben = {}, onModelleLaden = {}, onAbbrechen = {},
+            onUp = {}, onModel = {}, onSprecher = {}, onAbschreiben = {}, onModelleLaden = {}, onAbbrechen = {}, onMeldungGesehen = {},
             onUmbenennen = { _, _ -> }, onTeilen = {},
         )
     }

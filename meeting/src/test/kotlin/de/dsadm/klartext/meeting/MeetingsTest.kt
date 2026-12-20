@@ -255,7 +255,7 @@ class MeetingsTest {
     fun `given names are saved with the Abschrift`() = runTest {
         archive.add("m", audio = false, transcript = abschrift)
         val named = abschrift.renamed(0, "Anna")
-        meetings().saveNames(archive.meetings.getValue("m"), named)
+        assertEquals(true, meetings().saveNames(archive.meetings.getValue("m"), named))
         assertEquals(named, archive.transcripts["m"])
     }
 
@@ -282,7 +282,8 @@ class MeetingsTest {
     fun `a name that can't be saved is recorded and doesn't throw`() = runTest {
         archive.add("m", audio = false, transcript = abschrift)
         archive.saveFails = true
-        meetings().saveNames(archive.meetings.getValue("m"), abschrift.renamed(0, "Anna"))
+        val saved = meetings().saveNames(archive.meetings.getValue("m"), abschrift.renamed(0, "Anna"))
+        assertEquals(false, saved)
         assertEquals(listOf("disk full"), errors.map { it.message })
         assertEquals(abschrift, archive.transcripts["m"])
     }

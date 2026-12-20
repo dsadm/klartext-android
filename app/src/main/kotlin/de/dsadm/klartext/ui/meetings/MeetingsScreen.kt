@@ -52,12 +52,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
+import de.dsadm.klartext.meeting.meetingNotificationsOff
 import de.dsadm.klartext.designsystem.KlartextIcons
 import de.dsadm.klartext.designsystem.KlartextShapes
 import de.dsadm.klartext.designsystem.KlartextTheme
@@ -77,7 +77,7 @@ fun MeetingsScreen(onUp: () -> Unit, onOpen: (String) -> Unit, viewModel: Meetin
     var mikrofonGesperrt by rememberSaveable { mutableStateOf(false) }
     var benachrichtigungenAus by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
-        benachrichtigungenAus = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        benachrichtigungenAus = meetingNotificationsOff(context)
         // Back from the app settings with the microphone allowed: the message has done its job.
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             mikrofonFehlt = false
@@ -96,7 +96,7 @@ fun MeetingsScreen(onUp: () -> Unit, onOpen: (String) -> Unit, viewModel: Meetin
     // Asked only here, at the first meeting: the microphone if the keyboard setup didn't already,
     // and on Android 13+ the notification. Without the notification the recording still runs.
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        benachrichtigungenAus = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        benachrichtigungenAus = meetingNotificationsOff(context)
         val mic = result[Manifest.permission.RECORD_AUDIO]
             ?: (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
         if (mic) {
@@ -337,10 +337,10 @@ private fun MeetingRow(meeting: Meeting, onOpen: () -> Unit, onDelete: () -> Uni
         },
         trailingContent = {
             IconButton(onClick = onDelete) {
-                Icon(KlartextIcons.Entfernen, contentDescription = stringResource(R.string.meetings_delete))
+                Icon(KlartextIcons.Entfernen, contentDescription = stringResource(R.string.meetings_delete, date))
             }
         },
-        modifier = Modifier.clickable(onClickLabel = stringResource(R.string.meetings_open), onClick = onOpen),
+        modifier = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.meetings_open), onClick = onOpen),
     )
 }
 

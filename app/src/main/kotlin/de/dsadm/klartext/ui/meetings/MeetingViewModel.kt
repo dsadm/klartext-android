@@ -48,6 +48,8 @@ data class MeetingSeite(
     val zustand: MeetingZustand = MeetingZustand.Laedt,
     /** Fixed number of speakers, or null to find it automatically. */
     val sprecher: Int? = null,
+    /** A name was shown but couldn't be saved; the screen says so once. */
+    val nameNichtGespeichert: Boolean = false,
 )
 
 /**
@@ -168,6 +170,10 @@ class MeetingViewModel @Inject constructor(
         val renamed = current.transcript.renamed(speaker, name)
         // Shown right away, so a second rename builds on this one; saving follows in order.
         zustand = MeetingZustand.Abschrift(renamed)
-        viewModelScope.launch { meetings.saveNames(meeting, renamed) }
+        viewModelScope.launch {
+            if (!meetings.saveNames(meeting, renamed)) _seite.update { it.copy(nameNichtGespeichert = true) }
+        }
     }
+
+    fun meldungGesehen() = _seite.update { it.copy(nameNichtGespeichert = false) }
 }

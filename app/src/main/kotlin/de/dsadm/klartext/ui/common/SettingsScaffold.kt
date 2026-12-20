@@ -27,10 +27,12 @@ fun SettingsScaffold(
     title: @Composable () -> Unit,
     onUp: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
+        snackbarHost = snackbarHost,
         topBar = {
             TopAppBar(
                 title = title,

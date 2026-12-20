@@ -115,17 +115,18 @@ class Meetings(
     /**
      * Saves an Abschrift whose Sprecher were renamed. Saves run one after another, so the last
      * name always wins on disk, and leaving the screen doesn't drop a name that already shows.
-     * A failed save is only recorded: the name still shows, it just isn't saved.
+     * A failed save is recorded and returns false: the name still shows, it just isn't saved.
      */
-    suspend fun saveNames(meeting: Meeting, transcript: MeetingTranscript) {
+    suspend fun saveNames(meeting: Meeting, transcript: MeetingTranscript): Boolean =
         try {
             withContext(NonCancellable) { saving.withLock { archive.saveTranscript(meeting.id, transcript) } }
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             recordError(e)
+            false
         }
-    }
 
     suspend fun delete(id: String) = archive.delete(id)
 
