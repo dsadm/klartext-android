@@ -7,8 +7,9 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * Lets [de.dsadm.klartext.ai.ModeRewriter] drive the local model with the production prompts,
- * guards and filters. Every failure becomes [ProviderError.BadResponse], so callers fall back to
- * the word-for-word text exactly as with a remote provider.
+ * guards and filters. A model that cannot start or stops early is [ProviderError.ModelFailed], an
+ * empty answer [ProviderError.BadResponse]; callers fall back to the word-for-word text exactly as
+ * with a remote provider, and can say which of the two happened.
  */
 class LocalChatClient(private val generator: TextGenerator) : ChatClient {
     /** The last completion, also when it was rejected; for measurements in the lab. */
@@ -22,14 +23,13 @@ class LocalChatClient(private val generator: TextGenerator) : ChatClient {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            throw ProviderException(ProviderError.BadResponse)
+            throw ProviderException(ProviderError.ModelFailed)
         }
         last = completion
         val text = completion.text.trim()
         // A cut-off answer would silently lose the end of the dictation.
-        if (completion.stopReason != Completion.StopReason.END || text.isEmpty()) {
-            throw ProviderException(ProviderError.BadResponse)
-        }
+        if (completion.stopReason != Completion.StopReason.END) throw ProviderException(ProviderError.ModelFailed)
+        if (text.isEmpty()) throw ProviderException(ProviderError.BadResponse)
         return text
     }
 

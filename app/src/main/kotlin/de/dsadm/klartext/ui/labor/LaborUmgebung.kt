@@ -21,7 +21,8 @@ class LaborUmgebung(
 ) {
     companion object {
         fun android(context: Context, gemma: GemmaOnDevice) = LaborUmgebung(
-            stores = LlmModels.all.map { LlmModelStore(context, it) },
+            // 4B is the provider's model: share its store, so both always agree on download and status.
+            stores = LlmModels.all.map { if (it == gemma.store.model) gemma.store else LlmModelStore(context, it) },
             // The app version first: reports from different builds must not be mixed up.
             geraet = "${appVersion(context)} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             pssBytes = {

@@ -70,7 +70,14 @@ class ModelStore(
     /** Starts (or restarts) the download of all files. */
     suspend fun startDownload(): Unit = mutex.withLock {
         val dir = downloadDirectory ?: run { _status.value = ModelStatus.Failed(ModelStatus.Reason.NO_STORAGE); return }
-        withContext(Dispatchers.IO) {
+        val next = withContext(Dispatchers.IO) {
+            // Complete downloads are still there (e.g. copying failed for lack of space): check and
+            // copy them again instead of fetching everything once more.
+            if (spec.files.all { File(dir, it.name).length() == it.sizeBytes }) return@withContext ModelStatus.Verifying
+            // Download and the checked copy inside the app both need room for a moment.
+            if (context.noBackupFilesDir.usableSpace < 2 * spec.totalBytes + SPACE_MARGIN_BYTES) {
+                return@withContext ModelStatus.Failed(ModelStatus.Reason.NOT_ENOUGH_SPACE)
+            }
             cancelPending()
             directory?.deleteRecursively()
             dir.mkdirs()
@@ -87,8 +94,9 @@ class ModelStore(
                 putString(KEY_IDS, ids.joinToString(","))
                 putBoolean(KEY_VERIFIED, false)
             }
+            ModelStatus.Downloading(0, spec.totalBytes)
         }
-        _status.value = ModelStatus.Downloading(0, spec.totalBytes)
+        _status.value = next
     }
 
     /** Removes the model and any running download. */
@@ -181,7 +189,8 @@ class ModelStore(
                 val good = try {
                     VerifiedCopy.copy(source, File(dir, file.name), file.sizeBytes, file.sha256)
                 } catch (_: IOException) {
-                    return ModelStatus.Failed(ModelStatus.Reason.NOT_ENOUGH_SPACE)
+                    val full = context.noBackupFilesDir.usableSpace < file.sizeBytes + SPACE_MARGIN_BYTES
+                    return ModelStatus.Failed(if (full) ModelStatus.Reason.NOT_ENOUGH_SPACE else ModelStatus.Reason.NO_STORAGE)
                 }
                 if (!good) {
                     download?.deleteRecursively()

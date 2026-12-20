@@ -1,5 +1,8 @@
 package de.dsadm.klartext.ui.provider
 
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
+import android.app.ActivityManager
 import de.dsadm.klartext.ui.common.llmStatusText
 import de.dsadm.klartext.llm.model.LlmModels
 import de.dsadm.klartext.llm.model.LlmModelStatus
@@ -99,13 +102,16 @@ fun ProviderInhalt(
     onSchluessel: (String) -> Unit,
     onTesten: () -> Unit,
     onSpeichern: () -> Unit,
-    onEntfernen: () -> Unit,
+    /** Removes the provider; true also deletes the on-device model. */
+    onEntfernen: (Boolean) -> Unit,
     onGespeichertGesehen: () -> Unit,
     onModellLaden: () -> Unit = {},
     onModellLoeschen: () -> Unit = {},
 ) {
     var pickKind by rememberSaveable { mutableStateOf(false) }
     var askRemove by rememberSaveable { mutableStateOf(false) }
+    var removeModel by rememberSaveable { mutableStateOf(true) }
+    val onDevice = zustand.kind == ProviderKind.ON_DEVICE
     val snackbar = remember { SnackbarHostState() }
     // Deliberately not rememberSaveable: the key must not end up in the saved instance state.
     val keyField = remember { TextFieldState() }
@@ -139,7 +145,7 @@ fun ProviderInhalt(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
-                stringResource(R.string.provider_intro),
+                stringResource(if (onDevice) R.string.provider_intro_device else R.string.provider_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -218,7 +224,7 @@ fun ProviderInhalt(
                 }
             }
             Text(
-                stringResource(R.string.provider_footer),
+                stringResource(if (onDevice) R.string.provider_footer_device else R.string.provider_footer),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
@@ -243,9 +249,28 @@ fun ProviderInhalt(
         AlertDialog(
             onDismissRequest = { askRemove = false },
             title = { Text(stringResource(R.string.provider_remove_title)) },
-            text = { Text(stringResource(R.string.provider_remove_text)) },
+            text = {
+                if (onDevice) {
+                    // The model takes 2.5 GB; removing the provider alone would leave it behind unseen.
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.provider_remove_text_device))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.toggleable(value = removeModel, role = Role.Checkbox) { removeModel = it },
+                        ) {
+                            Checkbox(checked = removeModel, onCheckedChange = null)
+                            Text(
+                                stringResource(R.string.provider_remove_model, Formatter.formatShortFileSize(LocalContext.current, LlmModels.gemma3_4b.sizeBytes)),
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                } else {
+                    Text(stringResource(R.string.provider_remove_text))
+                }
+            },
             confirmButton = {
-                TextButton(onClick = { askRemove = false; onEntfernen() }) { Text(stringResource(R.string.provider_remove)) }
+                TextButton(onClick = { askRemove = false; onEntfernen(onDevice && removeModel) }) { Text(stringResource(R.string.provider_remove)) }
             },
             dismissButton = { TextButton(onClick = { askRemove = false }) { Text(stringResource(R.string.cancel)) } },
         )
@@ -272,6 +297,7 @@ private fun testText(test: TestErgebnis): String = stringResource(
             ProviderError.CleartextNotAllowed -> R.string.provider_error_cleartext
             is ProviderError.Server -> R.string.provider_error_server
             ProviderError.BadResponse -> R.string.provider_error_bad_response
+            ProviderError.ModelFailed -> R.string.provider_error_model_failed
             ProviderError.ModelMissing -> R.string.provider_error_model_missing
         }
     },
@@ -289,7 +315,15 @@ private fun GeraetModell(
 ) {
     var askConsent by rememberSaveable { mutableStateOf(false) }
     var askDelete by rememberSaveable { mutableStateOf(false) }
-    val size = Formatter.formatShortFileSize(LocalContext.current, LlmModels.gemma3_4b.sizeBytes)
+    val context = LocalContext.current
+    val size = Formatter.formatShortFileSize(context, LlmModels.gemma3_4b.sizeBytes)
+    // Gemma 3 4B needs about 5 GB while it runs; below 8 GB of RAM it will hardly work.
+    val ramBytes = remember {
+        context.getSystemService(ActivityManager::class.java)?.let { am ->
+            ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
+        } ?: 0L
+    }
+    val wenigSpeicher = ramBytes in 1 until MIN_RAM_BYTES
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -327,7 +361,17 @@ private fun GeraetModell(
         AlertDialog(
             onDismissRequest = { askConsent = false },
             title = { Text(stringResource(R.string.labor_consent_title, LlmModels.gemma3_4b.name)) },
-            text = { Text(stringResource(R.string.labor_consent_text, size)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (wenigSpeicher) {
+                        Text(
+                            stringResource(R.string.provider_device_low_ram, Formatter.formatShortFileSize(context, ramBytes)),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Text(stringResource(R.string.labor_consent_text, size))
+                }
+            },
             confirmButton = { TextButton(onClick = { askConsent = false; onLaden() }) { Text(stringResource(R.string.labor_load)) } },
             dismissButton = { TextButton(onClick = { askConsent = false }) { Text(stringResource(R.string.cancel)) } },
         )
@@ -342,3 +386,6 @@ private fun GeraetModell(
         )
     }
 }
+
+/** Below this, Gemma 3 4B (about 5 GB while running) will hardly work; phones report a bit less than they have. */
+private const val MIN_RAM_BYTES = 7_500_000_000L

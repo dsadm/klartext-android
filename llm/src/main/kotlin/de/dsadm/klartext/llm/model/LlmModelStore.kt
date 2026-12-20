@@ -60,7 +60,14 @@ class LlmModelStore(private val context: Context, val model: LlmModel) {
 
     suspend fun startDownload(): Unit = mutex.withLock {
         val target = download ?: run { _status.value = LlmModelStatus.Failed(LlmModelStatus.Reason.NO_STORAGE); return }
-        withContext(Dispatchers.IO) {
+        val next = withContext(Dispatchers.IO) {
+            // A complete download is still there (e.g. copying it failed for lack of space): check
+            // and copy it again instead of fetching gigabytes once more.
+            if (target.length() == model.sizeBytes) return@withContext LlmModelStatus.Verifying
+            // Download and the checked copy inside the app both need room for a moment.
+            if (context.noBackupFilesDir.usableSpace < 2 * model.sizeBytes + SPACE_MARGIN_BYTES) {
+                return@withContext LlmModelStatus.Failed(LlmModelStatus.Reason.NOT_ENOUGH_SPACE)
+            }
             cancelPending()
             file?.parentFile?.deleteRecursively()
             target.parentFile?.deleteRecursively()
@@ -75,8 +82,9 @@ class LlmModelStore(private val context: Context, val model: LlmModel) {
                 putLong(KEY_ID, id)
                 putBoolean(KEY_VERIFIED, false)
             }
+            LlmModelStatus.Downloading(0, model.sizeBytes)
         }
-        _status.value = LlmModelStatus.Downloading(0, model.sizeBytes)
+        _status.value = next
     }
 
     suspend fun delete(): Unit = mutex.withLock {
@@ -153,7 +161,8 @@ class LlmModelStore(private val context: Context, val model: LlmModel) {
             val good = try {
                 VerifiedCopy.copy(source, target, model.sizeBytes, model.sha256)
             } catch (_: IOException) {
-                return LlmModelStatus.Failed(LlmModelStatus.Reason.NOT_ENOUGH_SPACE)
+                val full = context.noBackupFilesDir.usableSpace < model.sizeBytes + SPACE_MARGIN_BYTES
+                return LlmModelStatus.Failed(if (full) LlmModelStatus.Reason.NOT_ENOUGH_SPACE else LlmModelStatus.Reason.NO_STORAGE)
             }
             if (!good) {
                 source.parentFile?.deleteRecursively()

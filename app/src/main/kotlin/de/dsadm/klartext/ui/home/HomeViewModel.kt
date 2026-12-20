@@ -7,6 +7,7 @@ import de.dsadm.klartext.core.setup.Setup
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
+import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.ui.setup.SetupFactsReader
@@ -35,6 +36,7 @@ class HomeViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     private val setupFacts: SetupFactsReader,
     private val crashLog: CrashLog,
+    private val gemma: GemmaOnDevice,
 ) : ViewModel() {
     private val offen = MutableStateFlow<Int?>(null)
     private val absturz = MutableStateFlow<String?>(null)
@@ -55,6 +57,9 @@ class HomeViewModel @Inject constructor(
         // One follower at a time: each resume replaces the last one instead of adding another.
         follow?.cancel()
         follow = viewModelScope.launch {
+            // A Gemma download that finished in the background is checked and copied in here, not
+            // only when the provider screen is opened; the keyboard can use it right after.
+            launch { gemma.store.observe().collect { offen.value = Setup.openSteps(setupFacts.read()).count { it.required } } }
             // observe() emits the current status first, so this also covers the first read.
             modelStore.observe().collect { offen.value = Setup.openSteps(setupFacts.read()).count { it.required } }
         }

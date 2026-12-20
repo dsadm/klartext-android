@@ -105,6 +105,7 @@
     <!-- Provider -->
     <string name="provider_title">Provider</string>
     <string name="provider_intro">Clean, Calm and Casual rewrite your text with an AI. Klartext uses your own provider and your own key for that.</string>
+    <string name="provider_intro_device">Sauber, Gelassen and Locker rewrite your text with an AI. With “On this device” a language model runs right on your phone, with no provider and no key.</string>
     <string name="provider_kind">Provider</string>
     <string name="provider_none">None set up</string>
     <string name="provider_kind_custom">Own address (e.g. Ollama)</string>
@@ -119,6 +120,8 @@
     <string name="provider_remove">Remove provider</string>
     <string name="provider_remove_title">Remove provider?</string>
     <string name="provider_remove_text">Your key is deleted from this device. Verbatim keeps working.</string>
+    <string name="provider_remove_text_device">Klartext then uses no provider. Word for word keeps working.</string>
+    <string name="provider_remove_model">Also delete the model (%1$s)</string>
     <string name="provider_test_running">Testing the connection …</string>
     <string name="provider_test_ok">Connection works.</string>
     <string name="provider_error_no_key">Enter an API key first.</string>
@@ -128,7 +131,9 @@
     <string name="provider_error_cleartext">This address is not encrypted. With an API key it needs https; without a key, http also works for localhost and .local.</string>
     <string name="provider_error_server">The provider reported an error. Check the model and try again later.</string>
     <string name="provider_error_bad_response">The answer wasn\'t usable. Check the model.</string>
+    <string name="provider_error_model_failed">The model on the device didn\'t finish. Close other apps and try again.</string>
     <string name="provider_footer">Only the recognized text goes to your provider, never the audio and never the rest of the text in the field. The key is stored encrypted on this device and is not backed up.</string>
+    <string name="provider_footer_device">The text stays on this device. The model comes once from Hugging Face and is then kept, checked, in the app\'s private storage.</string>
 
     <!-- Crash report -->
     <string name="crash_title">Last crash</string>
@@ -190,6 +195,7 @@
     <string name="share_fallback_network">Kept verbatim because your provider cannot be reached.</string>
     <string name="share_fallback_server">Kept verbatim because your provider reported an error.</string>
     <string name="share_fallback_bad_response">Kept verbatim because your provider\'s answer was not usable.</string>
+    <string name="share_fallback_model_failed">Kept verbatim because the model on the device didn\'t finish, often for lack of free memory.</string>
     <string name="share_provider_note">For this mode the text goes to your provider, the recording does not.</string>
     <string name="share_device_note">This mode runs on the device, nothing leaves your phone.</string>
     <!-- Lab (hidden: tap the wordmark five times) -->
@@ -214,6 +220,7 @@
     <string name="share_fallback_model_missing">Kept verbatim because the on-device model is not downloaded yet.</string>
     <string name="provider_kind_device">On this device (Gemma)</string>
     <string name="provider_device_intro">Gemma 3 4B runs right on your phone. No key, nothing leaves the device. It is slow though: measured, a short sentence took about 14 seconds, a paragraph up to 30.</string>
+    <string name="provider_device_low_ram">Your phone has %1$s of memory. Gemma needs about 5 GB while it runs and will probably fail here.</string>
     <string name="provider_device_load">Download (%1$s)</string>
     <string name="provider_error_model_missing">The model is not on the device yet.</string>
 

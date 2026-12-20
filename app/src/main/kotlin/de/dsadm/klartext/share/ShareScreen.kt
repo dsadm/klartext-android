@@ -237,6 +237,7 @@ private fun fallbackText(fallback: Fallback): Int = when (fallback) {
         ProviderError.Network -> R.string.share_fallback_network
         is ProviderError.Server -> R.string.share_fallback_server
         ProviderError.BadResponse -> R.string.share_fallback_bad_response
+        ProviderError.ModelFailed -> R.string.share_fallback_model_failed
         ProviderError.ModelMissing -> R.string.share_fallback_model_missing
     }
 }

@@ -16,6 +16,8 @@ sealed interface ProviderError {
     data class Server(val status: Int) : ProviderError
     /** Unreadable, empty or declined answer, or output the guards rejected. */
     data object BadResponse : ProviderError
+    /** The model on the device could not start (memory, no CPU support) or stopped before the end. */
+    data object ModelFailed : ProviderError
     /** The on-device model is not downloaded (or not verified). */
     data object ModelMissing : ProviderError
 }

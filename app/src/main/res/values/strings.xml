@@ -114,6 +114,7 @@
     <!-- Anbieter -->
     <string name="provider_title">Anbieter</string>
     <string name="provider_intro">Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Dafür nutzt Klartext deinen eigenen Anbieter und deinen eigenen Schlüssel.</string>
+    <string name="provider_intro_device">Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Mit „Auf dem Gerät“ rechnet ein Sprachmodell direkt auf deinem Handy, ohne Anbieter und ohne Schlüssel.</string>
     <string name="provider_kind">Anbieter</string>
     <string name="provider_none">Keiner eingerichtet</string>
     <string name="provider_kind_custom">Eigene Adresse (z. B. Ollama)</string>
@@ -128,6 +129,8 @@
     <string name="provider_remove">Anbieter entfernen</string>
     <string name="provider_remove_title">Anbieter entfernen?</string>
     <string name="provider_remove_text">Dein Schlüssel wird vom Gerät gelöscht. Wörtlich funktioniert weiter.</string>
+    <string name="provider_remove_text_device">Klartext nutzt dann keinen Anbieter mehr. Wörtlich funktioniert weiter.</string>
+    <string name="provider_remove_model">Modell auch löschen (%1$s)</string>
     <string name="provider_test_running">Teste die Verbindung …</string>
     <string name="provider_test_ok">Verbindung klappt.</string>
     <string name="provider_error_no_key">Trag zuerst einen API-Schlüssel ein.</string>
@@ -137,7 +140,9 @@
     <string name="provider_error_cleartext">Diese Adresse ist unverschlüsselt. Mit API-Schlüssel braucht sie https, ohne Schlüssel geht http auch für localhost und .local.</string>
     <string name="provider_error_server">Der Anbieter hat einen Fehler gemeldet. Prüfe das Modell und versuch es später noch mal.</string>
     <string name="provider_error_bad_response">Die Antwort war nicht brauchbar. Prüfe das Modell.</string>
+    <string name="provider_error_model_failed">Das Modell auf dem Gerät ist nicht fertig geworden. Schließ andere Apps und versuch es noch mal.</string>
     <string name="provider_footer">Nur der erkannte Text geht an deinen Anbieter, nie das Audio und nie der übrige Text im Feld. Der Schlüssel liegt verschlüsselt auf diesem Gerät und kommt nicht ins Backup.</string>
+    <string name="provider_footer_device">Der Text bleibt auf diesem Gerät. Das Modell kommt einmal von Hugging Face und liegt danach geprüft im privaten Speicher der App.</string>
 
     <!-- Absturzbericht -->
     <string name="crash_title">Letzter Absturz</string>
@@ -199,6 +204,7 @@
     <string name="share_fallback_network">Wörtlich gelassen, weil dein Anbieter nicht erreichbar ist.</string>
     <string name="share_fallback_server">Wörtlich gelassen, weil dein Anbieter einen Fehler gemeldet hat.</string>
     <string name="share_fallback_bad_response">Wörtlich gelassen, weil die Antwort deines Anbieters nicht brauchbar war.</string>
+    <string name="share_fallback_model_failed">Wörtlich gelassen, weil das Modell auf dem Gerät nicht fertig wurde, oft wegen zu wenig freiem Speicher.</string>
     <string name="share_provider_note">Für diesen Modus geht der Text an deinen Anbieter, die Aufnahme nicht.</string>
     <string name="share_device_note">Dieser Modus läuft auf dem Gerät, nichts verlässt dein Telefon.</string>
     <!-- Labor (versteckt: fünfmal auf den Schriftzug tippen) -->
@@ -223,6 +229,7 @@
     <string name="share_fallback_model_missing">Wörtlich gelassen, weil das Modell auf dem Gerät noch nicht geladen ist.</string>
     <string name="provider_kind_device">Auf dem Gerät (Gemma)</string>
     <string name="provider_device_intro">Gemma 3 4B rechnet direkt auf deinem Handy. Kein Schlüssel, nichts verlässt das Gerät. Dafür ist es langsam: gemessen dauerte ein kurzer Satz etwa 14 Sekunden, ein Absatz bis zu 30.</string>
+    <string name="provider_device_low_ram">Dein Telefon hat %1$s Arbeitsspeicher. Gemma braucht beim Rechnen etwa 5 GB und wird hier vermutlich abbrechen.</string>
     <string name="provider_device_load">Laden (%1$s)</string>
     <string name="provider_error_model_missing">Das Modell ist noch nicht auf dem Gerät.</string>
 

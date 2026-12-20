@@ -136,9 +136,10 @@ class ProviderViewModel @Inject constructor(
         }
     }
 
-    /** Removes the provider and every stored key. */
-    fun entfernen() {
+    /** Removes the provider and every stored key; with [modellLoeschen] also the on-device model. */
+    fun entfernen(modellLoeschen: Boolean) {
         viewModelScope.launch {
+            if (modellLoeschen) gemma.delete()
             withContext(Dispatchers.IO) { providers.forgetAllKeys() }
             repository.setProvider(null)
             state.value = ProviderZustand(laedt = false)

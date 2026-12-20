@@ -26,12 +26,12 @@ class LocalChatClientTest {
     }
 
     @Test
-    fun `a cut-off answer is a bad response, but stays visible for the lab`() = runTest {
+    fun `a cut-off answer means the model failed, but stays visible for the lab`() = runTest {
         val cut = completion("Hallo", Completion.StopReason.MAX_TOKENS)
         val client = LocalChatClient { _, _, _ -> cut }
 
         val e = assertThrows<ProviderException> { client.complete("s", "u") }
-        assertEquals(ProviderError.BadResponse, e.error)
+        assertEquals(ProviderError.ModelFailed, e.error)
         assertSame(cut, client.last)
     }
 
@@ -42,9 +42,9 @@ class LocalChatClientTest {
     }
 
     @Test
-    fun `engine failures become bad responses`() = runTest {
+    fun `engine failures mean the model failed`() = runTest {
         val client = LocalChatClient { _, _, _ -> throw LlmException("No model loaded") }
-        assertEquals(ProviderError.BadResponse, assertThrows<ProviderException> { client.complete("s", "u") }.error)
+        assertEquals(ProviderError.ModelFailed, assertThrows<ProviderException> { client.complete("s", "u") }.error)
         assertNull(client.last)
     }
 
