@@ -1,5 +1,8 @@
 package de.dsadm.klartext.ime
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.inputmethodservice.InputMethodService
@@ -95,7 +98,18 @@ class KlartextImeService :
             klartext = klartext,
             remember = { text, mode -> history.add(text, HistoryEntry.Source.KEYBOARD, mode) },
             recordError = crashLog::record,
+            keep = ::keepOnClipboard,
         )
+    }
+
+    /** A finished text whose field is gone. Marked sensitive: Android shows no preview of dictated text. */
+    private fun keepOnClipboard(text: String) {
+        val clip = ClipData.newPlainText("Klartext", text).apply {
+            description.extras = android.os.PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
     }
 
     override fun onCreate() {

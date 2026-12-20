@@ -41,12 +41,20 @@ class Diktat(
     private val klartext: Klartext,
     private val remember: suspend (String, Mode) -> Unit,
     private val recordError: (Throwable) -> Unit,
+    /** Keeps a finished text the field can no longer take, e.g. on the clipboard. */
+    private val keep: (String) -> Unit,
 ) {
     private val _state = MutableStateFlow(KeyboardState())
     val state: StateFlow<KeyboardState> = _state.asStateFlow()
 
     private val gesture = MicGesture()
     private var field: Field? = null
+
+    /** Changes whenever the keyboard moves to another field; a restart of the same field keeps it. */
+    private var fieldToken = Any()
+
+    /** A hint about a text kept while no field was open; shown in the next field. */
+    private var pendingHint: Hint? = null
 
     /** The microphone being opened for the current press; its result is the hint when that failed. */
     private var opening: Deferred<Hint?>? = null
@@ -57,16 +65,18 @@ class Diktat(
     /** The keyboard opened in [field]. On a [restarting] field a tapped Modus stays. */
     fun enter(field: Field, restarting: Boolean) {
         stopListening()
+        if (!restarting) fieldToken = Any()
         this.field = field
         val allowed = FieldPolicy.allowsDictation(field.inputType)
         val current = settings()
         _state.update {
             it.copy(
                 dictationAllowed = allowed,
-                hint = null,
+                hint = pendingHint,
                 mode = if (restarting) it.mode else ModeSelection.forApp(field.app, current.appModes, current.defaultMode),
             )
         }
+        pendingHint = null
         if (allowed) warmUp()
     }
 
@@ -74,6 +84,7 @@ class Diktat(
     fun leave() {
         stopListening()
         field = null
+        fieldToken = Any()
     }
 
     fun press(atMillis: Long) = handle(gesture.press(atMillis))
@@ -146,12 +157,12 @@ class Diktat(
         if (_state.value.phase != Phase.LISTENING) return
         val opened = opening ?: return
         opening = null
-        val target = field
+        val token = fieldToken
         val mode = _state.value.mode
         _state.update { it.copy(phase = Phase.WORKING) }
         scope.launch {
             val hint = try {
-                opened.await() ?: transcribeAndInsert(target, mode)
+                opened.await() ?: transcribeAndInsert(token, mode)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -159,13 +170,22 @@ class Diktat(
                 recordError(e)
                 Hint(R.string.recognition_failed)
             }
-            // In another field by now: a hint there would be about something else.
-            if (hint != null && target === field) show(hint) else _state.update { it.copy(phase = Phase.IDLE) }
+            when {
+                hint == null -> _state.update { it.copy(phase = Phase.IDLE) }
+                // The kept text concerns the user wherever they are now; with no field open, the next one says it.
+                hint.text == R.string.text_on_clipboard -> if (field != null) show(hint) else {
+                    pendingHint = hint
+                    _state.update { it.copy(phase = Phase.IDLE) }
+                }
+                // In another field by now: any other hint there would be about something else.
+                token === fieldToken -> show(hint)
+                else -> _state.update { it.copy(phase = Phase.IDLE) }
+            }
         }
     }
 
     /** Recognises the recording and inserts its Klartext. Returns the hint to show, if any. */
-    private suspend fun transcribeAndInsert(target: Field?, mode: Mode): Hint? {
+    private suspend fun transcribeAndInsert(token: Any, mode: Mode): Hint? {
         val samples = microphone.stop()
         val recognizer = recognizer() ?: return Hint(R.string.need_model, AppTarget.SETUP)
         if (HallucinationFilter.isAccidentalRecording(samples, SpeechRecognizer.SAMPLE_RATE)) return Hint(R.string.nothing_heard)
@@ -180,15 +200,18 @@ class Diktat(
         val heard = HallucinationFilter.whisperText(raw, voiced)?.trim().orEmpty()
         if (heard.isEmpty()) return Hint(R.string.nothing_heard)
         val polished = klartext.of(heard, mode) ?: return Hint(R.string.nothing_heard)
-        // Only into the field it was dictated in: never into another chat the user has moved on to.
-        val stillThere = target?.takeIf { it === field }
+        // Only into the field it was dictated in (also after that field restarted): never into another
+        // chat the user has moved on to. There it is kept instead, so a slow Schreibschritt loses nothing.
+        val stillThere = field?.takeIf { token === fieldToken }
         val text = if (stillThere == null) {
-            polished.text
+            polished.text.also(keep)
         } else {
             InsertionFitter.fit(polished.text, before = stillThere.textBefore(CONTEXT_CHARS), after = stillThere.textAfter(CONTEXT_CHARS))
                 .also(stillThere::insert)
         }
-        if (settings().historyEnabled) remember(text, mode)
+        // A Rückfall inserted the verbatim text, so that is what the Verlauf keeps.
+        if (settings().historyEnabled) remember(text, if (polished.fallback != null) Mode.WOERTLICH else mode)
+        if (stillThere == null) return Hint(R.string.text_on_clipboard)
         return polished.fallback?.hint()
     }
 

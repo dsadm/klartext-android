@@ -119,6 +119,7 @@ class DiktatTest {
         var rememberFails = false
         val errors = mutableListOf<Throwable>()
         val remembered = mutableListOf<Pair<String, Mode>>()
+        val kept = mutableListOf<String>()
 
         val diktat = Diktat(
             scope = scope,
@@ -133,6 +134,7 @@ class DiktatTest {
                 remembered += text to mode
             },
             recordError = { errors += it },
+            keep = { kept += it },
         )
 
         val phase get() = diktat.state.value.phase
@@ -364,12 +366,14 @@ class DiktatTest {
         assertEquals(emptyList<String>(), first.inserted)
         assertEquals(emptyList<String>(), second.inserted)
         assertEquals(listOf("Hallo Welt" to Mode.WOERTLICH), remembered)
+        // Not lost: it waits on the clipboard, and the new field says so.
+        assertEquals(listOf("Hallo Welt"), kept)
+        assertEquals(Hint(R.string.text_on_clipboard), hint)
         assertEquals(Phase.IDLE, phase)
-        assertEquals(null, hint)
     }
 
     @Test
-    fun `a text finished after the keyboard closed is not inserted`() = diktat { t ->
+    fun `a text finished after the keyboard closed is kept and the hint waits for the next field`() = diktat { t ->
         recognizer.recognition = CompletableDeferred()
         val field = FakeField()
         t.open(field)
@@ -379,7 +383,28 @@ class DiktatTest {
         recognizer.recognition!!.complete(Unit)
         t.runCurrent()
         assertEquals(emptyList<String>(), field.inserted)
+        assertEquals(listOf("Hallo Welt"), kept)
         assertEquals(Phase.IDLE, phase)
+
+        t.open(FakeField())
+        assertEquals(Hint(R.string.text_on_clipboard), hint)
+        t.open(FakeField())
+        assertEquals(null, hint)
+    }
+
+    @Test
+    fun `a field that restarts while writing still gets its text`() = diktat { t ->
+        recognizer.recognition = CompletableDeferred()
+        t.open(FakeField(app = "chat.one"))
+        t.dictate()
+
+        val restarted = t.open(FakeField(app = "chat.one"), restarting = true)
+        recognizer.recognition!!.complete(Unit)
+        t.runCurrent()
+
+        assertEquals(listOf("Hallo Welt"), restarted.inserted)
+        assertEquals(emptyList<String>(), kept)
+        assertEquals(null, hint)
     }
 
     // endregion
@@ -554,6 +579,17 @@ class DiktatTest {
         assertEquals(listOf("Ich komme morgen."), field.inserted)
         assertEquals(Hint(R.string.fallback_rate_limited), hint)
         assertEquals(Phase.IDLE, phase)
+    }
+
+    @Test
+    fun `a Rueckfall is remembered as Woertlich, because that is what was inserted`() = diktat { t ->
+        settings = cloud.copy(historyEnabled = true)
+        client = ChatClient { _, _ -> throw ProviderException(ProviderError.RateLimited) }
+        recognizer.heard = { "Ich komme morgen." }
+        t.open(FakeField())
+        diktat.select(Mode.GELASSEN)
+        t.dictate()
+        assertEquals(listOf("Ich komme morgen." to Mode.WOERTLICH), remembered)
     }
 
     @Test

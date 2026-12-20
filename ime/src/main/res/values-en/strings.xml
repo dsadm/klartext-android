@@ -18,6 +18,7 @@
     <string name="mic_unavailable">The microphone is busy. Stop the other recording and try again.</string>
     <string name="nothing_heard">I didn’t hear anything. Hold the button and speak a bit louder.</string>
     <string name="recognition_failed">Recognition didn’t work. Please try again.</string>
+    <string name="text_on_clipboard">The field was gone, so your text is on the clipboard.</string>
     <string name="password_field">Klartext doesn’t dictate into password fields.</string>
 
     <string name="key_abc_description">Back to previous keyboard</string>
