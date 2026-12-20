@@ -98,7 +98,7 @@ Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 a
 # Phase 2
 
 Stand: 20.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
-Status Phase 2: Tickets 15–21 fertig (16 mit 17 umgesetzt), offen sind 22 (optional) und 23. Danach die Issues #1–#6 aus dem ANR-/JNI-Audit und den Modul-Umbauten erledigt; Testversion 0.1.19 wartet auf den Gerätetest (Labor, Umschreiben, einmaliger Umzug der Modelle nach innen).
+Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt. Dazu die Issues #1–#6 aus dem ANR-/JNI-Audit und den Modul-Umbauten. Testversion 0.1.19 wartet auf den Gerätetest (Labor, Umschreiben, einmaliger Umzug der Modelle nach innen); die Review-Fixes aus 23 kommen mit der nächsten Testversion.
 
 ## Entscheidungen
 
@@ -109,9 +109,9 @@ Status Phase 2: Tickets 15–21 fertig (16 mit 17 umgesetzt), offen sind 22 (opt
 | Lange Audios | Datei dekodieren (MediaExtractor/MediaCodec → 16 kHz mono), mit Silero-VAD in Sprachabschnitte teilen, abschnittsweise Parakeet | Parakeet ist für kurze Stücke gedacht; VAD schneidet an Pausen statt mitten im Wort |
 | Zusatzmodelle | Silero-VAD, pyannote-Segmentierung und Sprecher-Embedding: wie Parakeet gepinnt, mit Zustimmung geladen, SHA-256-geprüft | Gleiche Regeln wie Phase 1 |
 | Berechtigungen | neu nur für Meetings: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS` (Laufzeit-Abfrage erst beim ersten Meeting) | Zustimmung des Nutzers; Benachrichtigung nur während einer Aufnahme |
-| Verlauf | standardmäßig **aus**; eingeschaltet 7 Tage, dann automatisch gelöscht; AES-GCM mit Keystore-Schlüssel, nicht im Backup | Wahl des Nutzers; Diktate sind privat |
+| Verlauf | standardmäßig **aus**; eingeschaltet 7 Tage, dann automatisch gelöscht; AES-GCM mit Keystore-Schlüssel, nicht im Backup. Ausschalten löscht alles, fragt aber vorher, wenn Einträge da sind (geändert in 23) | Wahl des Nutzers; Diktate sind privat |
 | Meeting-Audio | nur app-privat, verschlüsselt, wird nach erfolgreicher Abschrift gelöscht (Option „Audio behalten“ aus) | Audio verlässt das Gerät nie und bleibt nur so lange wie nötig |
-| Meeting-Abschrift (21) | Sprecher mit sherpa-onnx `OfflineSpeakerDiarization` (pyannote-Segmentierung 3.0 + 3D-Speaker CAM++, zusammen ~34 MB, ein Download mit Zustimmung). Das Audio wird in **10-Minuten-Blöcken** gelesen (Schnitt an der leisesten Stelle der letzten 5 s), pro Block Sprecher finden, über Stimm-Merkmale blockübergreifend zuordnen, dann Parakeet pro Sprecher-Abschnitt (≤ 25 s, ein Sprecher pro Abschnitt). Speicher ~40 MB Audio unabhängig von der Länge, also auch 3 h ohne Deckel. Nachbearbeitung wie Wörtlich pro Beitrag. Abschrift AES-GCM im Meeting-Ordner; Bildschirm bleibt beim Abschreiben an, kein weiterer Dienst-Typ; Zurück bricht ab (die laufende Sprecher-Erkennung eines Blocks lässt sich in sherpa-onnx nicht unterbrechen und endet erst noch), im Hintergrund läuft es gedrosselt weiter | Ganzes 3-h-Meeting als Float wären ~690 MB im Java-Heap; Abschnitte pro Sprecher verhindern Sprecherwechsel mitten im Text und ersparen die Pausenerkennung als drittes Modell |
+| Meeting-Abschrift (21) | Sprecher mit sherpa-onnx `OfflineSpeakerDiarization` (pyannote-Segmentierung 3.0 + 3D-Speaker CAM++, zusammen ~34 MB, ein Download mit Zustimmung). Das Audio wird in **10-Minuten-Blöcken** gelesen (Schnitt an der leisesten Stelle der letzten 5 s), pro Block Sprecher finden, über Stimm-Merkmale blockübergreifend zuordnen, dann Parakeet pro Sprecher-Abschnitt (≤ 25 s, ein Sprecher pro Abschnitt). Speicher ~40 MB Audio unabhängig von der Länge, also auch 3 h ohne Deckel. Nachbearbeitung wie Wörtlich pro Beitrag. Abschrift AES-GCM im Meeting-Ordner; Bildschirm bleibt beim Abschreiben an, kein weiterer Dienst-Typ; Zurück bricht ab, fragt aber vorher (geändert in 23; die laufende Sprecher-Erkennung eines Blocks lässt sich in sherpa-onnx nicht unterbrechen und endet erst noch), im Hintergrund läuft es gedrosselt weiter | Ganzes 3-h-Meeting als Float wären ~690 MB im Java-Heap; Abschnitte pro Sprecher verhindern Sprecherwechsel mitten im Text und ersparen die Pausenerkennung als drittes Modell |
 | Sharing | Klartext nimmt Audio per `ACTION_SEND` an; nichts wird gespeichert, außer der Verlauf ist an | Kein neuer Speicherort für fremde Sprachnachrichten |
 
 ### Risiko lokales Modell (vor dem Bau prüfen)
@@ -133,8 +133,8 @@ Darum beginnt Phase 2 mit einem Spike auf dem echten Gerät: llama.cpp bauen, Ge
 | 19 | **Lokales Modell als Anbieter „Auf dem Gerät“**: Umsetzung nach ADR aus 15, Modell-Download mit Zustimmung und SHA-256, Fallback-Meldungen in einem Satz | 15 |
 | 20 | **Meeting-Aufnahme**: Vordergrund-Dienst mit Mikrofon-Typ, Benachrichtigung mit Stopp, Laufzeit-Rechte, verschlüsselte Aufnahme in app-privatem Speicher | – |
 | 21 | **Meeting-Abschrift mit Sprechern**: sherpa-onnx Speaker Diarization (Modelle laden + SHA-256), Abschrift „Sprecher 1/2…“ zum Umbenennen, Teilen als Text, Audio danach löschen | 16, 20 |
-| 22 | **Meeting-Zusammenfassung** (optional): über eigenen Anbieter oder lokal, mit dem Zusammenfassungs-Prompt und `InventedDeadlineFilter` aus Blitztext | 19, 21 |
-| 23 | Abschluss-Review Phase 2, README und Datenschutz-Abschnitt aktualisieren | 17–22 |
+| 22 | *Zurückgestellt.* **Meeting-Zusammenfassung** (optional): über eigenen Anbieter oder lokal, mit dem Zusammenfassungs-Prompt und `InventedDeadlineFilter` aus Blitztext | 19, 21 |
+| 23 | Abschluss-Review Phase 2 nach Android-Skill, README und Datenschutz-Abschnitt aktualisieren | 17–21 (22 zurückgestellt) |
 
 TDD-Nahtstellen (Vorschlag): Resampler und Abschnitts-Zusammensetzung (16), Verlaufs-Ablauf/Löschregel (18), Prompt-Aufbau und Ausgabe-Bereinigung des lokalen Modells (19), Sprecher-Zuordnung der Textabschnitte (21). Compose-UI und Gerätedienste werden auf dem Gerät geprüft.
 
