@@ -18,6 +18,7 @@ import de.dsadm.klartext.text.Fallback
 import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.text.Polished
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** What the share screen shows. */
@@ -97,13 +99,17 @@ class ShareViewModel @Inject constructor(
     }
 
     private fun prepare() {
-        when {
-            !speechModel.isReady -> _zustand.value = ShareZustand.NeedsSpeechModel
-            !vadStore.isReady -> {
-                _zustand.value = ShareZustand.NeedsVad(vadStore.status.value, vadStore.spec.totalBytes)
-                followVad()
+        viewModelScope.launch {
+            // Both checks look at files on disk.
+            val (speechReady, vadReady) = withContext(Dispatchers.IO) { speechModel.isReady to vadStore.isReady }
+            when {
+                !speechReady -> _zustand.value = ShareZustand.NeedsSpeechModel
+                !vadReady -> {
+                    _zustand.value = ShareZustand.NeedsVad(vadStore.status.value, vadStore.spec.totalBytes)
+                    followVad()
+                }
+                else -> transcribe()
             }
-            else -> transcribe()
         }
     }
 

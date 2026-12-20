@@ -8,6 +8,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /**
  * The last crash, kept only on this device so the user can copy it into a bug report.
@@ -16,7 +17,12 @@ import java.util.Locale
 class CrashLog(context: Context) {
     private val app = context.applicationContext
     private val file = File(app.filesDir, "last_crash.txt")
-    private val prefs = app.getSharedPreferences("crash_log", Context.MODE_PRIVATE)
+    private val prefs by lazy { app.getSharedPreferences("crash_log", Context.MODE_PRIVATE) }
+
+    /** Caught errors are written here, one after the other, so callers on the main thread never touch the disk. */
+    private val writer by lazy {
+        Executors.newSingleThreadExecutor { Thread(it, "CrashLog").apply { isDaemon = true } }
+    }
 
     /** Catches uncaught exceptions in this process (app and keyboard), notes them, then lets Android handle them. */
     fun install() {
@@ -31,16 +37,21 @@ class CrashLog(context: Context) {
         }
     }
 
-    /** Notes an error the keyboard caught and survived. */
+    /** Notes an error the keyboard caught and survived. Returns at once; the note is written in the background. */
     fun record(error: Throwable) {
         try {
-            write("Abgefangener Fehler", error)
+            writer.execute {
+                try {
+                    write("Abgefangener Fehler", error)
+                } catch (_: Exception) {
+                }
+            }
         } catch (_: Exception) {
             // Losing a note is better than crashing over it.
         }
     }
 
-    /** The last crash report, including what Android says about the last unexpected exit. Null when there is none. */
+    /** The last crash report, including what Android says about the last unexpected exit. Null when there is none. Call off the main thread. */
     fun read(): String? {
         val exit = lastExit()
         val trace = file.takeIf { it.isFile }?.readText()
@@ -48,12 +59,15 @@ class CrashLog(context: Context) {
         return listOfNotNull(header(), exit, trace).joinToString("\n\n")
     }
 
+    /** Call off the main thread. */
+    @Synchronized
     fun clear() {
         file.delete()
         prefs.edit().putLong(SEEN_EXIT, System.currentTimeMillis()).apply()
     }
 
     /** Newest first; keeps the last [KEEP] entries so a crash during teardown can't hide the one before it. */
+    @Synchronized
     private fun write(title: String, error: Throwable) {
         val entry = "$title · ${now()}\n${error.stackTraceToString().take(MAX_CHARS)}"
         val older = file.takeIf { it.isFile }?.readText()?.split(SEPARATOR).orEmpty()

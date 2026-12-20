@@ -7,7 +7,9 @@ import okhttp3.OkHttpClient
  * Callers never handle OkHttp or the key themselves.
  */
 class Providers(private val keys: ProviderKeyStore, private val onDevice: OnDeviceModel? = null) {
-    private val http = OkHttpClient()
+    // Built on first use: Hilt creates Providers in the keyboard's onCreate on the main thread,
+    // and OkHttp sets up TLS when it is constructed.
+    private val http by lazy { OkHttpClient() }
 
     fun client(config: ProviderConfig): ChatClient = ChatClients.create(config, keys.get(config.kind), http, onDevice)
 

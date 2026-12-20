@@ -11,6 +11,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -40,7 +42,6 @@ import de.dsadm.klartext.ui.history.HistoryScreen
 import de.dsadm.klartext.nav.SetupRoute
 import de.dsadm.klartext.ui.provider.ProviderScreen
 import de.dsadm.klartext.core.setup.Setup
-import de.dsadm.klartext.ui.setup.ProviderConfiguredCheck
 import de.dsadm.klartext.ui.setup.SetupFactsReader
 import de.dsadm.klartext.ui.setup.SetupScreen
 import javax.inject.Inject
@@ -52,21 +53,33 @@ import de.dsadm.klartext.ui.model.ModelScreen
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var setupFacts: SetupFactsReader
-    @Inject lateinit var providerConfigured: ProviderConfiguredCheck
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // Until dictation works, the app opens on the setup assistant (back leads to the overview).
-        val needsSetup = !Setup.isReady(setupFacts.read(providerConfigured()))
         // A hint in the keyboard can lead straight to the place that fixes it.
         val target = intent.getStringExtra(AppTarget.EXTRA)?.let { name -> AppTarget.entries.firstOrNull { it.name == name } }
-        val start: List<NavKey> = when {
+        val fixed: List<NavKey>? = when {
             intent.getBooleanExtra(MeetingService.EXTRA_OPEN_MEETINGS, false) -> listOf(HomeRoute, MeetingsRoute)
             target == AppTarget.PROVIDER -> listOf(HomeRoute, ProviderRoute)
-            target == AppTarget.SETUP || needsSetup -> listOf(HomeRoute, SetupRoute)
-            else -> listOf(HomeRoute)
+            target == AppTarget.SETUP -> listOf(HomeRoute, SetupRoute)
+            // After rotation or process death the saved back stack wins; the start list is ignored.
+            savedInstanceState != null -> listOf(HomeRoute)
+            else -> null
         }
+        if (fixed != null) {
+            show(fixed)
+            return
+        }
+        // Until dictation works, the app opens on the setup assistant (back leads to the overview).
+        // The check reads disk and asks the system, so it runs off the main thread before the first frame.
+        lifecycleScope.launch {
+            val needsSetup = !Setup.isReady(setupFacts.read())
+            show(if (needsSetup) listOf(HomeRoute, SetupRoute) else listOf(HomeRoute))
+        }
+    }
+
+    private fun show(start: List<NavKey>) {
         setContent {
             KlartextTheme {
                 Surface { KlartextNav(start) }
