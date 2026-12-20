@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -65,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
 import de.dsadm.klartext.ai.ProviderError
 import de.dsadm.klartext.ai.ProviderKind
+import de.dsadm.klartext.ui.common.GemmaConsentText
 import de.dsadm.klartext.ui.common.RadioDialog
 import de.dsadm.klartext.ui.common.ScreenTitle
 import de.dsadm.klartext.ui.common.SettingsScaffold
@@ -332,7 +334,8 @@ private fun GeraetModell(
         Text(
             llmStatusText(status),
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            // Announce changes of state, not every step of the download progress.
+            modifier = if (status is LlmModelStatus.Downloading) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         when (status) {
             is LlmModelStatus.Downloading -> LinearProgressIndicator(
@@ -342,7 +345,7 @@ private fun GeraetModell(
             LlmModelStatus.Verifying, LlmModelStatus.Checking -> LinearProgressIndicator(Modifier.fillMaxWidth())
             else -> Unit
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (status) {
                 LlmModelStatus.NotLoaded, is LlmModelStatus.Failed -> OutlinedButton(onClick = { askConsent = true }) {
                     Text(stringResource(if (status is LlmModelStatus.Failed) R.string.model_retry else R.string.provider_device_load, size))
@@ -351,7 +354,15 @@ private fun GeraetModell(
                 is LlmModelStatus.Downloading -> OutlinedButton(onClick = onLoeschen) { Text(stringResource(R.string.model_cancel)) }
                 else -> Unit
             }
-            Button(onClick = onSpeichern) { Text(stringResource(R.string.provider_save)) }
+            // Only a loaded model can be the Anbieter; until then there is nothing to save.
+            if (status == LlmModelStatus.Ready) Button(onClick = onSpeichern) { Text(stringResource(R.string.provider_save)) }
+        }
+        if (status != LlmModelStatus.Ready && !eingerichtet) {
+            Text(
+                stringResource(R.string.provider_device_save_later),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         if (eingerichtet) {
             TextButton(onClick = onEntfernen) { Text(stringResource(R.string.provider_remove)) }
@@ -369,7 +380,7 @@ private fun GeraetModell(
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
-                    Text(stringResource(R.string.labor_consent_text, size))
+                    GemmaConsentText(size)
                 }
             },
             confirmButton = { TextButton(onClick = { askConsent = false; onLaden() }) { Text(stringResource(R.string.labor_load)) } },

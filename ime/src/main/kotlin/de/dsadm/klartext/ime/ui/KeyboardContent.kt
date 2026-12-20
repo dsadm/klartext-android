@@ -147,7 +147,14 @@ private fun MicArea(state: KeyboardState, actions: KeyboardActions) {
     val buttonSize by animateDpAsState(if (listening) 104.dp else 88.dp, label = "mic")
     val ringWidth by animateDpAsState(if (listening) 6.dp else 0.dp, label = "ring")
     val currentActions by rememberUpdatedState(actions)
-    val description = stringResource(if (listening) R.string.mic_stop else R.string.mic_start)
+    val description = stringResource(
+        when {
+            listening -> R.string.mic_stop
+            state.phase == KeyboardState.Phase.WORKING && state.skippable -> R.string.mic_skip
+            state.phase == KeyboardState.Phase.WORKING -> R.string.mic_working
+            else -> R.string.mic_start
+        },
+    )
 
     Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
         Box(
@@ -189,7 +196,7 @@ private fun MicArea(state: KeyboardState, actions: KeyboardActions) {
     val status = when (state.phase) {
         KeyboardState.Phase.IDLE -> R.string.mic_idle
         KeyboardState.Phase.LISTENING -> R.string.mic_listening
-        KeyboardState.Phase.WORKING -> R.string.mic_working
+        KeyboardState.Phase.WORKING -> if (state.skippable) R.string.mic_working_skippable else R.string.mic_working
     }
     Text(
         text = stringResource(status),

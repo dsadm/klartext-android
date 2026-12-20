@@ -305,4 +305,7 @@
     <string name="meeting_copy">Kopieren</string>
     <string name="meeting_copied">Kopiert.</string>
     <string name="meeting_share">Teilen</string>
+    <string name="provider_device_save_later">Sobald das Modell geladen ist, kannst du es als Anbieter speichern.</string>
+    <string name="provider_device_model_missing">Modell fehlt</string>
+    <string name="model_language_text">Das Sprachmodell für Sauber, Gelassen und Locker auf dem Gerät. Belegt %1$s.</string>
 </resources>

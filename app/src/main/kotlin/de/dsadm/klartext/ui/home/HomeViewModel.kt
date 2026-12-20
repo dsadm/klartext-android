@@ -8,6 +8,7 @@ import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.llm.GemmaOnDevice
+import de.dsadm.klartext.llm.model.LlmModelStatus
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.ui.setup.SetupFactsReader
@@ -28,6 +29,8 @@ data class HomeZustand(
     val offeneSchritte: Int? = null,
     /** Text of the last crash, for copying into a bug report; null when there was none. */
     val absturz: String? = null,
+    /** The on-device language model is loaded; only shown when it is the Anbieter. */
+    val geraetModellBereit: Boolean = true,
 )
 
 @HiltViewModel
@@ -42,8 +45,22 @@ class HomeViewModel @Inject constructor(
     private val absturz = MutableStateFlow<String?>(null)
     private var follow: Job? = null
 
-    val zustand: StateFlow<HomeZustand> = combine(modelStore.status, settingsRepository.settings, offen, absturz) { model, settings, open, crash ->
-        HomeZustand(model, settings, open, crash)
+    val zustand: StateFlow<HomeZustand> = combine(
+        modelStore.status,
+        settingsRepository.settings,
+        offen,
+        absturz,
+        gemma.store.status,
+    ) { model, settings, open, crash, gemmaStatus ->
+        HomeZustand(
+            model,
+            settings,
+            open,
+            crash,
+            // Still checking or verifying counts as there, so "fehlt" doesn't flash up on every start.
+            geraetModellBereit = gemmaStatus !is LlmModelStatus.NotLoaded && gemmaStatus !is LlmModelStatus.Failed &&
+                gemmaStatus !is LlmModelStatus.Downloading,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeZustand())
 
     fun absturzLoeschen() {

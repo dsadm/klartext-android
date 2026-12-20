@@ -9,6 +9,8 @@ data class KeyboardState(
     val phase: Phase = Phase.IDLE,
     val dictationAllowed: Boolean = true,
     val hint: Hint? = null,
+    /** Waiting for the Schreibschritt: a tap on the mic inserts the verbatim text instead. */
+    val skippable: Boolean = false,
 ) {
     enum class Phase { IDLE, LISTENING, WORKING }
 }

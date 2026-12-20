@@ -13,16 +13,20 @@ import de.dsadm.klartext.ime.ui.KeyboardState.Phase
 import de.dsadm.klartext.stt.Microphone
 import de.dsadm.klartext.stt.SpeechRecognizer
 import de.dsadm.klartext.text.Klartext
+import de.dsadm.klartext.text.Polished
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 
 /**
  * One Diktat after another in the keyboard: press the mic, speak, and the Klartext lands at the
@@ -61,6 +65,9 @@ class Diktat(
 
     /** Head start for the on-device model; cancelled when the Diktat is dropped. */
     private var preparing: Job? = null
+
+    /** Completed by a tap on the mic while the Schreibschritt runs. */
+    private var skip: CompletableDeferred<Unit>? = null
 
     /** The keyboard opened in [field]. On a [restarting] field a tapped Modus stays. */
     fun enter(field: Field, restarting: Boolean) {
@@ -107,7 +114,10 @@ class Diktat(
 
     private fun startListening() {
         if (_state.value.phase == Phase.WORKING) {
-            gesture.cancel() // still writing the last text; ignore the press
+            // Still writing the last text. During the Schreibschritt the tap means "verbatim, now";
+            // while recognising there is nothing to skip to yet.
+            skip?.complete(Unit)
+            gesture.cancel()
             return
         }
         val blocker = when {
@@ -199,7 +209,7 @@ class Diktat(
         val voiced = HallucinationFilter.longestVoicedRun(samples, SpeechRecognizer.SAMPLE_RATE)
         val heard = HallucinationFilter.whisperText(raw, voiced)?.trim().orEmpty()
         if (heard.isEmpty()) return Hint(R.string.nothing_heard)
-        val polished = klartext.of(heard, mode) ?: return Hint(R.string.nothing_heard)
+        val (polished, verbatim) = write(heard, mode) ?: return Hint(R.string.nothing_heard)
         // Only into the field it was dictated in (also after that field restarted): never into another
         // chat the user has moved on to. There it is kept instead, so a slow Schreibschritt loses nothing.
         val stillThere = field?.takeIf { token === fieldToken }
@@ -210,9 +220,35 @@ class Diktat(
                 .also(stillThere::insert)
         }
         // A Rückfall inserted the verbatim text, so that is what the Verlauf keeps.
-        if (settings().historyEnabled) remember(text, if (polished.fallback != null) Mode.WOERTLICH else mode)
+        if (settings().historyEnabled) remember(text, if (verbatim || polished.fallback != null) Mode.WOERTLICH else mode)
         if (stillThere == null) return Hint(R.string.text_on_clipboard)
         return polished.fallback?.hint()
+    }
+
+    /**
+     * The Schreibschritt, which can take many seconds on the phone. A tap on the mic meanwhile
+     * cancels it and takes the verbatim text instead; the second value says that happened.
+     */
+    private suspend fun write(heard: String, mode: Mode): Pair<Polished, Boolean>? {
+        if (!mode.needsProvider) return klartext.of(heard, mode)?.let { it to false }
+        val skipped = CompletableDeferred<Unit>()
+        skip = skipped
+        _state.update { it.copy(skippable = true) }
+        try {
+            return coroutineScope {
+                val rewrite = async { klartext.of(heard, mode) }
+                select {
+                    rewrite.onAwait { polished -> polished?.let { it to false } }
+                    skipped.onAwait {
+                        rewrite.cancel()
+                        klartext.of(heard, Mode.WOERTLICH)?.let { it to true }
+                    }
+                }
+            }
+        } finally {
+            skip = null
+            _state.update { it.copy(skippable = false) }
+        }
     }
 
     private fun show(hint: Hint) {

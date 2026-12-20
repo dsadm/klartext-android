@@ -38,6 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
+import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.designsystem.Wordmark
 import de.dsadm.klartext.stt.meeting.MeetingRecording
 import de.dsadm.klartext.stt.meeting.MeetingState
@@ -83,7 +84,7 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
         HomeRow(
             HomeZiel.PROVIDER,
             stringResource(R.string.provider_title),
-            zustand.settings?.let { s -> s.provider?.let { kindLabel(it.kind) + " · " + it.model } ?: stringResource(R.string.provider_none) }.orEmpty(),
+            providerSummary(zustand),
         ),
         HomeRow(
             HomeZiel.DICTIONARY,
@@ -175,3 +176,13 @@ fun HomeInhalt(rows: List<HomeRow>, onOpen: (HomeZiel) -> Unit, modifier: Modifi
 }
 
 private const val LABOR_TAPS = 5
+
+/** "Auf dem Gerät (Gemma)" already names the model; instead it says when the model is missing. */
+@Composable
+private fun providerSummary(zustand: HomeZustand): String {
+    val settings = zustand.settings ?: return ""
+    val provider = settings.provider ?: return stringResource(R.string.provider_none)
+    if (provider.kind != ProviderKind.ON_DEVICE) return kindLabel(provider.kind) + " · " + provider.model
+    if (zustand.geraetModellBereit) return kindLabel(provider.kind)
+    return kindLabel(provider.kind) + " · " + stringResource(R.string.provider_device_model_missing)
+}

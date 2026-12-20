@@ -37,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
+import de.dsadm.klartext.llm.model.LlmModels
 import de.dsadm.klartext.designsystem.KlartextShapes
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.stt.model.ModelStatus
@@ -55,6 +56,7 @@ fun ModelScreen(onUp: () -> Unit, viewModel: ModelViewModel = hiltViewModel()) {
         zustand = zustand,
         onLaden = viewModel::laden,
         onLoeschen = viewModel::loeschen,
+        onSprachmodellLoeschen = viewModel::sprachmodellLoeschen,
         onUp = onUp,
     )
 }
@@ -64,10 +66,12 @@ fun ModelInhalt(
     zustand: ModelZustand,
     onLaden: () -> Unit,
     onLoeschen: () -> Unit,
+    onSprachmodellLoeschen: () -> Unit,
     onUp: () -> Unit,
 ) {
     var askConsent by rememberSaveable { mutableStateOf(false) }
     var askDelete by rememberSaveable { mutableStateOf(false) }
+    var askDeleteLanguage by rememberSaveable { mutableStateOf(false) }
     val status = zustand.status
     val size = Formatter.formatShortFileSize(LocalContext.current, zustand.totalBytes)
 
@@ -115,6 +119,25 @@ fun ModelInhalt(
                     }
                 }
             }
+            if (zustand.sprachmodellDa) {
+                Card(
+                    shape = KlartextShapes.Karte,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(LlmModels.gemma3_4b.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(
+                                R.string.model_language_text,
+                                Formatter.formatShortFileSize(LocalContext.current, LlmModels.gemma3_4b.sizeBytes),
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        OutlinedButton(onClick = { askDeleteLanguage = true }) { Text(stringResource(R.string.model_delete)) }
+                    }
+                }
+            }
             Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
                 HorizontalDivider()
                 Text(
@@ -140,6 +163,19 @@ fun ModelInhalt(
             },
         )
     }
+    if (askDeleteLanguage) {
+        AlertDialog(
+            onDismissRequest = { askDeleteLanguage = false },
+            title = { Text(stringResource(R.string.labor_delete_title, LlmModels.gemma3_4b.name)) },
+            text = { Text(stringResource(R.string.labor_delete_text)) },
+            confirmButton = {
+                TextButton(onClick = { askDeleteLanguage = false; onSprachmodellLoeschen() }) { Text(stringResource(R.string.model_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askDeleteLanguage = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     if (askDelete) {
         AlertDialog(
             onDismissRequest = { askDelete = false },
@@ -159,6 +195,6 @@ fun ModelInhalt(
 @Composable
 private fun ModelInhaltPreview() {
     KlartextTheme {
-        ModelInhalt(ModelZustand(ModelStatus.Downloading(312_000_000, 670_576_784), 670_576_784), {}, {}, {})
+        ModelInhalt(ModelZustand(ModelStatus.Downloading(312_000_000, 670_576_784), 670_576_784, sprachmodellDa = true), {}, {}, {}, {})
     }
 }

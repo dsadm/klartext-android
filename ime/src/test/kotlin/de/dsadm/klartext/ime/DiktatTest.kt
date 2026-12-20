@@ -452,6 +452,45 @@ class DiktatTest {
     }
 
     @Test
+    fun `a tap during a slow Schreibschritt inserts the verbatim text at once`() = diktat { t ->
+        settings = onDevice.copy(historyEnabled = true)
+        client = object : ChatClient {
+            override suspend fun complete(system: String, user: String): String = awaitCancellation()
+        }
+        val field = t.open(FakeField())
+        diktat.select(Mode.SAUBER)
+        t.dictate()
+        assertEquals(Phase.WORKING, phase)
+        assertTrue(diktat.state.value.skippable)
+
+        diktat.press(5_000)
+        diktat.release(5_050)
+        t.runCurrent()
+
+        assertEquals(listOf("Hallo Welt"), field.inserted)
+        assertEquals(listOf("Hallo Welt" to Mode.WOERTLICH), remembered)
+        assertEquals(Phase.IDLE, phase)
+        assertEquals(null, hint)
+        assertFalse(diktat.state.value.skippable)
+    }
+
+    @Test
+    fun `a tap while still recognising is ignored`() = diktat { t ->
+        recognizer.recognition = CompletableDeferred()
+        val field = t.open(FakeField())
+        t.dictate()
+        assertFalse(diktat.state.value.skippable)
+        diktat.press(5_000)
+        diktat.release(5_050)
+        t.runCurrent()
+        assertEquals(Phase.WORKING, phase)
+
+        recognizer.recognition!!.complete(Unit)
+        t.runCurrent()
+        assertEquals(listOf("Hallo Welt"), field.inserted)
+    }
+
+    @Test
     fun `the on-device model gets ready while the user speaks`() = diktat { t ->
         settings = onDevice
         val model = OnDeviceClient()

@@ -10,6 +10,8 @@
     <string name="mic_idle">Hold and speak</string>
     <string name="mic_listening">Listening …</string>
     <string name="mic_working">Writing …</string>
+    <string name="mic_working_skippable">Writing … Tap to insert verbatim</string>
+    <string name="mic_skip">Insert verbatim</string>
     <string name="mic_hint_local">On your device · Parakeet</string>
     <string name="mic_start">Start dictation</string>
     <string name="mic_stop">Stop dictation</string>

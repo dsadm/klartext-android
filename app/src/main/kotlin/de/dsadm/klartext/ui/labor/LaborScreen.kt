@@ -43,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.dsadm.klartext.R
+import de.dsadm.klartext.ui.common.GemmaConsentText
 import de.dsadm.klartext.designsystem.KlartextShapes
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.llm.labor.LaborReport
@@ -162,7 +163,7 @@ fun LaborInhalt(
         AlertDialog(
             onDismissRequest = { askConsent = null },
             title = { Text(stringResource(R.string.labor_consent_title, modell.model.name)) },
-            text = { Text(stringResource(R.string.labor_consent_text, size(modell.model))) },
+            text = { GemmaConsentText(size(modell.model)) },
             confirmButton = {
                 TextButton(onClick = { askConsent = null; onLaden(modell.model) }) { Text(stringResource(R.string.labor_load)) }
             },

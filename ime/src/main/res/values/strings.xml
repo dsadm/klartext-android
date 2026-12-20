@@ -11,6 +11,8 @@
     <string name="mic_idle">Halten und sprechen</string>
     <string name="mic_listening">Hört zu …</string>
     <string name="mic_working">Schreibt …</string>
+    <string name="mic_working_skippable">Schreibt … Tippen fügt wörtlich ein</string>
+    <string name="mic_skip">Wörtlich einfügen</string>
     <string name="mic_hint_local">Lokal auf dem Gerät · Parakeet</string>
     <string name="mic_start">Diktat starten</string>
     <string name="mic_stop">Diktat beenden</string>

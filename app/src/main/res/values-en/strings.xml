@@ -105,7 +105,7 @@
     <!-- Provider -->
     <string name="provider_title">Provider</string>
     <string name="provider_intro">Clean, Calm and Casual rewrite your text with an AI. Klartext uses your own provider and your own key for that.</string>
-    <string name="provider_intro_device">Sauber, Gelassen and Locker rewrite your text with an AI. With “On this device” a language model runs right on your phone, with no provider and no key.</string>
+    <string name="provider_intro_device">Clean, Calm and Casual rewrite your text with an AI. With “On this device” a language model runs right on your phone, with no provider and no key.</string>
     <string name="provider_kind">Provider</string>
     <string name="provider_none">None set up</string>
     <string name="provider_kind_custom">Own address (e.g. Ollama)</string>
@@ -296,4 +296,7 @@
     <string name="meeting_copy">Copy</string>
     <string name="meeting_copied">Copied.</string>
     <string name="meeting_share">Share</string>
+    <string name="provider_device_save_later">Once the model is loaded, you can save it as your provider.</string>
+    <string name="provider_device_model_missing">model missing</string>
+    <string name="model_language_text">The on-device language model for Clean, Calm and Casual. Takes up %1$s.</string>
 </resources>
