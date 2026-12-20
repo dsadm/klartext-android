@@ -104,7 +104,7 @@ Hinweis: Parakeet braucht ein 64-Bit-Gerät mit etwa 1,5 GB freiem RAM, das Mode
 
 | Modul | Inhalt |
 |---|---|
-| `:app` | Einstellungen und Einrichtung (Jetpack Compose) |
+| `:app` | Einstellungen und Einrichtung (Jetpack Compose); ViewModel-Tests auf der JVM über kleine Nahtstellen (`ModelFiles`, `Sealer`, `KeyVault` …) |
 | `:ime` | Die Tastatur (`InputMethodService`) |
 | `:core` | Textlogik in reinem Kotlin, mit Tests |
 | `:stt` | Spracherkennung mit sherpa-onnx, lange Audios, Meeting-Aufnahme und Sprecher-Erkennung, Modell-Download |

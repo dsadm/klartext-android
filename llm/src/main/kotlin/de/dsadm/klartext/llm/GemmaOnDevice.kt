@@ -13,7 +13,7 @@ import kotlinx.coroutines.SupervisorJob
  * The provider "Auf dem Gerät": Gemma 3 4B (see docs/adr/0001). The model is loaded on the first
  * request and freed after two idle minutes, because it takes about 5 GB of memory.
  */
-class GemmaOnDevice(context: Context) : OnDeviceModel {
+class GemmaOnDevice(context: Context) : OnDeviceModel, DeviceModelFiles {
     val store = LlmModelStore(context.applicationContext, LlmModels.gemma3_4b)
 
     private val model = OnDemand(
@@ -47,7 +47,11 @@ class GemmaOnDevice(context: Context) : OnDeviceModel {
     /** Frees the memory now, e.g. before the model file is deleted or the lab loads its own copy. */
     suspend fun release() = model.release()
 
-    suspend fun delete() {
+    override val status get() = store.status
+    override suspend fun startDownload() = store.startDownload()
+    override fun observe() = store.observe()
+
+    override suspend fun delete() {
         release()
         store.delete()
     }

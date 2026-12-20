@@ -17,12 +17,12 @@ import javax.crypto.spec.GCMParameterSpec
  * Keystore. IV and ciphertext sit in a private SharedPreferences file, which backup must
  * exclude (the Keystore key does not move to a new device). Keys are never logged.
  */
-class ProviderKeyStore(context: Context) {
+class ProviderKeyStore(context: Context) : KeyVault {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
 
     /** The stored key, or null when none is stored or it can no longer be decrypted. */
-    fun get(kind: ProviderKind): String? {
+    override fun get(kind: ProviderKind): String? {
         val stored = prefs.getString(kind.name, null) ?: return null
         return try {
             val bytes = Base64.decode(stored, Base64.NO_WRAP)
@@ -40,7 +40,7 @@ class ProviderKeyStore(context: Context) {
     }
 
     /** Stores [key] trimmed; a blank key removes the entry. */
-    fun set(kind: ProviderKind, key: String) {
+    override fun set(kind: ProviderKind, key: String) {
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return clear(kind)
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -51,12 +51,12 @@ class ProviderKeyStore(context: Context) {
         prefs.edit().putString(kind.name, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
     }
 
-    fun clear(kind: ProviderKind) {
+    override fun clear(kind: ProviderKind) {
         prefs.edit().remove(kind.name).apply()
     }
 
     /** Whether a key is stored. Cheap: does not decrypt, so a key that later fails to decrypt still counts. */
-    fun has(kind: ProviderKind): Boolean = prefs.contains(kind.name)
+    override fun has(kind: ProviderKind): Boolean = prefs.contains(kind.name)
 
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

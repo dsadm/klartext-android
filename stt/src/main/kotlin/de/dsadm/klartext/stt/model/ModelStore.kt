@@ -44,12 +44,13 @@ class ModelStore(
     val spec: ModelSpec = Parakeet.spec,
     prefsName: String = "model_downloads",
     private val downloadTitle: String = "Klartext · Sprachmodell",
-) {
+) : ModelFiles {
     private val downloadManager = context.getSystemService(DownloadManager::class.java)
     private val prefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
     private val mutex = Mutex()
     private val _status = MutableStateFlow<ModelStatus>(ModelStatus.Checking)
-    val status: StateFlow<ModelStatus> = _status.asStateFlow()
+    override val status: StateFlow<ModelStatus> = _status.asStateFlow()
+    override val totalBytes: Long get() = spec.totalBytes
 
     /**
      * Directory holding the checked model files: app-internal and outside backups. Only
@@ -63,12 +64,12 @@ class ModelStore(
         get() = context.getExternalFilesDir(null)?.let { File(it, "models/${spec.id}") }
 
     /** Cheap readiness check for the keyboard: the files were checked and copied in. */
-    val isReady: Boolean get() = prefs.getBoolean(KEY_VERIFIED, false) && directory?.let { dir ->
+    override val isReady: Boolean get() = prefs.getBoolean(KEY_VERIFIED, false) && directory?.let { dir ->
         spec.files.all { File(dir, it.name).length() == it.sizeBytes }
     } == true
 
     /** Starts (or restarts) the download of all files. */
-    suspend fun startDownload(): Unit = mutex.withLock {
+    override suspend fun startDownload(): Unit = mutex.withLock {
         val dir = downloadDirectory ?: run { _status.value = ModelStatus.Failed(ModelStatus.Reason.NO_STORAGE); return }
         val next = withContext(Dispatchers.IO) {
             // Complete downloads are still there (e.g. copying failed for lack of space): check and
@@ -114,7 +115,7 @@ class ModelStore(
      * Follows running downloads and verifies the result. Collect it while a screen shows the
      * model state; it ends once the model is ready, missing or failed.
      */
-    fun observe(): Flow<ModelStatus> = kotlinx.coroutines.flow.flow {
+    override fun observe(): Flow<ModelStatus> = kotlinx.coroutines.flow.flow {
         while (true) {
             val next = mutex.withLock { withContext(Dispatchers.IO) { poll() } }
             _status.value = next

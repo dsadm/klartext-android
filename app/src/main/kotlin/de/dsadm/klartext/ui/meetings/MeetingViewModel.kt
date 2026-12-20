@@ -8,11 +8,10 @@ import de.dsadm.klartext.meeting.Opened
 import de.dsadm.klartext.meeting.Step
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingProgress
-import de.dsadm.klartext.stt.meeting.MeetingTranscriber
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.model.ModelStatus
-import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.stt.model.ModelFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +42,9 @@ sealed interface MeetingZustand {
     data class Abschrift(val transcript: MeetingTranscript) : MeetingZustand
 }
 
+/** Parakeet for the words, the two speaker models for who speaks. */
+class MeetingModels(val speech: ModelFiles, val speakers: ModelFiles)
+
 data class MeetingSeite(
     val meeting: Meeting? = null,
     val zustand: MeetingZustand = MeetingZustand.Laedt,
@@ -60,13 +62,13 @@ data class MeetingSeite(
 @HiltViewModel
 class MeetingViewModel @Inject constructor(
     private val meetings: Meetings,
-    private val transcriber: MeetingTranscriber,
-    private val speechModel: ModelStore,
+    private val models: MeetingModels,
 ) : ViewModel() {
     private val _seite = MutableStateFlow(MeetingSeite())
     val seite: StateFlow<MeetingSeite> = _seite.asStateFlow()
 
-    private val speakerStore get() = transcriber.speakerStore
+    private val speechModel get() = models.speech
+    private val speakerStore get() = models.speakers
     private var id: String? = null
     private var job: Job? = null
     private var modelJob: Job? = null
@@ -100,7 +102,7 @@ class MeetingViewModel @Inject constructor(
             when {
                 !speech -> zustand = MeetingZustand.BrauchtSprachmodell
                 !speakers -> {
-                    zustand = MeetingZustand.BrauchtSprechermodelle(speakerStore.status.value, speakerStore.spec.totalBytes)
+                    zustand = MeetingZustand.BrauchtSprechermodelle(speakerStore.status.value, speakerStore.totalBytes)
                     followModels()
                 }
                 else -> transcribe()
@@ -129,7 +131,7 @@ class MeetingViewModel @Inject constructor(
                 if (status == ModelStatus.Ready) {
                     abschreiben()
                 } else {
-                    zustand = MeetingZustand.BrauchtSprechermodelle(status, speakerStore.spec.totalBytes)
+                    zustand = MeetingZustand.BrauchtSprechermodelle(status, speakerStore.totalBytes)
                 }
             }
         }
@@ -154,7 +156,7 @@ class MeetingViewModel @Inject constructor(
                     // A model went missing meanwhile: offer to load it again instead of a dead end.
                     MeetingTranscription.Failure.SPEECH_MODEL_MISSING -> zustand = MeetingZustand.BrauchtSprachmodell
                     MeetingTranscription.Failure.SPEAKER_MODELS_MISSING -> {
-                        zustand = MeetingZustand.BrauchtSprechermodelle(speakerStore.status.value, speakerStore.spec.totalBytes)
+                        zustand = MeetingZustand.BrauchtSprechermodelle(speakerStore.status.value, speakerStore.totalBytes)
                         followModels()
                     }
                     else -> zustand = MeetingZustand.Fehler(step.reason)

@@ -1,8 +1,6 @@
 package de.dsadm.klartext.data
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.History
 import de.dsadm.klartext.core.history.HistoryEntry
@@ -17,12 +15,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.security.GeneralSecurityException
-import java.security.KeyStore
 import java.util.UUID
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /**
  * The last texts Klartext wrote, only while the user has the history switched on.
@@ -30,8 +23,14 @@ import javax.crypto.spec.GCMParameterSpec
  * from backup like everything else. Entries older than seven days are dropped on every
  * read and write.
  */
-class HistoryStore(context: Context, private val clock: () -> Long = System::currentTimeMillis) {
-    private val file = File(context.applicationContext.filesDir, FILE_NAME)
+class HistoryStore(
+    directory: File,
+    private val sealer: Sealer = KeystoreSealer(KEY_ALIAS),
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    constructor(context: Context) : this(context.applicationContext.filesDir)
+
+    private val file = File(directory, FILE_NAME)
     private val mutex = Mutex()
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = ListSerializer(HistoryEntry.serializer())
@@ -71,10 +70,7 @@ class HistoryStore(context: Context, private val clock: () -> Long = System::cur
     private fun read(): List<HistoryEntry> {
         if (!file.isFile) return emptyList()
         return try {
-            val bytes = file.readBytes()
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
-            json.decodeFromString(serializer, String(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8))
+            json.decodeFromString(serializer, String(sealer.open(file.readBytes()), Charsets.UTF_8))
         } catch (_: GeneralSecurityException) {
             // Key gone (e.g. data restored onto another device): the old history is unreadable.
             file.delete()
@@ -90,9 +86,7 @@ class HistoryStore(context: Context, private val clock: () -> Long = System::cur
             file.delete()
             return
         }
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val sealed = cipher.iv + cipher.doFinal(json.encodeToString(serializer, entries).toByteArray(Charsets.UTF_8))
+        val sealed = sealer.seal(json.encodeToString(serializer, entries).toByteArray(Charsets.UTF_8))
         val temp = File(file.parentFile, "$FILE_NAME.tmp")
         temp.writeBytes(sealed)
         if (!temp.renameTo(file)) {
@@ -101,26 +95,8 @@ class HistoryStore(context: Context, private val clock: () -> Long = System::cur
         }
     }
 
-    private fun secretKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
-        )
-        return generator.generateKey()
-    }
-
     private companion object {
         const val FILE_NAME = "history.bin"
         const val KEY_ALIAS = "klartext_history"
-        const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val TRANSFORMATION = "AES/GCM/NoPadding"
-        const val IV_BYTES = 12
-        const val TAG_BITS = 128
     }
 }

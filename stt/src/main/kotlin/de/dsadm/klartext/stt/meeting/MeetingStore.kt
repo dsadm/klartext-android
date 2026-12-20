@@ -54,8 +54,14 @@ class MeetingAudioSource internal constructor(
  * `<id>.kmt` holds the transcript (Ticket 21), AES-GCM with the same key. After a transcript the
  * audio may be deleted while metadata and transcript stay.
  */
-class MeetingStore(context: Context) {
-    private val dir = File(context.applicationContext.filesDir, DIR)
+class MeetingStore(
+    private val dir: File,
+    /** The AES key; on the phone from the Android Keystore, in tests a key of their own. */
+    private val key: () -> SecretKey = ::keystoreKey,
+    /** Recordings being written in this process; a test passes a fresh set to play a new process. */
+    private val writing: MutableSet<String> = WRITING,
+) {
+    constructor(context: Context) : this(File(context.applicationContext.filesDir, DIR))
 
     fun audioFile(id: String) = File(dir, "$id.kma")
     private fun metaFile(id: String) = File(dir, "$id.json")
@@ -304,23 +310,25 @@ class MeetingStore(context: Context) {
         }
     }
 
-    private fun secretKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
-        )
-        return generator.generateKey()
-    }
+    private fun secretKey(): SecretKey = key()
 
     private companion object {
         /** Recordings being written in this process; shared by every MeetingStore instance. */
-        val writing: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        val WRITING: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+        fun keystoreKey(): SecretKey {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            generator.init(
+                KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build(),
+            )
+            return generator.generateKey()
+        }
 
         const val DIR = "meetings"
         const val KEY_ALIAS = "klartext_meetings"

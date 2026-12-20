@@ -9,20 +9,26 @@ import dagger.hilt.components.SingletonComponent
 import de.dsadm.klartext.ai.ProviderKeyStore
 import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.data.CrashLog
+import de.dsadm.klartext.data.ErrorRecorder
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.meeting.MeetingStore
 import de.dsadm.klartext.stt.meeting.MeetingTranscriber
+import de.dsadm.klartext.llm.DeviceModelFiles
 import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.meeting.MeetingControl
 import de.dsadm.klartext.meeting.Meetings
 import de.dsadm.klartext.meeting.ServiceMeetingControl
 import de.dsadm.klartext.meeting.StoreArchive
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
+import de.dsadm.klartext.stt.model.ModelFiles
 import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.share.FileSharedAudio
+import de.dsadm.klartext.share.SharedAudio
 import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.ui.labor.LaborUmgebung
+import de.dsadm.klartext.ui.meetings.MeetingModels
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Singleton
@@ -32,6 +38,23 @@ import javax.inject.Singleton
 object AppModule {
     @Provides
     fun meetingControl(control: ServiceMeetingControl): MeetingControl = control
+
+    @Provides
+    fun sharedAudio(audio: FileSharedAudio): SharedAudio = audio
+
+    /** The speech model (Parakeet), seen through the seam. */
+    @Provides
+    fun speechModelFiles(store: ModelStore): ModelFiles = store
+
+    @Provides
+    fun errorRecorder(crashLog: CrashLog): ErrorRecorder = crashLog
+
+    @Provides
+    fun deviceModelFiles(gemma: GemmaOnDevice): DeviceModelFiles = gemma
+
+    @Provides
+    fun meetingModels(speech: ModelStore, transcriber: MeetingTranscriber): MeetingModels =
+        MeetingModels(speech, transcriber.speakerStore)
 
     @Provides
     @Singleton

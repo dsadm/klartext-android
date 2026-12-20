@@ -10,7 +10,7 @@ import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.ai.connectionTest
 import de.dsadm.klartext.data.SettingsRepository
 import kotlinx.coroutines.Dispatchers
-import de.dsadm.klartext.llm.GemmaOnDevice
+import de.dsadm.klartext.llm.DeviceModelFiles
 import de.dsadm.klartext.llm.model.LlmModelStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,10 +49,10 @@ data class ProviderZustand(
 class ProviderViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val providers: Providers,
-    private val gemma: GemmaOnDevice,
+    private val gemma: DeviceModelFiles,
 ) : ViewModel() {
     private val state = MutableStateFlow(ProviderZustand())
-    val zustand: StateFlow<ProviderZustand> = combine(state, gemma.store.status) { s, model -> s.copy(geraetModell = model) }
+    val zustand: StateFlow<ProviderZustand> = combine(state, gemma.status) { s, model -> s.copy(geraetModell = model) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProviderZustand())
     private var observing: Job? = null
 
@@ -73,13 +73,13 @@ class ProviderViewModel @Inject constructor(
     /** Re-checks the on-device model, e.g. when the screen comes back after a download in the background. */
     fun modellVerfolgen() {
         if (observing?.isActive == true) return
-        observing = viewModelScope.launch { gemma.store.observe().collect {} }
+        observing = viewModelScope.launch { gemma.observe().collect {} }
     }
 
     /** The user agreed to download Gemma. */
     fun modellLaden() {
         viewModelScope.launch {
-            gemma.store.startDownload()
+            gemma.startDownload()
             modellVerfolgen()
         }
     }

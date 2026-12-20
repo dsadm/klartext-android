@@ -7,14 +7,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.HistoryEntry
-import de.dsadm.klartext.data.CrashLog
+import de.dsadm.klartext.data.ErrorRecorder
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.SettingsRepository
-import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.file.FileTranscription
 import de.dsadm.klartext.stt.file.TranscriptionProgress
 import de.dsadm.klartext.stt.model.ModelStatus
-import de.dsadm.klartext.stt.model.ModelStore
+import de.dsadm.klartext.stt.model.ModelFiles
 import de.dsadm.klartext.text.Fallback
 import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.text.Polished
@@ -61,18 +60,18 @@ sealed interface ShareZustand {
  */
 @HiltViewModel
 class ShareViewModel @Inject constructor(
-    private val transcriber: AudioFileTranscriber,
-    private val speechModel: ModelStore,
+    private val audio: SharedAudio,
+    private val speechModel: ModelFiles,
     private val settings: SettingsRepository,
     private val klartext: Klartext,
     private val history: HistoryStore,
-    private val crashLog: CrashLog,
+    private val crashLog: ErrorRecorder,
 ) : ViewModel() {
     private val _zustand = MutableStateFlow<ShareZustand>(ShareZustand.Checking)
     val zustand: StateFlow<ShareZustand> = _zustand.asStateFlow()
 
-    private val vadStore get() = transcriber.vadStore
-    private var uri: Uri? = null
+    private val vadStore get() = audio.vad
+    private var source: AudioSource? = null
     private var started = false
     private var heard: String? = null
     private val results = mutableMapOf<Mode, Polished>()
@@ -87,10 +86,13 @@ class ShareViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Called by the activity with the shared file; later calls (after rotation) are ignored. */
-    fun start(shared: Uri?) {
+    fun start(shared: Uri?) = startWith(shared?.let(audio::open))
+
+    /** [start] without the Uri, which can't be made on the JVM; for tests. */
+    internal fun startWith(shared: AudioSource?) {
         if (started) return
         started = true
-        uri = shared
+        source = shared
         if (shared == null) {
             _zustand.value = ShareZustand.NoAudio
             return
@@ -105,7 +107,7 @@ class ShareViewModel @Inject constructor(
     fun retry() {
         if (!awayToFix) return
         awayToFix = false
-        if (uri == null) return
+        if (source == null) return
         val ready = _zustand.value
         if (ready is ShareZustand.Ready && results.values.any { it.fallback != null }) {
             results.entries.removeAll { it.value.fallback != null }
@@ -127,7 +129,7 @@ class ShareViewModel @Inject constructor(
             when {
                 !speechReady -> _zustand.value = ShareZustand.NeedsSpeechModel
                 !vadReady -> {
-                    _zustand.value = ShareZustand.NeedsVad(vadStore.status.value, vadStore.spec.totalBytes)
+                    _zustand.value = ShareZustand.NeedsVad(vadStore.status.value, vadStore.totalBytes)
                     followVad()
                 }
                 else -> transcribe()
@@ -151,19 +153,19 @@ class ShareViewModel @Inject constructor(
                 if (status == ModelStatus.Ready) {
                     transcribe()
                 } else {
-                    _zustand.value = ShareZustand.NeedsVad(status, vadStore.spec.totalBytes)
+                    _zustand.value = ShareZustand.NeedsVad(status, vadStore.totalBytes)
                 }
             }
         }
     }
 
     private fun transcribe() {
-        val uri = uri ?: return
+        val source = source ?: return
         transcribeJob?.cancel()
         _zustand.value = ShareZustand.Working(null)
         transcribeJob = viewModelScope.launch {
             try {
-                transcriber.transcribe(uri).collect { step ->
+                source.transcribe().collect { step ->
                     when (step) {
                         is FileTranscription.Working -> _zustand.value = ShareZustand.Working(step.progress)
                         is FileTranscription.Failed -> when (step.reason) {

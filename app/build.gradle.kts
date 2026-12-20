@@ -67,6 +67,12 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+        // ViewModel tests run on the JVM; stray framework calls (e.g. Log) return defaults instead of throwing.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -96,4 +102,10 @@ dependencies {
     ksp(libs.kotlin.metadata.jvm)
 
     debugImplementation(libs.compose.ui.tooling)
+
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.datastore.preferences)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

@@ -6,7 +6,7 @@ import okhttp3.OkHttpClient
  * Entry point for the app and the keyboard: one shared HTTP client, keys from [keys].
  * Callers never handle OkHttp or the key themselves.
  */
-class Providers(private val keys: ProviderKeyStore, private val onDevice: OnDeviceModel? = null) {
+class Providers(private val keys: KeyVault, private val onDevice: OnDeviceModel? = null) {
     // Built on first use: Hilt creates Providers in the keyboard's onCreate on the main thread,
     // and OkHttp sets up TLS when it is constructed.
     private val http by lazy { OkHttpClient() }

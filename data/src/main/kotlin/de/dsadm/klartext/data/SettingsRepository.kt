@@ -50,8 +50,8 @@ data class DictationSettings(
 )
 
 /** Single source of truth for settings shared by the app and the keyboard. */
-class SettingsRepository(context: Context) {
-    private val store = context.applicationContext.settingsStore
+class SettingsRepository(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(context.applicationContext.settingsStore)
     private val json = Json { ignoreUnknownKeys = true }
 
     val settings: Flow<DictationSettings> = store.data

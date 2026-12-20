@@ -15,7 +15,7 @@ import java.util.concurrent.Executors
  * The last crash, kept only on this device so the user can copy it into a bug report.
  * Nothing is sent anywhere. Holds stack traces only, never dictated text or keys.
  */
-class CrashLog(context: Context) {
+class CrashLog(context: Context) : ErrorRecorder {
     private val app = context.applicationContext
     private val file = File(app.filesDir, "last_crash.txt")
     private val prefs by lazy { app.getSharedPreferences("crash_log", Context.MODE_PRIVATE) }
@@ -39,7 +39,7 @@ class CrashLog(context: Context) {
     }
 
     /** Notes an error the keyboard caught and survived. Returns at once; the note is written in the background. */
-    fun record(error: Throwable) {
+    override fun record(error: Throwable) {
         try {
             writer.execute {
                 try {
