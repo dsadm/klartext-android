@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.CrashLog
@@ -23,7 +24,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -42,7 +46,13 @@ sealed interface ShareZustand {
     data class Failed(val reason: FileTranscription.Failure) : ShareZustand
     data object NothingHeard : ShareZustand
     /** [text] is null while the chosen [mode] is still being rewritten. */
-    data class Ready(val mode: Mode, val text: String?, val fallback: Fallback? = null) : ShareZustand
+    data class Ready(
+        val mode: Mode,
+        val text: String?,
+        val fallback: Fallback? = null,
+        /** The provider is "Auf dem Gerät": the text does not leave the phone either. */
+        val onDevice: Boolean = false,
+    ) : ShareZustand
 }
 
 /**
@@ -70,6 +80,11 @@ class ShareViewModel @Inject constructor(
     private var transcribeJob: Job? = null
     private var rewriteJob: Job? = null
     private var vadJob: Job? = null
+    /** The user went to the setup or the provider settings; coming back retries. */
+    private var awayToFix = false
+    private val onDevice = settings.settings
+        .map { it.provider?.kind == ProviderKind.ON_DEVICE }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Called by the activity with the shared file; later calls (after rotation) are ignored. */
     fun start(shared: Uri?) {
@@ -88,6 +103,8 @@ class ShareViewModel @Inject constructor(
      * missing model, and rewrites again where a provider mode had fallen back. Other failures stay.
      */
     fun retry() {
+        if (!awayToFix) return
+        awayToFix = false
         if (uri == null) return
         val ready = _zustand.value
         if (ready is ShareZustand.Ready && results.values.any { it.fallback != null }) {
@@ -96,6 +113,11 @@ class ShareViewModel @Inject constructor(
             return
         }
         if (ready == ShareZustand.NeedsSpeechModel) prepare()
+    }
+
+    /** The screen opens the setup or the provider settings to fix something; see [retry]. */
+    fun leavingToFix() {
+        awayToFix = true
     }
 
     private fun prepare() {
@@ -157,6 +179,9 @@ class ShareViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: OutOfMemoryError) {
+                // The decoded audio did not fit into this phone's memory: in effect too long.
+                _zustand.value = ShareZustand.Failed(FileTranscription.Failure.TOO_LONG)
             } catch (e: Exception) {
                 crashLog.record(e)
                 _zustand.value = ShareZustand.Failed(FileTranscription.Failure.CORRUPT)
@@ -168,10 +193,10 @@ class ShareViewModel @Inject constructor(
     fun show(mode: Mode) {
         val heard = heard ?: return
         results[mode]?.let {
-            _zustand.value = ShareZustand.Ready(mode, it.text, it.fallback)
+            _zustand.value = ShareZustand.Ready(mode, it.text, it.fallback, onDevice.value)
             return
         }
-        _zustand.value = ShareZustand.Ready(mode, text = null)
+        _zustand.value = ShareZustand.Ready(mode, text = null, onDevice = onDevice.value)
         rewriteJob?.cancel()
         rewriteJob = viewModelScope.launch {
             try {
@@ -181,7 +206,7 @@ class ShareViewModel @Inject constructor(
                     return@launch
                 }
                 results[mode] = polished
-                _zustand.update { if (it is ShareZustand.Ready && it.mode == mode) ShareZustand.Ready(mode, polished.text, polished.fallback) else it }
+                _zustand.update { if (it is ShareZustand.Ready && it.mode == mode) it.copy(text = polished.text, fallback = polished.fallback) else it }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

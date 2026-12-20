@@ -30,6 +30,17 @@ internal class MonoCollector(private val targetRate: Int, private val maxSamples
     private var channels = 1
     private var out = FloatArray(0)
     private var size = 0
+    private var reserved = false
+
+    /**
+     * The file says how long it is: reserve room for that once, instead of growing by doubling.
+     * A 30-minute file then needs ~115 MB of floats instead of up to twice that while growing.
+     */
+    fun expect(samples: Long) {
+        if (size > 0 || samples <= 0) return
+        out = FloatArray(minOf(maxSamples.toLong(), samples + targetRate).toInt())
+        reserved = true
+    }
 
     /** Called for the first and every changed output format of the decoder. */
     fun setFormat(sampleRate: Int, channels: Int) {
@@ -45,10 +56,18 @@ internal class MonoCollector(private val targetRate: Int, private val maxSamples
         append(resampler.process(Resampler.downmix(interleaved, length, channels)))
     }
 
+    /**
+     * The collected samples. After [expect], up to one second of trailing silence may follow them,
+     * because copying a long recording just to drop the unused end would need its memory twice.
+     */
     fun finish(): FloatArray {
         resampler?.let { append(it.flush()) }
         resampler = null
-        return out.copyOf(size).also { out = FloatArray(0); size = 0 }
+        val result = if (reserved && size > 0 && out.size - size in 0..targetRate) out else out.copyOf(size)
+        out = FloatArray(0)
+        size = 0
+        reserved = false
+        return result
     }
 
     private fun append(samples: FloatArray) {

@@ -63,6 +63,7 @@ class AudioFileDecoder(
             }
             codec.start()
             val collector = MonoCollector(SpeechRecognizer.SAMPLE_RATE, maxSeconds * SpeechRecognizer.SAMPLE_RATE)
+            if (durationUs > 0) collector.expect(durationUs * SpeechRecognizer.SAMPLE_RATE / 1_000_000)
             try {
                 pump(extractor, codec, collector, durationUs, onProgress) { ensureActive() }
             } catch (e: MediaCodec.CodecException) {

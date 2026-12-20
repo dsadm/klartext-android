@@ -75,7 +75,8 @@ fun ShareScreen(
     ShareInhalt(
         zustand = zustand,
         onClose = onClose,
-        onOpen = onOpen,
+        // Only coming back from these retries; returning from the share sheet must not ask the provider again.
+        onOpen = { viewModel.leavingToFix(); onOpen(it) },
         onLoadVad = viewModel::loadVad,
         onMode = viewModel::show,
         onCopied = viewModel::used,
@@ -181,7 +182,7 @@ private fun Result(
     }
     if (zustand.mode.needsProvider) {
         Text(
-            stringResource(R.string.share_provider_note),
+            stringResource(if (zustand.onDevice) R.string.share_device_note else R.string.share_provider_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier,

@@ -195,6 +195,7 @@
     <string name="share_fallback_server">Wörtlich gelassen, weil dein Anbieter einen Fehler gemeldet hat.</string>
     <string name="share_fallback_bad_response">Wörtlich gelassen, weil die Antwort deines Anbieters nicht brauchbar war.</string>
     <string name="share_provider_note">Für diesen Modus geht der Text an deinen Anbieter, die Aufnahme nicht.</string>
+    <string name="share_device_note">Dieser Modus läuft auf dem Gerät, nichts verlässt dein Telefon.</string>
     <!-- Labor (versteckt: fünfmal auf den Schriftzug tippen) -->
     <string name="labor_title">Labor</string>
     <string name="labor_intro">Hier testest du, wie gut Gemma direkt auf deinem Gerät umschreibt. Drei Beispieldiktate laufen durch Sauber, Gelassen und Locker. Alles bleibt auf dem Gerät, nur der Modell-Download geht ins Internet.</string>

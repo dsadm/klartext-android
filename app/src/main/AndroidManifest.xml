@@ -43,8 +43,7 @@
             android:name=".share.ShareActivity"
             android:exported="true"
             android:label="@string/share_label"
-            android:taskAffinity=""
-            android:excludeFromRecents="true">
+            android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

@@ -49,6 +49,38 @@ class MonoCollectorTest {
     }
 
     @Test
+    fun `with the length known, the samples come back with at most a second of silence after them`() {
+        val collector = MonoCollector(targetRate = 16_000, maxSamples = 1_000_000)
+        collector.expect(32_000)
+        collector.setFormat(16_000, 1)
+        collector.accept(FloatArray(32_000) { 0.5f }, 32_000)
+        val mono = collector.finish()
+        assertEquals(true, mono.size in 32_000..48_000)
+        assertEquals(0.5f, mono[31_999])
+        assertEquals(0f, mono.last())
+    }
+
+    @Test
+    fun `a length that was too short still keeps all samples`() {
+        val collector = MonoCollector(targetRate = 16_000, maxSamples = 1_000_000)
+        collector.expect(100)
+        collector.setFormat(16_000, 1)
+        collector.accept(FloatArray(40_000) { 0.5f }, 40_000)
+        val mono = collector.finish()
+        assertEquals(true, mono.size >= 40_000)
+        assertEquals(0.5f, mono[39_999])
+    }
+
+    @Test
+    fun `a length far too long is trimmed to the samples`() {
+        val collector = MonoCollector(targetRate = 16_000, maxSamples = 1_000_000)
+        collector.expect(500_000)
+        collector.setFormat(16_000, 1)
+        collector.accept(FloatArray(1_000) { 0.5f }, 1_000)
+        assertEquals(1_000, collector.finish().size)
+    }
+
+    @Test
     fun `16-bit PCM is scaled to -1 to 1`() {
         val bytes = byteArrayOf(0x00, 0x80.toByte(), 0xFF.toByte(), 0x7F, 0x00, 0x00) // -32768, 32767, 0
         val floats = Pcm.int16ToFloat(java.nio.ByteBuffer.wrap(bytes))

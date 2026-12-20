@@ -186,6 +186,7 @@
     <string name="share_fallback_server">Kept verbatim because your provider reported an error.</string>
     <string name="share_fallback_bad_response">Kept verbatim because your provider\'s answer was not usable.</string>
     <string name="share_provider_note">For this mode the text goes to your provider, the recording does not.</string>
+    <string name="share_device_note">This mode runs on the device, nothing leaves your phone.</string>
     <!-- Lab (hidden: tap the wordmark five times) -->
     <string name="labor_title">Lab</string>
     <string name="labor_intro">Test how well Gemma rewrites right on your device. Three sample dictations run through Clean, Calm and Casual. Everything stays on the device, only the model download uses the internet.</string>
