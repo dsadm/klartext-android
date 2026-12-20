@@ -166,7 +166,7 @@
     <string name="history_empty">Noch nichts im Verlauf. Diktierte Texte erscheinen hier.</string>
     <string name="history_copy">Kopieren</string>
     <string name="history_copied">Kopiert.</string>
-    <string name="history_delete">Eintrag löschen</string>
+    <string name="history_delete_entry">Eintrag löschen: %1$s</string>
     <string name="history_deleted">Eintrag gelöscht.</string>
     <string name="history_off_title">Verlauf ausschalten?</string>
     <string name="history_off_text">Alle gespeicherten Texte werden sofort gelöscht.</string>

@@ -157,7 +157,7 @@
     <string name="history_empty">Nothing here yet. Dictated texts show up here.</string>
     <string name="history_copy">Copy</string>
     <string name="history_copied">Copied.</string>
-    <string name="history_delete">Delete entry</string>
+    <string name="history_delete_entry">Delete entry: %1$s</string>
     <string name="history_deleted">Entry deleted.</string>
     <string name="history_off_title">Turn off history?</string>
     <string name="history_off_text">All saved texts are deleted right away.</string>

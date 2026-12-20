@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -25,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +47,7 @@ import de.dsadm.klartext.designsystem.KlartextIcons
 import de.dsadm.klartext.ui.common.ScreenTitle
 import de.dsadm.klartext.ui.common.SettingsScaffold
 import de.dsadm.klartext.ui.common.modeLabel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -77,6 +80,13 @@ fun HistoryInhalt(
     val copied = stringResource(R.string.history_copied)
     val deleted = stringResource(R.string.history_deleted)
     val undo = stringResource(R.string.undo)
+    // Relative times ("vor 1 Minute") move on while the screen is open.
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(DateUtils.MINUTE_IN_MILLIS)
+            value = System.currentTimeMillis()
+        }
+    }
 
     SettingsScaffold(title = { ScreenTitle(stringResource(R.string.history_title)) }, onUp = onUp) { padding ->
         Box(Modifier.fillMaxSize()) {
@@ -88,9 +98,10 @@ fun HistoryInhalt(
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.history_switch)) },
                         supportingContent = { Text(stringResource(R.string.history_switch_text)) },
-                        trailingContent = { Switch(checked = zustand.eingeschaltet, onCheckedChange = null) },
+                        // Hidden until the setting is read, so it doesn't slide from off to on.
+                        trailingContent = { if (!zustand.laedt) Switch(checked = zustand.eingeschaltet, onCheckedChange = null) },
                         // toggleable, not clickable: TalkBack then says whether it is on or off.
-                        modifier = Modifier.toggleable(value = zustand.eingeschaltet, role = Role.Switch) { on ->
+                        modifier = Modifier.toggleable(value = zustand.eingeschaltet, enabled = !zustand.laedt, role = Role.Switch) { on ->
                             // Switching off deletes everything; ask first when there is something to lose.
                             if (!on && zustand.eintraege.isNotEmpty()) askOff = true else onEinschalten(on)
                         },
@@ -109,6 +120,7 @@ fun HistoryInhalt(
                 items(zustand.eintraege, key = { it.id }) { entry ->
                     HistoryRow(
                         entry = entry,
+                        now = now,
                         onCopy = {
                             scope.launch {
                                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Klartext", entry.text)))
@@ -127,7 +139,12 @@ fun HistoryInhalt(
                 }
                 if (zustand.eintraege.isNotEmpty()) {
                     item(key = "clear") {
-                        TextButton(onClick = { askClear = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        // Destructive actions in settings are gray, not in the accent color; the dialog asks first.
+                        TextButton(
+                            onClick = { askClear = true },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        ) {
                             Text(stringResource(R.string.history_clear))
                         }
                     }
@@ -158,15 +175,15 @@ fun HistoryInhalt(
 }
 
 @Composable
-private fun HistoryRow(entry: HistoryEntry, onCopy: () -> Unit, onDelete: () -> Unit) {
-    val time = DateUtils.getRelativeTimeSpanString(entry.createdAt).toString()
+private fun HistoryRow(entry: HistoryEntry, now: Long, onCopy: () -> Unit, onDelete: () -> Unit) {
+    val time = DateUtils.getRelativeTimeSpanString(entry.createdAt, maxOf(now, entry.createdAt), DateUtils.MINUTE_IN_MILLIS).toString()
     val source = stringResource(if (entry.source == HistoryEntry.Source.SHARE) R.string.history_source_share else R.string.history_source_keyboard)
     ListItem(
         headlineContent = { Text(entry.text, maxLines = 4, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text("$time · ${modeLabel(entry.mode)} · $source") },
         trailingContent = {
             IconButton(onClick = onDelete) {
-                Icon(KlartextIcons.Entfernen, contentDescription = stringResource(R.string.history_delete))
+                Icon(KlartextIcons.Entfernen, contentDescription = stringResource(R.string.history_delete_entry, "$time, ${entry.text.take(40)}"))
             }
         },
         modifier = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.history_copy), onClick = onCopy),
