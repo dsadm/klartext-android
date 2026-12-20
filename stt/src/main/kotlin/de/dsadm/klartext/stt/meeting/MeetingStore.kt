@@ -72,6 +72,8 @@ class MeetingStore(context: Context) {
         val key = secretKey() // first: a keystore error must not leave files behind
         dir.mkdirs()
         val id = UUID.randomUUID().toString()
+        // Before the first file exists, so list() can never mistake it for a crash leftover.
+        writing += id
         var out: FileOutputStream? = null
         try {
             writeMeta(id, startedAt, 0, sampleRate, finished = false)
@@ -85,6 +87,7 @@ class MeetingStore(context: Context) {
                 // already failing
             }
             delete(id)
+            writing -= id
             throw e
         }
     }
@@ -95,6 +98,7 @@ class MeetingStore(context: Context) {
      * Returns the duration, or null when it was deleted.
      */
     fun finish(id: String): Long? {
+        writing -= id
         val meta = try {
             JSONObject(metaFile(id).readText())
         } catch (_: Exception) {
@@ -241,16 +245,19 @@ class MeetingStore(context: Context) {
      */
     fun list(recordingActive: Boolean): List<Meeting> {
         val files = dir.listFiles().orEmpty()
+        // Read after listing: every file seen belongs to an id that was added before it was written.
+        val open = writing.toSet()
+        fun isOpen(file: File) = open.any { file.name.startsWith(it) }
         // Leftovers of an interrupted write, and audio or transcripts whose metadata is already gone
         // (delete() removes the metadata first). Never while recording: that file may be new.
         if (!recordingActive) {
             val metaIds = files.filter { it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }.toSet()
             val stale = System.currentTimeMillis() - STALE_TEMP_MILLIS
             files.filter { file ->
-                file.name.endsWith(".json.tmp") ||
+                !isOpen(file) && file.name.endsWith(".json.tmp") ||
                     // A transcript being saved right now is young; an old one is left from a crash.
                     (file.name.endsWith(".kmt.tmp") && file.lastModified() < stale) ||
-                    listOf(".kma", ".kmt").any { file.name.endsWith(it) && file.name.removeSuffix(it) !in metaIds }
+                    !isOpen(file) && listOf(".kma", ".kmt").any { file.name.endsWith(it) && file.name.removeSuffix(it) !in metaIds }
             }.forEach { it.delete() }
         }
         val metas = files.filter { it.name.endsWith(".json") && it.isFile }
@@ -264,7 +271,7 @@ class MeetingStore(context: Context) {
             }
             val meeting = meeting(id, json)
             if (json.optBoolean(FINISHED)) return@mapNotNull meeting
-            if (recordingActive) return@mapNotNull null
+            if (recordingActive || id in open) return@mapNotNull null
             // Cut short by the process dying: take the duration from the readable chunks.
             val duration = finish(id) ?: return@mapNotNull null
             meeting.copy(durationMillis = duration)
@@ -312,6 +319,9 @@ class MeetingStore(context: Context) {
     }
 
     private companion object {
+        /** Recordings being written in this process; shared by every MeetingStore instance. */
+        val writing: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
         const val DIR = "meetings"
         const val KEY_ALIAS = "klartext_meetings"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"

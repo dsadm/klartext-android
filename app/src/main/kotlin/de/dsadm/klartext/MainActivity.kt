@@ -1,5 +1,6 @@
 package de.dsadm.klartext
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +12,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -54,18 +59,16 @@ import de.dsadm.klartext.ui.model.ModelScreen
 class MainActivity : ComponentActivity() {
     @Inject lateinit var setupFacts: SetupFactsReader
 
+    /** A page asked for while the app is already open (notification, keyboard hint). */
+    private var request by mutableStateOf<NavKey?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // A hint in the keyboard can lead straight to the place that fixes it.
-        val target = intent.getStringExtra(AppTarget.EXTRA)?.let { name -> AppTarget.entries.firstOrNull { it.name == name } }
         val fixed: List<NavKey>? = when {
-            intent.getBooleanExtra(MeetingService.EXTRA_OPEN_MEETINGS, false) -> listOf(HomeRoute, MeetingsRoute)
-            target == AppTarget.PROVIDER -> listOf(HomeRoute, ProviderRoute)
-            target == AppTarget.SETUP -> listOf(HomeRoute, SetupRoute)
             // After rotation or process death the saved back stack wins; the start list is ignored.
             savedInstanceState != null -> listOf(HomeRoute)
-            else -> null
+            else -> requestedRoute(intent)?.let { listOf(HomeRoute, it) }
         }
         if (fixed != null) {
             show(fixed)
@@ -79,20 +82,43 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestedRoute(intent)?.let { request = it }
+    }
+
+    /** The page an intent asks for: the meetings from their notification, or where a keyboard hint leads. */
+    private fun requestedRoute(intent: Intent): NavKey? {
+        val target = intent.getStringExtra(AppTarget.EXTRA)?.let { name -> AppTarget.entries.firstOrNull { it.name == name } }
+        return when {
+            intent.getBooleanExtra(MeetingService.EXTRA_OPEN_MEETINGS, false) -> MeetingsRoute
+            target == AppTarget.PROVIDER -> ProviderRoute
+            target == AppTarget.SETUP -> SetupRoute
+            else -> null
+        }
+    }
+
     private fun show(start: List<NavKey>) {
         setContent {
             KlartextTheme {
-                Surface { KlartextNav(start) }
+                Surface { KlartextNav(start, request, onRequestDone = { request = null }) }
             }
         }
     }
 }
 
 @Composable
-private fun KlartextNav(start: List<NavKey>) {
+private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: () -> Unit) {
     val backStack = rememberNavBackStack(*start.toTypedArray())
     fun open(route: NavKey) {
         if (backStack.lastOrNull() != route) backStack.add(route)
+    }
+    LaunchedEffect(request) {
+        if (request != null) {
+            open(request)
+            onRequestDone()
+        }
     }
     fun up() {
         if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)

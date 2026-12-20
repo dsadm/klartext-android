@@ -122,7 +122,9 @@ class MeetingService : Service() {
             this, 0,
             Intent(this, MainActivity::class.java)
                 .putExtra(EXTRA_OPEN_MEETINGS, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                // SINGLE_TOP: an open app gets the request in onNewIntent instead of being recreated,
+                // which would cancel a running transcription.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val stop = PendingIntent.getService(

@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -123,8 +124,24 @@ fun MeetingInhalt(
     // without a foreground service Android throttles (or stops) the work in the background.
     if (zustand is MeetingZustand.Arbeitet) KeepScreenOn()
     var umbenennen by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Leaving cancels the transcription; a stray back swipe must not throw away an hour of work.
+    // Saving can't be cancelled anyway, so then there is nothing to ask.
+    val fragtVorAbbruch = zustand is MeetingZustand.Arbeitet && !zustand.speichert
+    var askLeave by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = fragtVorAbbruch) { askLeave = true }
+    val up = { if (fragtVorAbbruch) askLeave = true else onUp() }
 
-    SettingsScaffold(title = { ScreenTitle(stringResource(R.string.meeting_title)) }, onUp = onUp) { padding ->
+    if (askLeave && fragtVorAbbruch) {
+        AlertDialog(
+            onDismissRequest = { askLeave = false },
+            title = { Text(stringResource(R.string.meeting_leave_title)) },
+            text = { Text(stringResource(R.string.meeting_leave_text)) },
+            confirmButton = { TextButton(onClick = { askLeave = false; onUp() }) { Text(stringResource(R.string.meeting_leave_confirm)) } },
+            dismissButton = { TextButton(onClick = { askLeave = false }) { Text(stringResource(R.string.meeting_leave_stay)) } },
+        )
+    }
+
+    SettingsScaffold(title = { ScreenTitle(stringResource(R.string.meeting_title)) }, onUp = up) { padding ->
         val wide = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

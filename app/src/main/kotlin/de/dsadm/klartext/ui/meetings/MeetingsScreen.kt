@@ -1,6 +1,13 @@
 package de.dsadm.klartext.ui.meetings
 
 import android.Manifest
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.selection.toggleable
+import androidx.core.app.ActivityCompat
+import android.provider.Settings
+import android.net.Uri
+import android.content.Intent
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.text.format.DateUtils
@@ -66,9 +73,16 @@ fun MeetingsScreen(onUp: () -> Unit, onOpen: (String) -> Unit, viewModel: Meetin
     val zustand by viewModel.zustand.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var mikrofonFehlt by rememberSaveable { mutableStateOf(false) }
+    // Denied for good: Android won't ask again, only the app settings can fix it.
+    var mikrofonGesperrt by rememberSaveable { mutableStateOf(false) }
     var benachrichtigungenAus by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         benachrichtigungenAus = !NotificationManagerCompat.from(context).areNotificationsEnabled()
+        // Back from the app settings with the microphone allowed: the message has done its job.
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            mikrofonFehlt = false
+            mikrofonGesperrt = false
+        }
         viewModel.aktualisieren()
         onPauseOrDispose { }
     }
@@ -85,13 +99,28 @@ fun MeetingsScreen(onUp: () -> Unit, onOpen: (String) -> Unit, viewModel: Meetin
         benachrichtigungenAus = !NotificationManagerCompat.from(context).areNotificationsEnabled()
         val mic = result[Manifest.permission.RECORD_AUDIO]
             ?: (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-        if (mic) starten() else mikrofonFehlt = true
+        if (mic) {
+            starten()
+        } else {
+            mikrofonFehlt = true
+            val activity = context as? Activity
+            mikrofonGesperrt = activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     MeetingsInhalt(
         zustand = zustand,
         mikrofonFehlt = mikrofonFehlt,
         benachrichtigungenAus = benachrichtigungenAus,
+        onMikrofonEinstellungen = if (mikrofonGesperrt) {
+            {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
+            }
+        } else {
+            null
+        },
         onUp = onUp,
         onStarten = {
             val missing = buildList {
@@ -118,6 +147,7 @@ fun MeetingsInhalt(
     zustand: MeetingsZustand,
     mikrofonFehlt: Boolean,
     benachrichtigungenAus: Boolean,
+    onMikrofonEinstellungen: (() -> Unit)?,
     onUp: () -> Unit,
     onStarten: () -> Unit,
     onBeenden: () -> Unit,
@@ -139,6 +169,7 @@ fun MeetingsInhalt(
                     audioBehalten = zustand.audioBehalten,
                     mikrofonFehlt = mikrofonFehlt,
                     benachrichtigungenAus = benachrichtigungenAus,
+                    onMikrofonEinstellungen = onMikrofonEinstellungen,
                     onStarten = onStarten,
                     onBeenden = onBeenden,
                     modifier = Modifier.padding(16.dp),
@@ -149,7 +180,8 @@ fun MeetingsInhalt(
                     headlineContent = { Text(stringResource(R.string.meetings_keep_audio)) },
                     supportingContent = { Text(stringResource(R.string.meetings_keep_audio_summary)) },
                     trailingContent = { Switch(checked = zustand.audioBehalten, onCheckedChange = null) },
-                    modifier = Modifier.clickable(role = Role.Switch) { onAudioBehalten(!zustand.audioBehalten) },
+                    // toggleable, not clickable: TalkBack then says whether it is on or off.
+                    modifier = Modifier.toggleable(value = zustand.audioBehalten, role = Role.Switch, onValueChange = onAudioBehalten),
                 )
             }
             item(key = "header") {
@@ -195,6 +227,7 @@ private fun AufnahmeKarte(
     audioBehalten: Boolean,
     mikrofonFehlt: Boolean,
     benachrichtigungenAus: Boolean,
+    onMikrofonEinstellungen: (() -> Unit)?,
     onStarten: () -> Unit,
     onBeenden: () -> Unit,
     modifier: Modifier = Modifier,
@@ -256,6 +289,9 @@ private fun AufnahmeKarte(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
+            }
+            if (mikrofonFehlt && onMikrofonEinstellungen != null) {
+                OutlinedButton(onClick = onMikrofonEinstellungen) { Text(stringResource(R.string.setup_mic_settings)) }
             }
             Text(
                 stringResource(if (audioBehalten) R.string.meetings_privacy_keep else R.string.meetings_privacy) + if (laeuft) " " + stringResource(R.string.meetings_limit) else "",
@@ -320,6 +356,7 @@ private fun MeetingsVorschau() {
             ),
             mikrofonFehlt = false,
             benachrichtigungenAus = true,
+            onMikrofonEinstellungen = null,
             onUp = {},
             onStarten = {},
             onBeenden = {},

@@ -269,6 +269,10 @@
     <string name="meeting_stage_preparing">Wird vorbereitet …</string>
     <string name="meeting_stage_speakers">Sprecher werden erkannt …</string>
     <string name="meeting_keep_open">Lass diese Seite offen, sonst wird es sehr langsam.</string>
+    <string name="meeting_leave_title">Abschreiben abbrechen?</string>
+    <string name="meeting_leave_text">Der Fortschritt geht verloren. Die Aufnahme bleibt, du kannst später neu abschreiben.</string>
+    <string name="meeting_leave_confirm">Abbrechen</string>
+    <string name="meeting_leave_stay">Weiter abschreiben</string>
     <string name="meeting_retry">Noch mal versuchen</string>
     <string name="meeting_failed_corrupt">Die Aufnahme lässt sich nicht lesen, das Audio bleibt auf dem Gerät.</string>
     <string name="meeting_failed_no_speech">In der Aufnahme ist keine Sprache zu finden, das Audio bleibt auf dem Gerät.</string>

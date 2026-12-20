@@ -260,6 +260,10 @@
     <string name="meeting_stage_preparing">Getting ready …</string>
     <string name="meeting_stage_speakers">Finding speakers …</string>
     <string name="meeting_keep_open">Keep this page open, otherwise it gets very slow.</string>
+    <string name="meeting_leave_title">Stop transcribing?</string>
+    <string name="meeting_leave_text">The progress is lost. The recording stays, you can transcribe it again later.</string>
+    <string name="meeting_leave_confirm">Stop</string>
+    <string name="meeting_leave_stay">Keep transcribing</string>
     <string name="meeting_retry">Try again</string>
     <string name="meeting_failed_corrupt">The recording can\'t be read, the audio stays on this device.</string>
     <string name="meeting_failed_no_speech">There is no speech in the recording, the audio stays on this device.</string>
