@@ -98,7 +98,7 @@ Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 a
 # Phase 2
 
 Stand: 21.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
-Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Testversion 0.1.21 wartet auf den Gerätetest: Labor, Umschreiben, einmaliger Umzug der Modelle nach innen (#3), dazu der native Absturz aus 0.1.20, dessen Stack der Absturzbericht jetzt mitliefert.
+Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Version 0.1.22 läuft auf dem Pixel 10 Pro XL: Labor, Umschreiben und der Umzug der Modelle nach innen (#3) sind auf dem Gerät geprüft. Der native Absturz aus 0.1.20 kam aus der Sprechertrennung (R8 hatte die vom nativen Code gesuchte Callback-Methode entfernt) und ist behoben.
 
 ## Entscheidungen
 
