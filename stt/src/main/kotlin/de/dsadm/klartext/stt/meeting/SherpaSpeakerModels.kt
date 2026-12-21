@@ -33,9 +33,8 @@ class SherpaSpeakerModels(private val modelDir: File) : SpeakerDiarizer, VoiceEm
             // result), so a cancelled run can't stop here. Throwing from a JNI callback is unsafe.
             // Cancellation therefore takes effect when this block's diarization returns; the
             // pipeline checks right after it, before any transcription.
-            val segments = diarizer.processWithCallback(samples, callback = { done: Int, total: Int, _: Long ->
+            val segments = diarizer.processWithCallback(samples, callback = DiarizationProgress { done, total ->
                 if (total > 0 && isActive) onProgress(done.toFloat() / total)
-                0
             })
             segments.map { SpeakerSegment(it.start.toDouble(), it.end.toDouble(), it.speaker) }
         }
@@ -85,5 +84,22 @@ class SherpaSpeakerModels(private val modelDir: File) : SpeakerDiarizer, VoiceEm
         /** sherpa-onnx's default; larger gives fewer speakers. Only used without a fixed number. */
         const val CLUSTER_THRESHOLD = 0.5f
         val THREADS = Runtime.getRuntime().availableProcessors().coerceIn(1, 2)
+    }
+}
+
+/**
+ * Progress callback for [OfflineSpeakerDiarization.processWithCallback].
+ *
+ * sherpa-onnx looks the callback up from native code with
+ * `GetMethodID(cls, "invoke", "(IIJ)Ljava/lang/Integer;")`. A plain lambda doesn't reliably have
+ * that typed method (D8 desugaring only keeps the erased `invoke(Object, Object, Object)`, and R8
+ * drops a typed method nobody calls from Java). The lookup then fails with a pending
+ * NoSuchMethodError and ART aborts the whole process. This named class has the typed method, and
+ * stt/consumer-rules.pro keeps it.
+ */
+internal class DiarizationProgress(private val report: (done: Int, total: Int) -> Unit) : (Int, Int, Long) -> Int {
+    override fun invoke(done: Int, total: Int, arg: Long): Int {
+        report(done, total)
+        return 0
     }
 }
