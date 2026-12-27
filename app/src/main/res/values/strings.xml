@@ -145,6 +145,8 @@
     <string name="provider_footer_device">Der Text bleibt auf diesem Gerät. Das Modell kommt einmal von Hugging Face und liegt danach geprüft im privaten Speicher der App.</string>
 
     <!-- Absturzbericht -->
+    <string name="privacy_title">Datenschutz</string>
+    <string name="privacy_summary">Was Klartext speichert und was dein Gerät verlässt</string>
     <string name="crash_title">Letzter Absturz</string>
     <string name="crash_summary">Bericht ansehen und kopieren</string>
     <string name="crash_text">Dieser Bericht bleibt auf deinem Gerät. Kopiere ihn, wenn du einen Fehler melden willst. Er enthält keinen diktierten Text und keine Schlüssel.</string>

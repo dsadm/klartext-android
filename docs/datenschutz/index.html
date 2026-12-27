@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klartext – Datenschutz / Privacy</title>
+<style>
+:root{color-scheme:light dark}
+body{font:17px/1.6 system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:2rem 1rem;background:#F6F5F0;color:#111114}
+h1,h2{line-height:1.25}h2{margin-top:2rem;font-size:1.2rem}a{color:inherit}hr{margin:3rem 0}
+@media(prefers-color-scheme:dark){body{background:#111114;color:#F6F5F0}}
+</style>
+</head>
+<body>
+<p><a href="#en">English version below</a></p>
+<h1>Datenschutzerklärung für Klartext</h1>
+<p>Stand: 27. Dezember 2026. Sie gilt für die Android-App Klartext (<code>de.dsadm.klartext</code>). Verantwortlich ist David Schwarting.</p>
+<p><strong>Kurz gesagt:</strong> Dein Audio verlässt das Gerät nie. Text geht nur dann an einen KI-Anbieter, wenn du selbst einen einrichtest. Wir betreiben keinen Server, und bei uns kommen keine Daten aus der App an.</p>
+
+<h2>Mikrofon und Audio</h2>
+<p>Klartext nutzt das Mikrofon nur, wenn du ein Diktat oder eine Meeting-Aufnahme startest. Eine Meeting-Aufnahme läuft auch bei ausgeschaltetem Bildschirm weiter; solange zeigt Klartext eine Benachrichtigung mit Stopp-Knopf. Die Spracherkennung und die Trennung der Sprecher laufen auf dem Gerät. Audiodateien, die du mit Klartext teilst, werden nur gelesen und nicht gespeichert.</p>
+
+<h2>Text an einen KI-Anbieter</h2>
+<p>Die Modi Sauber, Gelassen und Locker schreiben deinen Text um. Richtest du dafür einen Cloud-Anbieter ein (OpenAI, Anthropic, Google Gemini, Mistral, OpenRouter oder eine eigene Adresse), sendet Klartext den erkannten Text zusammen mit deinem API-Schlüssel direkt dorthin. Audio und der übrige Inhalt des Textfelds werden nicht gesendet. Was der Anbieter mit dem Text macht und wie lange er ihn speichert, regelt dessen Datenschutzerklärung.</p>
+<p>Die Verbindung ist verschlüsselt (HTTPS). Ausnahme: ein eigener Server auf dem Gerät selbst oder im Heimnetz unter <code>.local</code>, den du ohne HTTPS einträgst.</p>
+<p>Im Modus Wörtlich und mit dem Sprachmodell „Auf dem Gerät“ wird kein Text gesendet.</p>
+
+<h2>Downloads der Modelle</h2>
+<p>Die Modelle lädt Klartext nach deiner Zustimmung von Hugging Face und GitHub. Dabei sehen diese Dienste wie bei jedem Download technische Daten, zum Beispiel deine IP-Adresse.</p>
+
+<h2>Was auf dem Gerät gespeichert wird</h2>
+<ul>
+<li><strong>Einstellungen und Wörterbuch:</strong> bis du sie änderst oder die App deinstallierst.</li>
+<li><strong>API-Schlüssel:</strong> verschlüsselt, bis du den Anbieter entfernst.</li>
+<li><strong>Verlauf:</strong> standardmäßig aus. Eingeschaltet liegen deine Texte verschlüsselt auf dem Gerät und werden nach 7 Tagen gelöscht. Du kannst sie jederzeit selbst löschen.</li>
+<li><strong>Meetings:</strong> Die Aufnahme liegt verschlüsselt auf dem Gerät und wird nach erfolgreicher Abschrift gelöscht, außer du schaltest „Audio behalten“ ein. Die verschlüsselte Abschrift bleibt, bis du sie löschst.</li>
+<li><strong>Absturzbericht:</strong> der letzte Fehler, nur auf dem Gerät. Er wird nicht automatisch gesendet.</li>
+</ul>
+<p>Klartext nimmt nicht am Android-Backup teil. Wenn du die App deinstallierst, werden alle diese Daten gelöscht.</p>
+<p>Kann ein fertiger Text nicht mehr ins Textfeld eingefügt werden, legt Klartext ihn als vertraulich markiert in die Zwischenablage.</p>
+
+<h2>Keine Werbung, kein Tracking</h2>
+<p>Klartext enthält keine Werbung, keine Analysedienste und kein Benutzerkonto. Wir verkaufen keine Daten.</p>
+
+<h2>Google Play</h2>
+<p>Installierst du Klartext über Google Play, verarbeitet Google dabei eigene Daten, etwa zu Installationen und Abstürzen. Dafür gilt die Datenschutzerklärung von Google.</p>
+
+<h2>Fragen</h2>
+<p>Fragen zum Datenschutz kannst du über die <a href="https://github.com/dsadm/klartext-android/issues">Projektseite auf GitHub</a> stellen (öffentlich, bitte keine privaten Daten hineinschreiben) oder an die Kontaktadresse im Google-Play-Eintrag senden.</p>
+
+<hr>
+<div lang="en" id="en">
+<h1>Klartext privacy policy</h1>
+<p>Last updated: 27 December 2026. This policy covers the Android app Klartext (<code>de.dsadm.klartext</code>). The developer is David Schwarting.</p>
+<p><strong>In short:</strong> your audio never leaves your device. Text goes to an AI provider only if you set one up yourself. We run no server and receive no data from the app.</p>
+
+<h2>Microphone and audio</h2>
+<p>Klartext uses the microphone only when you start a dictation or a meeting recording. A meeting recording continues while the screen is off; during that time Klartext shows a notification with a stop button. Speech recognition and speaker separation run on your device. Audio files you share with Klartext are only read, not stored.</p>
+
+<h2>Text sent to an AI provider</h2>
+<p>The Clean, Calm and Casual modes rewrite your text. If you set up a cloud provider for them (OpenAI, Anthropic, Google Gemini, Mistral, OpenRouter or your own address), Klartext sends the recognised text and your API key directly to that provider. Audio and the other content of the text field are not sent. The provider's own privacy policy governs how it uses the text and how long it keeps it.</p>
+<p>The connection is encrypted (HTTPS). The exception is your own server on the device itself or on your home network under <code>.local</code>, if you enter it without HTTPS.</p>
+<p>Verbatim mode and the on-device language model send no text.</p>
+
+<h2>Model downloads</h2>
+<p>With your consent, Klartext downloads its models from Hugging Face and GitHub. As with any download, these services see technical data such as your IP address.</p>
+
+<h2>What is stored on your device</h2>
+<ul>
+<li><strong>Settings and dictionary:</strong> until you change them or uninstall the app.</li>
+<li><strong>API key:</strong> encrypted, until you remove the provider.</li>
+<li><strong>History:</strong> off by default. When on, your texts are stored encrypted on the device and deleted after 7 days. You can delete them yourself at any time.</li>
+<li><strong>Meetings:</strong> the recording is stored encrypted on the device and deleted once it has been transcribed, unless you turn on keeping the audio. The encrypted transcript stays until you delete it.</li>
+<li><strong>Crash report:</strong> the last error, on the device only. It is never sent automatically.</li>
+</ul>
+<p>Klartext is excluded from Android backup. Uninstalling the app deletes all of this data.</p>
+<p>If a finished text can no longer be inserted into the text field, Klartext places it on the clipboard, marked as sensitive.</p>
+
+<h2>No ads, no tracking</h2>
+<p>Klartext contains no ads, no analytics and no user account. We do not sell data.</p>
+
+<h2>Google Play</h2>
+<p>If you install Klartext through Google Play, Google processes data of its own, for example about installs and crashes. Google's privacy policy applies to that.</p>
+
+<h2>Questions</h2>
+<p>You can ask privacy questions on the <a href="https://github.com/dsadm/klartext-android/issues">project page on GitHub</a> (public, so please leave out private data) or write to the contact address in the Google Play listing.</p>
+</div>
+</body>
+</html>

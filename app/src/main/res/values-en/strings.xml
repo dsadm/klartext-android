@@ -135,6 +135,8 @@
     <string name="provider_footer">Only the recognized text goes to your provider, never the audio and never the rest of the text in the field. The key is stored encrypted on this device and is not backed up.</string>
     <string name="provider_footer_device">The text stays on this device. The model comes once from Hugging Face and is then kept, checked, in the app\'s private storage.</string>
 
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_summary">What Klartext stores and what leaves your device</string>
     <!-- Crash report -->
     <string name="crash_title">Last crash</string>
     <string name="crash_summary">View and copy the report</string>

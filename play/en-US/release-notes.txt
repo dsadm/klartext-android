@@ -1,0 +1,1 @@
+First test version on Google Play. Please try dictation, sharing voice messages and meetings, and report anything that does not work.

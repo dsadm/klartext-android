@@ -1,0 +1,36 @@
+Klartext ist eine Diktier-Tastatur. Halte den Mikrofon-Knopf, sprich und lass los: Dein Text steht an der Cursorposition, in jeder App.
+
+Die Spracherkennung läuft auf deinem Gerät. Dein Audio verlässt es nie.
+
+DIKTIEREN
+• Knopf halten und sprechen oder einmal tippen zum Starten und Stoppen
+• Zahlen, Uhrzeiten und E-Mail-Adressen werden richtig geschrieben
+• Wörterbuch für Namen, Fachbegriffe und feste Ersetzungen
+• In Passwortfeldern wird nie diktiert
+
+VIER MODI
+• Wörtlich: genau das Gesagte
+• Sauber: ohne Füllwörter, mit Satzzeichen
+• Gelassen: aus Ärger wird eine ruhige Nachricht
+• Locker: lockerer Ton, auf Wunsch mit Emojis
+Du kannst für jede App einen eigenen Modus festlegen.
+
+Wörtlich funktioniert ohne weitere Einrichtung. Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Dafür brauchst du einen API-Schlüssel eines Anbieters (OpenAI, Anthropic, Google Gemini, Mistral oder OpenRouter), einen eigenen Server oder das Sprachmodell auf dem Gerät. Beim Anbieter können Kosten entstehen.
+
+SPRACHNACHRICHTEN ABSCHREIBEN
+Teile eine Sprachnachricht oder Audiodatei mit Klartext und lies sie als Text.
+
+MEETINGS IM RAUM
+Nimm ein Gespräch auf und lass es auf dem Gerät abschreiben, getrennt nach Sprechern. Bitte hole vor der Aufnahme das Einverständnis aller Beteiligten ein.
+
+DATENSCHUTZ
+• Keine Werbung, kein Tracking, kein Konto
+• Nur erkannter Text geht an einen Anbieter, und nur, wenn du einen einrichtest
+• Der Verlauf ist standardmäßig aus
+
+VORAUSSETZUNGEN
+• Einmaliger Download des Sprachmodells, etwa 670 MB
+• 64-Bit-Gerät mit etwa 1,5 GB freiem Arbeitsspeicher
+• Das Sprachmodell auf dem Gerät braucht weitere 2,5 GB Speicherplatz und deutlich mehr Arbeitsspeicher
+
+Klartext ist Open Source (MIT-Lizenz).

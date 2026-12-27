@@ -1,0 +1,36 @@
+Klartext is a dictation keyboard. Hold the microphone button, speak and let go: your text appears at the cursor, in any app.
+
+Speech recognition runs on your device. Your audio never leaves it.
+
+DICTATE
+• Hold the button and speak, or tap once to start and stop
+• Numbers, times and email addresses are written correctly
+• Dictionary for names, technical terms and fixed replacements
+• Never dictates into password fields
+
+FOUR MODES
+• Verbatim: exactly what you said
+• Clean: no filler words, proper punctuation
+• Calm: turns anger into a calm message
+• Casual: a relaxed tone, with emojis if you like
+You can choose a mode for each app.
+
+Verbatim works without further setup. Clean, Calm and Casual rewrite your text with AI. For these you need an API key from a provider (OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter), your own server, or the on-device language model. Your provider may charge you.
+
+TRANSCRIBE VOICE MESSAGES
+Share a voice message or audio file with Klartext and read it as text.
+
+MEETINGS IN THE ROOM
+Record a conversation and have it transcribed on your device, separated by speaker. Please get everyone's consent before you record.
+
+PRIVACY
+• No ads, no tracking, no account
+• Only recognised text goes to a provider, and only if you set one up
+• History is off by default
+
+REQUIREMENTS
+• One-time speech model download, about 670 MB
+• 64-bit device with about 1.5 GB of free memory
+• The on-device language model needs another 2.5 GB of storage and much more memory
+
+Klartext is open source (MIT licence).

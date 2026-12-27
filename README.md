@@ -43,6 +43,8 @@ Klartext nimmt ein Gespräch im Raum auf (auch über Stunden), mit Benachrichtig
 
 ## Datenschutz
 
+Die vollständige Erklärung steht in [docs/datenschutz/index.html](docs/datenschutz/index.html).
+
 - **Audio verlässt das Gerät nie.** Diktate, geteilte Sprachnachrichten und Meetings werden auf dem Gerät abgeschrieben.
 - **Zum Anbieter geht nur Text**, und nur in den Modi Sauber, Gelassen und Locker mit einem Cloud-Anbieter: der erkannte Text, nie das Audio, nie der übrige Text im Feld. Mit „Auf dem Gerät“ geht gar nichts weg.
 - **API-Keys** liegen verschlüsselt auf dem Gerät (Schlüssel im Android Keystore) und kommen nicht ins Backup.
@@ -83,7 +85,7 @@ Voraussetzungen: JDK 21, Android SDK mit Platform 37.2.
 ./gradlew test              # Unit-Tests
 ```
 
-Releases baut GitHub Actions: ein Tag wie `v0.1.1` pushen, der Workflow testet, baut eine signierte APK und hängt sie ans Release (z. B. für Obtainium). Der Signaturschlüssel liegt nur als Repository-Secret vor, nie im Repo.
+Releases baut GitHub Actions: ein Tag wie `v0.1.1` pushen, der Workflow testet, baut eine signierte APK und hängt sie ans Release (z. B. für Obtainium). Der Signaturschlüssel liegt nur als Repository-Secret vor, nie im Repo. Dasselbe Release baut auch das App-Bundle für den Play Store; Anleitung für den geschlossenen Test: [docs/play-store.md](docs/play-store.md).
 
 ### Eigener Server (Ollama, LM Studio)
 

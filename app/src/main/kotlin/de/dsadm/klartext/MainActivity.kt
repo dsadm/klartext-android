@@ -1,7 +1,10 @@
 package de.dsadm.klartext
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -110,6 +115,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: () -> Unit) {
+    val context = LocalContext.current
     val backStack = rememberNavBackStack(*start.toTypedArray())
     fun open(route: NavKey) {
         if (backStack.lastOrNull() != route) backStack.add(route)
@@ -147,6 +153,7 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
                         HomeZiel.HISTORY -> open(HistoryRoute)
                         HomeZiel.MEETINGS -> open(MeetingsRoute)
                         HomeZiel.LABOR -> open(LaborRoute)
+                        HomeZiel.PRIVACY -> openPrivacyPolicy(context)
                         HomeZiel.CRASH -> Unit // shown as a dialog on the overview
                     }
                 })
@@ -163,6 +170,18 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
             entry<MeetingRoute> { route -> MeetingScreen(id = route.id, onUp = ::up, onModel = { open(ModelRoute) }) }
         },
     )
+}
+
+/** Google Play asks for the privacy policy inside the app; this is the same page the store listing links to. */
+private const val PRIVACY_URL = "https://dsadm.github.io/klartext-android/datenschutz/"
+
+private fun openPrivacyPolicy(context: Context) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_URL.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        // No browser: show the address, so it can be opened elsewhere.
+        Toast.makeText(context, PRIVACY_URL, Toast.LENGTH_LONG).show()
+    }
 }
 
 private const val SLIDE_MILLIS = 300

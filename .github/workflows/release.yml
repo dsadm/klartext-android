@@ -44,7 +44,7 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > "$signing/keystore.properties"
-          KLARTEXT_SIGNING="$signing/keystore.properties" ./gradlew :app:assembleRelease -Pklartext.version="${GITHUB_REF_NAME#v}"
+          KLARTEXT_SIGNING="$signing/keystore.properties" ./gradlew :app:assembleRelease :app:bundleRelease -Pklartext.version="${GITHUB_REF_NAME#v}"
           rm -rf "$signing"
 
       - name: Signatur prüfen
@@ -54,6 +54,14 @@ jobs:
 
       - name: Native Namen im Release-Build prüfen
         run: bash scripts/check-release-dex.sh app/build/outputs/apk/release/app-release.apk
+
+      # For the Play Console; a run artifact, because nobody can install a bundle from the release page.
+      - name: App-Bundle für den Play Store ablegen
+        uses: actions/upload-artifact@v7
+        with:
+          name: klartext-play-bundle
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
 
       - name: Release anlegen
         env:
