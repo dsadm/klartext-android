@@ -1,0 +1,21 @@
+# Members that native code finds by name and JNI signature, checked by scripts/check-release-dex.sh
+# against the release APK. Format: <class descriptor> <name> <dex type>. Add a line for every new
+# callback, config class field or native method that crosses JNI.
+
+# llama.cpp bridge (llm/src/main/cpp/klartext_llm.cpp derives its symbols from these names)
+Lde/dsadm/klartext/llm/LlamaBridge; nativeBackendInit ()Ljava/lang/String;
+Lde/dsadm/klartext/llm/LlamaBridge; nativeLoad (Ljava/lang/String;II)J
+Lde/dsadm/klartext/llm/LlamaBridge; nativeComplete (JJLjava/lang/String;Ljava/lang/String;IFI[J)[B
+Lde/dsadm/klartext/llm/LlamaBridge; nativeCancel (JJ)V
+Lde/dsadm/klartext/llm/LlamaBridge; nativeFree (J)V
+
+# sherpa-onnx diarization progress callback: GetMethodID(cls, "invoke", "(IIJ)Ljava/lang/Integer;")
+Lde/dsadm/klartext/stt/meeting/DiarizationProgress; invoke (IIJ)Ljava/lang/Integer;
+
+# sherpa-onnx reads its config classes field by field (GetFieldID); a sample per config tree
+Lcom/k2fsa/sherpa/onnx/OfflineSpeakerDiarizationConfig; segmentation Lcom/k2fsa/sherpa/onnx/OfflineSpeakerSegmentationModelConfig;
+Lcom/k2fsa/sherpa/onnx/OfflineSpeakerDiarizationConfig; minDurationOn F
+Lcom/k2fsa/sherpa/onnx/OfflineRecognizerConfig; decodingMethod Ljava/lang/String;
+Lcom/k2fsa/sherpa/onnx/OfflineTransducerModelConfig; encoder Ljava/lang/String;
+Lcom/k2fsa/sherpa/onnx/SileroVadModelConfig; model Ljava/lang/String;
+Lcom/k2fsa/sherpa/onnx/SpeakerEmbeddingExtractorConfig; model Ljava/lang/String;

@@ -25,3 +25,26 @@ jobs:
 
       - name: Tests und Debug-Build
         run: ./gradlew test assembleDebug
+
+  # R8 only runs in the release build, so a debug build cannot catch a missing keep rule.
+  release-dex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37.2 build-tools;37.0.0 platform-tools ndk;30.0.16248370 cmake;4.1.2"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Release-Build (unsigniert)
+        run: ./gradlew :app:assembleRelease
+
+      - name: Native Namen im Release-Build prüfen
+        run: bash scripts/check-release-dex.sh

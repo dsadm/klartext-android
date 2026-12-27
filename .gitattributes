@@ -1,0 +1,2 @@
+# Bash runs these; CRLF from a Windows checkout would break them.
+scripts/** text eol=lf
