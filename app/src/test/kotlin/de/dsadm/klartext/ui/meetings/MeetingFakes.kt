@@ -4,6 +4,7 @@ import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.meeting.MeetingArchive
 import de.dsadm.klartext.meeting.Meetings
 import de.dsadm.klartext.stt.meeting.Meeting
+import de.dsadm.klartext.stt.meeting.MeetingSummary
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.model.ModelFiles
@@ -19,6 +20,7 @@ import java.io.IOException
 class MemoryArchive : MeetingArchive {
     val meetings = mutableMapOf<String, Meeting>()
     val transcripts = mutableMapOf<String, MeetingTranscript?>()
+    val summaries = mutableMapOf<String, MeetingSummary>()
     var saveFails = false
 
     fun add(id: String, audio: Boolean = true, transcript: MeetingTranscript? = null) {
@@ -35,6 +37,11 @@ class MemoryArchive : MeetingArchive {
         if (saveFails) throw IOException("disk full")
         transcripts[id] = transcript
         meetings[id] = meetings.getValue(id).copy(hasTranscript = true)
+    }
+    override suspend fun summary(id: String) = summaries[id]
+    override suspend fun saveSummary(id: String, summary: MeetingSummary) {
+        if (saveFails) throw IOException("disk full")
+        summaries[id] = summary
     }
     override suspend fun deleteAudio(id: String) {
         meetings[id] = meetings.getValue(id).copy(hasAudio = false)

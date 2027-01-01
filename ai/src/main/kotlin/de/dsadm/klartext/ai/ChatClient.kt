@@ -29,9 +29,16 @@ interface OnDeviceModel {
 object ChatClients {
     /**
      * The client for [config]. [http] is shared by the app; keyboard timeouts are applied on
-     * top (connect 10 s, whole call 30 s). A blank [apiKey] counts as none.
+     * top (connect 10 s, whole call 30 s), or with [patient] those for long texts the user waits
+     * for in the app (whole call 5 min). A blank [apiKey] counts as none.
      */
-    fun create(config: ProviderConfig, apiKey: String?, http: OkHttpClient, onDevice: OnDeviceModel? = null): ChatClient {
+    fun create(
+        config: ProviderConfig,
+        apiKey: String?,
+        http: OkHttpClient,
+        onDevice: OnDeviceModel? = null,
+        patient: Boolean = false,
+    ): ChatClient {
         if (config.kind.apiFamily == ApiFamily.ON_DEVICE) {
             return onDevice?.takeIf { it.isReady }?.client ?: failing(ProviderError.ModelMissing)
         }
@@ -40,12 +47,7 @@ object ChatClients {
         // Like Blitztext: a key never crosses the network unencrypted.
         if (key != null && isInsecureAddress(config.baseUrl)) return failing(ProviderError.CleartextNotAllowed)
 
-        val transport = JsonTransport(
-            http.newBuilder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .callTimeout(30, TimeUnit.SECONDS)
-                .build(),
-        )
+        val transport = JsonTransport(http(http, patient))
         return when (config.kind.apiFamily) {
             ApiFamily.CHAT_COMPLETIONS -> ChatCompletionsClient(transport, config, key)
             ApiFamily.ANTHROPIC_MESSAGES -> AnthropicClient(transport, config, key.orEmpty())
@@ -53,6 +55,13 @@ object ChatClients {
             ApiFamily.ON_DEVICE -> error("handled above")
         }
     }
+
+    internal fun http(http: OkHttpClient, patient: Boolean): OkHttpClient = http.newBuilder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(if (patient) 300 else 30, TimeUnit.SECONDS)
+        // The answer comes in one piece at the end, so a patient call must bear the silence.
+        .apply { if (patient) readTimeout(300, TimeUnit.SECONDS) }
+        .build()
 
     private fun failing(error: ProviderError) = ChatClient { _, _ -> throw ProviderException(error) }
 

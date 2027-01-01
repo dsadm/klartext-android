@@ -37,7 +37,8 @@ internal class AnthropicClient(
         }
         val json = transport.post(trimmedBase(config.baseUrl) + "/messages", headers, body)
 
-        if (json.string("stop_reason") == "refusal") throw ProviderException(ProviderError.BadResponse)
+        // Declined, or cut off at the token limit, so that the end of the text is missing.
+        if (json.string("stop_reason") in setOf("refusal", "max_tokens")) throw ProviderException(ProviderError.BadResponse)
         val text = json.array("content").orEmpty()
             .mapNotNull { it as? JsonObject }
             .filter { it.string("type") == "text" }

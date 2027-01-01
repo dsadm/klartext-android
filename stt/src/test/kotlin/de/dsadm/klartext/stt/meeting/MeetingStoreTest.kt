@@ -85,4 +85,49 @@ class MeetingStoreTest {
         assertEquals(null, store.finish(id))
         assertEquals(emptyList<Meeting>(), store.list(recordingActive = false))
     }
+
+    private fun MeetingStore.finished(): String {
+        val (id, writer) = create(startedAt = 1_000, sampleRate = 16_000)
+        writer.twoSeconds()
+        writer.close()
+        finish(id)
+        return id
+    }
+
+    @Test
+    fun `a summary is sealed on disk, read back and replaced`() {
+        val store = store()
+        val id = store.finished()
+        assertEquals(null, store.summary(id))
+        store.saveSummary(id, MeetingSummary("Anna holt das Angebot ein.", createdAt = 7, names = mapOf(0 to "Anna")))
+
+        assertEquals(MeetingSummary("Anna holt das Angebot ein.", 7, mapOf(0 to "Anna")), store.summary(id))
+        assertFalse("Angebot" in File(dir, "$id.kms").readBytes().toString(Charsets.ISO_8859_1))
+
+        store.saveSummary(id, MeetingSummary("Neu.", createdAt = 8))
+        assertEquals(MeetingSummary("Neu.", 8), store.summary(id))
+        assertFalse(File(dir, "$id.kms.tmp").exists())
+    }
+
+    @Test
+    fun `a summary belongs to its meeting and can't pass for another one's`() {
+        val store = store()
+        val (a, b) = store.finished() to store.finished()
+        store.saveSummary(a, MeetingSummary("A", 1))
+        File(dir, "$a.kms").copyTo(File(dir, "$b.kms"))
+        assertEquals(null, store.summary(b))
+    }
+
+    @Test
+    fun `a summary goes with its meeting, and one without a meeting is cleared away`() {
+        val store = store()
+        val id = store.finished()
+        store.saveSummary(id, MeetingSummary("A", 1))
+        store.delete(id)
+        assertFalse(File(dir, "$id.kms").exists())
+
+        File(dir, "verwaist.kms").writeText("x")
+        store.list(recordingActive = false)
+        assertFalse(File(dir, "verwaist.kms").exists())
+    }
 }

@@ -1,6 +1,14 @@
 package de.dsadm.klartext.ui.meetings
 
+import de.dsadm.klartext.ai.ChatClient
+import de.dsadm.klartext.ai.ProviderConfig
+import de.dsadm.klartext.ai.ProviderError
+import de.dsadm.klartext.ai.ProviderException
+import de.dsadm.klartext.ai.ProviderKind
+import de.dsadm.klartext.meeting.Summaries
+import de.dsadm.klartext.meeting.SummaryFailure
 import de.dsadm.klartext.stt.meeting.MeetingProgress
+import de.dsadm.klartext.stt.meeting.MeetingSummary
 import de.dsadm.klartext.stt.meeting.MeetingStage
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
@@ -37,8 +45,89 @@ class MeetingViewModelTest {
 
     private val heard = flowOf<MeetingTranscription>(MeetingTranscription.Done(listOf(SpeakerTurn(0, "Hallo zusammen"))))
 
+    private val asked = mutableListOf<String>()
+    private var answer: suspend () -> String = { "Zusammenfassung\nAlles gut." }
+
+    private fun viewModel(transcription: kotlinx.coroutines.flow.Flow<MeetingTranscription> = heard) = MeetingViewModel(
+        meetings(archive, settings, errors) { _, _ -> transcription },
+        MeetingModels(speech, speakers),
+        Summaries(
+            archive,
+            settings::current,
+            chatClient = { ChatClient { _, user -> asked += user; answer() } },
+            recordError = { errors += it },
+            now = { 9 },
+        ),
+        settings,
+    )
+
+    private val namen = listOf("Sprecher 1", "Sprecher 2")
+    private val alt = MeetingSummary("Alt.", 1)
+
+    /** A Meeting that is transcribed, maybe summarized before, with OpenAI set up. */
+    private suspend fun transcribed(summary: MeetingSummary? = null): MeetingViewModel {
+        settings.setProvider(ProviderConfig(ProviderKind.OPENAI))
+        archive.add("m", audio = false, transcript = MeetingTranscript(listOf(SpeakerTurn(0, "Hallo zusammen")), 5))
+        summary?.let { archive.summaries["m"] = it }
+        val vm = main.keep(viewModel())
+        vm.open("m")
+        vm.seite.awaitFirst { it.zustand is MeetingZustand.Abschrift }
+        return vm
+    }
+
+    @Test
+    fun `nothing is summarized or sent by itself, and a saved summary shows`() = runTest {
+        val vm = transcribed(alt)
+        assertEquals(Zusammenfassung(alt), vm.seite.value.zusammenfassung)
+        assertEquals(0, asked.size)
+    }
+
+    @Test
+    fun `the first time it asks, and only consent sends the transcript`() = runTest {
+        val vm = transcribed()
+        vm.zusammenfassen(namen)
+        vm.seite.awaitFirst { it.zusammenfassung.frage == ProviderConfig(ProviderKind.OPENAI) }
+        vm.ablehnen()
+        assertEquals(Zusammenfassung(), vm.seite.value.zusammenfassung)
+        assertEquals(0, asked.size)
+
+        vm.zusammenfassen(namen)
+        vm.seite.awaitFirst { it.zusammenfassung.frage != null }
+        vm.zustimmen(namen)
+        val done = vm.seite.awaitFirst { it.zusammenfassung.text != null }.zusammenfassung
+        assertEquals(Zusammenfassung(MeetingSummary("Zusammenfassung\nAlles gut.", 9)), done)
+        assertEquals(listOf("Sprecher 1: Hallo zusammen"), asked)
+
+        // Agreed once: no further question.
+        answer = { "Neu." }
+        vm.zusammenfassen(namen)
+        vm.seite.awaitFirst { it.zusammenfassung.text?.text == "Neu." }
+    }
+
+    @Test
+    fun `a failed new summary keeps the earlier one and says why`() = runTest {
+        val vm = transcribed(alt)
+        settings.allowMeetings(ProviderConfig(ProviderKind.OPENAI))
+        answer = { throw ProviderException(ProviderError.Network) }
+        vm.zusammenfassen(namen)
+        val now = vm.seite.awaitFirst { it.zusammenfassung.fehler != null }.zusammenfassung
+        assertEquals(Zusammenfassung(alt, fehler = SummaryFailure.Provider(ProviderError.Network)), now)
+    }
+
+    @Test
+    fun `cancelling a summary keeps the earlier one`() = runTest {
+        val vm = transcribed(alt)
+        settings.allowMeetings(ProviderConfig(ProviderKind.OPENAI))
+        answer = { awaitCancellation() }
+        vm.zusammenfassen(namen)
+        vm.seite.awaitFirst { it.zusammenfassung.laeuft }
+        vm.zusammenfassungAbbrechen()
+        assertEquals(Zusammenfassung(alt), vm.seite.value.zusammenfassung)
+        assertEquals(alt, archive.summaries["m"])
+    }
+
     private suspend fun opened(transcription: kotlinx.coroutines.flow.Flow<MeetingTranscription> = heard): MeetingViewModel {
-        val vm = main.keep(MeetingViewModel(meetings(archive, settings, errors) { _, _ -> transcription }, MeetingModels(speech, speakers)))
+        val vm = main.keep(viewModel(transcription))
         vm.open("m")
         vm.seite.awaitFirst { it.zustand == MeetingZustand.Bereit }
         return vm

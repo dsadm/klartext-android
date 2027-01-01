@@ -3,11 +3,17 @@ package de.dsadm.klartext.ui.meetings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.dsadm.klartext.ai.ProviderConfig
+import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.meeting.Meetings
 import de.dsadm.klartext.meeting.Opened
 import de.dsadm.klartext.meeting.Step
+import de.dsadm.klartext.meeting.Summaries
+import de.dsadm.klartext.meeting.SummaryFailure
+import de.dsadm.klartext.meeting.SummaryStep
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingProgress
+import de.dsadm.klartext.stt.meeting.MeetingSummary
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.model.ModelStatus
@@ -42,12 +48,25 @@ sealed interface MeetingZustand {
     data class Abschrift(val transcript: MeetingTranscript) : MeetingZustand
 }
 
+/** The summary under an Abschrift. An earlier [text] stays while a new one is written or fails. */
+data class Zusammenfassung(
+    val text: MeetingSummary? = null,
+    /** A new one is being written; null: nothing runs. */
+    val arbeitet: SummaryStep.Working? = null,
+    val fehler: SummaryFailure? = null,
+    /** The transcript may go to this Anbieter only if the user says so now. */
+    val frage: ProviderConfig? = null,
+) {
+    val laeuft: Boolean get() = arbeitet != null
+}
+
 /** Parakeet for the words, the two speaker models for who speaks. */
 class MeetingModels(val speech: ModelFiles, val speakers: ModelFiles)
 
 data class MeetingSeite(
     val meeting: Meeting? = null,
     val zustand: MeetingZustand = MeetingZustand.Laedt,
+    val zusammenfassung: Zusammenfassung = Zusammenfassung(),
     /** Fixed number of speakers, or null to find it automatically. */
     val sprecher: Int? = null,
     /** A name was shown but couldn't be saved; the screen says so once. */
@@ -63,6 +82,8 @@ data class MeetingSeite(
 class MeetingViewModel @Inject constructor(
     private val meetings: Meetings,
     private val models: MeetingModels,
+    private val summaries: Summaries,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     private val _seite = MutableStateFlow(MeetingSeite())
     val seite: StateFlow<MeetingSeite> = _seite.asStateFlow()
@@ -72,6 +93,7 @@ class MeetingViewModel @Inject constructor(
     private var id: String? = null
     private var job: Job? = null
     private var modelJob: Job? = null
+    private var summaryJob: Job? = null
 
     private var zustand: MeetingZustand
         get() = _seite.value.zustand
@@ -82,13 +104,15 @@ class MeetingViewModel @Inject constructor(
         if (id != null) return
         id = meetingId
         viewModelScope.launch {
-            val (meeting, zustand) = when (val opened = meetings.open(meetingId)) {
+            val opened = meetings.open(meetingId)
+            val (meeting, zustand) = when (opened) {
                 Opened.Gone -> null to MeetingZustand.Weg
                 is Opened.Ready -> opened.meeting to MeetingZustand.Bereit
                 is Opened.Unreadable -> opened.meeting to MeetingZustand.Unlesbar
                 is Opened.Transcribed -> opened.meeting to MeetingZustand.Abschrift(opened.transcript)
             }
-            _seite.update { it.copy(meeting = meeting, zustand = zustand) }
+            val summary = Zusammenfassung((opened as? Opened.Transcribed)?.summary)
+            _seite.update { it.copy(meeting = meeting, zustand = zustand, zusammenfassung = summary) }
         }
     }
 
@@ -164,6 +188,50 @@ class MeetingViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * Writes the summary, or asks first when the transcript would go to an Anbieter the user hasn't
+     * agreed to. Only ever called for a tap. [sprecher]: what unnamed speakers are called.
+     */
+    fun zusammenfassen(sprecher: List<String>) {
+        val meeting = _seite.value.meeting ?: return
+        val transcript = (zustand as? MeetingZustand.Abschrift)?.transcript ?: return
+        if (summaryJob?.isActive == true) return
+        summaryJob = viewModelScope.launch {
+            summaries.summarize(meeting.id, transcript, sprecher).collect { step ->
+                summary { alt ->
+                    when (step) {
+                        is SummaryStep.Working -> Zusammenfassung(alt.text, arbeitet = step)
+                        is SummaryStep.Done -> Zusammenfassung(step.summary)
+                        is SummaryStep.Failed -> when (val reason = step.reason) {
+                            is SummaryFailure.NeedsConsent -> Zusammenfassung(alt.text, frage = reason.config)
+                            else -> Zusammenfassung(alt.text, fehler = reason)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The user agreed to send meeting transcripts to the Anbieter asked about. */
+    fun zustimmen(sprecher: List<String>) {
+        val config = _seite.value.zusammenfassung.frage ?: return
+        summary { it.copy(frage = null) }
+        viewModelScope.launch {
+            settings.allowMeetings(config)
+            zusammenfassen(sprecher)
+        }
+    }
+
+    fun ablehnen() = summary { it.copy(frage = null) }
+
+    fun zusammenfassungAbbrechen() {
+        summaryJob?.cancel()
+        summaryJob = null
+        summary { it.copy(arbeitet = null) }
+    }
+
+    private fun summary(change: (Zusammenfassung) -> Zusammenfassung) = _seite.update { it.copy(zusammenfassung = change(it.zusammenfassung)) }
 
     /** Gives [speaker] a name in every turn; a blank name brings back "Sprecher N". */
     fun umbenennen(speaker: Int, name: String) {

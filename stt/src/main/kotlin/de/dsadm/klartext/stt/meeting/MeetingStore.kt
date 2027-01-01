@@ -51,8 +51,8 @@ class MeetingAudioSource internal constructor(
  * Meeting recordings in app-private storage (filesDir/meetings, excluded from backup):
  * `<id>.kma` holds the audio as [MeetingAudioWriter] chunks, encrypted with a key that never
  * leaves the Android Keystore; `<id>.json` holds start time, duration and sample rate only;
- * `<id>.kmt` holds the transcript (Ticket 21), AES-GCM with the same key. After a transcript the
- * audio may be deleted while metadata and transcript stay.
+ * `<id>.kmt` holds the transcript (Ticket 21) and `<id>.kms` the summary, each AES-GCM with the
+ * same key. After a transcript the audio may be deleted while the rest stays.
  */
 class MeetingStore(
     private val dir: File,
@@ -66,6 +66,7 @@ class MeetingStore(
     fun audioFile(id: String) = File(dir, "$id.kma")
     private fun metaFile(id: String) = File(dir, "$id.json")
     private fun transcriptFile(id: String) = File(dir, "$id.kmt")
+    private fun summaryFile(id: String) = File(dir, "$id.kms")
 
     /** Free space where recordings go. */
     fun usableBytes(): Long = dir.apply { mkdirs() }.usableSpace
@@ -167,63 +168,66 @@ class MeetingStore(
     fun saveTranscript(id: String, transcript: MeetingTranscript) {
         val json = JSONObject()
             .put(T_CREATED, transcript.createdAt)
-            .put(T_NAMES, JSONObject().apply { transcript.names.forEach { (speaker, name) -> put(speaker.toString(), name) } })
+            .put(T_NAMES, namesJson(transcript.names))
             .put(
                 T_TURNS,
                 JSONArray().apply { transcript.turns.forEach { put(JSONObject().put(T_SPEAKER, it.speaker).put(T_TEXT, it.text)) } },
             )
+        writeSealed(transcriptFile(id), TRANSCRIPT_MAGIC, id, json)
+    }
+
+    /** Saves the summary encrypted next to the meeting, replacing an earlier one. */
+    fun saveSummary(id: String, summary: MeetingSummary) {
+        val json = JSONObject()
+            .put(T_CREATED, summary.createdAt)
+            .put(T_NAMES, namesJson(summary.names))
+            .put(T_TEXT, summary.text)
+        writeSealed(summaryFile(id), SUMMARY_MAGIC, id, json)
+    }
+
+    /** The saved summary, or null when there is none or it can't be read any more. */
+    fun summary(id: String): MeetingSummary? = readSealed(summaryFile(id), SUMMARY_MAGIC, id) { json ->
+        MeetingSummary(json.getString(T_TEXT), json.optLong(T_CREATED), names(json))
+    }
+
+    private fun namesJson(names: Map<Int, String>) =
+        JSONObject().apply { names.forEach { (speaker, name) -> put(speaker.toString(), name) } }
+
+    private fun names(json: JSONObject): Map<Int, String> {
+        val names = json.optJSONObject(T_NAMES) ?: return emptyMap()
+        return names.keys().asSequence().mapNotNull { key -> key.toIntOrNull()?.let { it to names.getString(key) } }.toMap()
+    }
+
+    /** Written next to [file] first, so a failure leaves the old version; synced when this returns. */
+    private fun writeSealed(file: File, magic: ByteArray, id: String, json: JSONObject) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        cipher.updateAAD(transcriptAad(id))
-        val sealed = TRANSCRIPT_MAGIC + cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
+        cipher.updateAAD(aad(magic, id))
+        val sealed = magic + cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
         dir.mkdirs()
-        val temp = File(dir, "$id.kmt.tmp")
+        val temp = File(dir, "${file.name}.tmp")
         FileOutputStream(temp).use {
             it.write(sealed)
             it.fd.sync()
         }
-        if (!temp.renameTo(transcriptFile(id))) {
-            transcriptFile(id).delete()
-            if (!temp.renameTo(transcriptFile(id))) throw IOException("Abschrift ließ sich nicht speichern")
+        if (!temp.renameTo(file)) {
+            file.delete()
+            if (!temp.renameTo(file)) throw IOException("${file.extension} could not be saved")
         }
         syncDirectory()
     }
 
-    /** Makes the rename durable. Best effort: not every file system lets a directory be synced. */
-    private fun syncDirectory() {
-        try {
-            FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
-        } catch (_: IOException) {
-            // The transcript itself is synced; at worst the rename is lost and the audio stays.
-        } catch (_: UnsupportedOperationException) {
-        } catch (_: SecurityException) {
-        }
-    }
-
-    fun hasTranscript(id: String): Boolean = transcriptFile(id).isFile
-
-    /** The saved transcript, or null when there is none or it can't be read any more (e.g. key gone). */
-    fun transcript(id: String): MeetingTranscript? {
-        val file = transcriptFile(id)
+    /** Null when [file] is missing, damaged or sealed with a key that is gone. */
+    private fun <T> readSealed(file: File, magic: ByteArray, id: String, read: (JSONObject) -> T): T? {
         if (!file.isFile) return null
         return try {
             val bytes = file.readBytes()
-            val header = TRANSCRIPT_MAGIC.size
-            if (bytes.size < header + IV_BYTES || !bytes.copyOfRange(0, header).contentEquals(TRANSCRIPT_MAGIC)) return null
+            val header = magic.size
+            if (bytes.size < header + IV_BYTES || !bytes.copyOfRange(0, header).contentEquals(magic)) return null
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_BITS, bytes, header, IV_BYTES))
-            cipher.updateAAD(transcriptAad(id))
-            val json = JSONObject(String(cipher.doFinal(bytes, header + IV_BYTES, bytes.size - header - IV_BYTES), Charsets.UTF_8))
-            val names = json.optJSONObject(T_NAMES)
-            val turns = json.getJSONArray(T_TURNS)
-            MeetingTranscript(
-                turns = List(turns.length()) { i ->
-                    val turn = turns.getJSONObject(i)
-                    SpeakerTurn(turn.getInt(T_SPEAKER), turn.getString(T_TEXT))
-                },
-                createdAt = json.optLong(T_CREATED),
-                names = names?.keys()?.asSequence()?.mapNotNull { key -> key.toIntOrNull()?.let { it to names.getString(key) } }?.toMap().orEmpty(),
-            )
+            cipher.updateAAD(aad(magic, id))
+            read(JSONObject(String(cipher.doFinal(bytes, header + IV_BYTES, bytes.size - header - IV_BYTES), Charsets.UTF_8)))
         } catch (_: GeneralSecurityException) {
             null
         } catch (_: JSONException) {
@@ -233,7 +237,33 @@ class MeetingStore(
         }
     }
 
-    private fun transcriptAad(id: String) = TRANSCRIPT_MAGIC + id.toByteArray(Charsets.UTF_8)
+    /** Makes the rename durable. Best effort: not every file system lets a directory be synced. */
+    private fun syncDirectory() {
+        try {
+            FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
+        } catch (_: IOException) {
+            // The file itself is synced; at worst the rename is lost and the audio stays.
+        } catch (_: UnsupportedOperationException) {
+        } catch (_: SecurityException) {
+        }
+    }
+
+    fun hasTranscript(id: String): Boolean = transcriptFile(id).isFile
+
+    /** The saved transcript, or null when there is none or it can't be read any more (e.g. key gone). */
+    fun transcript(id: String): MeetingTranscript? = readSealed(transcriptFile(id), TRANSCRIPT_MAGIC, id) { json ->
+        val turns = json.getJSONArray(T_TURNS)
+        MeetingTranscript(
+            turns = List(turns.length()) { i ->
+                val turn = turns.getJSONObject(i)
+                SpeakerTurn(turn.getInt(T_SPEAKER), turn.getString(T_TEXT))
+            },
+            createdAt = json.optLong(T_CREATED),
+            names = names(json),
+        )
+    }
+
+    private fun aad(magic: ByteArray, id: String) = magic + id.toByteArray(Charsets.UTF_8)
 
     private fun meeting(id: String, json: JSONObject) = Meeting(
         id = id,
@@ -254,16 +284,16 @@ class MeetingStore(
         // Read after listing: every file seen belongs to an id that was added before it was written.
         val open = writing.toSet()
         fun isOpen(file: File) = open.any { file.name.startsWith(it) }
-        // Leftovers of an interrupted write, and audio or transcripts whose metadata is already gone
+        // Leftovers of an interrupted write, and audio, transcripts or summaries whose metadata is already gone
         // (delete() removes the metadata first). Never while recording: that file may be new.
         if (!recordingActive) {
             val metaIds = files.filter { it.name.endsWith(".json") }.map { it.name.removeSuffix(".json") }.toSet()
             val stale = System.currentTimeMillis() - STALE_TEMP_MILLIS
             files.filter { file ->
                 !isOpen(file) && file.name.endsWith(".json.tmp") ||
-                    // A transcript being saved right now is young; an old one is left from a crash.
-                    (file.name.endsWith(".kmt.tmp") && file.lastModified() < stale) ||
-                    !isOpen(file) && listOf(".kma", ".kmt").any { file.name.endsWith(it) && file.name.removeSuffix(it) !in metaIds }
+                    // A text being saved right now is young; an old one is left from a crash.
+                    (listOf(".kmt.tmp", ".kms.tmp").any { file.name.endsWith(it) } && file.lastModified() < stale) ||
+                    !isOpen(file) && listOf(".kma", ".kmt", ".kms").any { file.name.endsWith(it) && file.name.removeSuffix(it) !in metaIds }
             }.forEach { it.delete() }
         }
         val metas = files.filter { it.name.endsWith(".json") && it.isFile }
@@ -292,8 +322,10 @@ class MeetingStore(
         metaFile(id).delete()
         audioFile(id).delete()
         transcriptFile(id).delete()
+        summaryFile(id).delete()
         File(dir, "$id.json.tmp").delete()
         File(dir, "$id.kmt.tmp").delete()
+        File(dir, "$id.kms.tmp").delete()
     }
 
     private fun writeMeta(id: String, startedAt: Long, durationMillis: Long, sampleRate: Int, finished: Boolean) {
@@ -342,6 +374,7 @@ class MeetingStore(
         const val IV_BYTES = 12
         const val TAG_BITS = 128
         val TRANSCRIPT_MAGIC = "KMT1".toByteArray(Charsets.US_ASCII)
+        val SUMMARY_MAGIC = "KMS1".toByteArray(Charsets.US_ASCII)
         const val T_CREATED = "createdAt"
         const val T_NAMES = "names"
         const val T_TURNS = "turns"
