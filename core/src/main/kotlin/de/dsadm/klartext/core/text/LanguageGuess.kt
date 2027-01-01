@@ -19,6 +19,7 @@ object LanguageGuess {
             "euch", "mein", "meine", "dein", "deine", "heute", "morgen", "jetzt", "hier", "wie", "was",
             "wo", "warum", "nach", "bei", "über", "unter", "sehr", "gut", "mal", "ja", "nein", "doch",
             "um", "uhr", "gibt", "machen", "nur", "so", "als", "wieder", "sich", "man", "alle", "diese",
+            "also", "will", "an", "zum", "zur", "aus", "bis", "fürs", "vom", "soll", "möchte", "muss",
         ),
         Language.ENGLISH to setOf(
             "the", "and", "is", "are", "was", "were", "not", "you", "we", "they", "he", "she", "it", "a",
@@ -57,11 +58,22 @@ object LanguageGuess {
         return counts.filterValues { it > 0 }.mapValues { (_, count) -> count.toDouble() / total }
     }
 
+    private val sharedCues = setOf("also", "will", "an")
+    private val englishVerbs = setOf(
+        "come", "help", "send", "work", "meet", "call", "attend", "order", "pay", "want", "wants",
+        "need", "needs", "go", "join", "get", "take", "bring", "arrive", "leave", "start", "finish",
+    )
+
     /** The most likely language, or `null` when the text has no recognisable function words. */
     fun dominant(text: String): Language? {
         val hypotheses = hypotheses(text)
         val best = hypotheses.maxByOrNull { it.value } ?: return null
-        // A tie between German and another language stays German, the app's home language.
+        // Consult verbs only for the new German/English ties. A loanword like
+        // "Call" on its own should not change the scores used for Swiss spelling.
+        if (hypotheses[Language.GERMAN] == best.value && hypotheses[Language.ENGLISH] == best.value) {
+            val tokens = words(text)
+            if (tokens.any { it in sharedCues } && tokens.any { it in englishVerbs }) return Language.ENGLISH
+        }
         if (hypotheses[Language.GERMAN] == best.value) return Language.GERMAN
         return best.key
     }

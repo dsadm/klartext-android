@@ -22,6 +22,12 @@ class ModePromptsTest {
     // PromptLanguage
 
     @Test
+    fun `short dictations choose instructions in the speaker language`() {
+        assertEquals(PromptLanguage.GERMAN, PromptLanguage.of("Also will Anna an Ostern kommen?"))
+        assertEquals(PromptLanguage.ENGLISH, PromptLanguage.of("Will Anna also come?"))
+    }
+
+    @Test
     fun `English transcript gets English instructions`() {
         assertEquals(PromptLanguage.ENGLISH, PromptLanguage.of("Can you send me the numbers by tomorrow, please?"))
     }
