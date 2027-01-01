@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
+import de.dsadm.klartext.core.ai.TextImprovementSettings.TextTone
 import de.dsadm.klartext.data.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,6 +20,7 @@ data class AppModeZeile(val packageName: String, val label: String, val mode: Mo
 data class AppModesZustand(
     val laedt: Boolean = true,
     val defaultMode: Mode = Mode.WOERTLICH,
+    val sauberTon: TextTone = TextTone.NEUTRAL,
     val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
     val zuordnungen: List<AppModeZeile> = emptyList(),
     /** Installed apps without an assignment, for the picker. */
@@ -41,6 +43,7 @@ class AppModesViewModel @Inject constructor(
         AppModesZustand(
             laedt = installed == null,
             defaultMode = settings.defaultMode,
+            sauberTon = settings.sauberTone,
             lockerEmojis = settings.lockerEmojis,
             zuordnungen = settings.appModes
                 .map { (pkg, mode) -> AppModeZeile(pkg, byPackage[pkg]?.label ?: pkg, mode, pkg in byPackage) }
@@ -52,6 +55,10 @@ class AppModesViewModel @Inject constructor(
 
     fun standardSetzen(mode: Mode) {
         viewModelScope.launch { repository.setDefaultMode(mode) }
+    }
+
+    fun tonSetzen(tone: TextTone) {
+        viewModelScope.launch { repository.setSauberTone(tone) }
     }
 
     fun emojisSetzen(density: EmojiDensity?) {

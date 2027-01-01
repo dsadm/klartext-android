@@ -303,4 +303,8 @@
     <string name="model_language_text">The on-device language model for Clean, Calm and Casual. Takes up %1$s.</string>
     <string name="save">Save</string>
     <string name="dictionary_edit_replacement">Edit replacement</string>
+    <string name="appmodes_tone">Tone in Clean</string>
+    <string name="tone_formal">Formal tone – professional, for clients or authorities</string>
+    <string name="tone_neutral">Neutral tone – clear and to the point</string>
+    <string name="tone_casual">Relaxed tone – natural wording, but still Clean</string>
 </resources>

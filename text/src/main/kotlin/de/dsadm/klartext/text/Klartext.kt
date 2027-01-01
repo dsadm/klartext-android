@@ -100,6 +100,7 @@ class Klartext(
         client = chatClient(config),
         swissSpelling = settings.germanVariant.isSwiss(),
         lockerEmojis = settings.lockerEmojis,
+        sauberTone = settings.sauberTone,
     )
 
     /**

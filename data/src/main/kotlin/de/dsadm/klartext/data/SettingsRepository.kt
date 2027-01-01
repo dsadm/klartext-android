@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import de.dsadm.klartext.ai.ProviderConfig
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
+import de.dsadm.klartext.core.ai.TextImprovementSettings.TextTone
 import de.dsadm.klartext.core.support.GermanVariant
 import de.dsadm.klartext.core.text.TermReplacement
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +44,8 @@ data class DictationSettings(
     val provider: ProviderConfig? = null,
     /** How many emojis Locker adds; null: Locker is a casual tone without emojis. */
     val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
+    /** The tone Sauber writes in. */
+    val sauberTone: TextTone = TextTone.NEUTRAL,
     /** Keep the last texts for seven days, encrypted on this device. Off unless the user turns it on. */
     val historyEnabled: Boolean = false,
     /** Keep a meeting's audio after its transcript is done. Off: the audio is deleted then. */
@@ -93,6 +96,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[LOCKER_EMOJIS] = density?.id ?: EMOJIS_OFF }
     }
 
+    suspend fun setSauberTone(tone: TextTone) {
+        store.edit { it[SAUBER_TONE] = tone.id }
+    }
+
     suspend fun setHistoryEnabled(enabled: Boolean) {
         store.edit { it[HISTORY] = enabled }
     }
@@ -121,6 +128,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             EMOJIS_OFF -> null
             else -> EmojiDensity.entries.firstOrNull { it.id == stored } ?: EmojiDensity.MITTEL
         },
+        sauberTone = TextTone.entries.firstOrNull { it.id == prefs[SAUBER_TONE] } ?: TextTone.NEUTRAL,
         historyEnabled = prefs[HISTORY] ?: false,
         keepMeetingAudio = prefs[KEEP_MEETING_AUDIO] ?: false,
         provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
@@ -141,6 +149,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val APP_MODES = stringPreferencesKey("app_modes")
         private val PROVIDER = stringPreferencesKey("provider")
         private val LOCKER_EMOJIS = stringPreferencesKey("locker_emojis")
+        private val SAUBER_TONE = stringPreferencesKey("sauber_tone")
         private val HISTORY = booleanPreferencesKey("history_enabled")
         private val KEEP_MEETING_AUDIO = booleanPreferencesKey("keep_meeting_audio")
         private const val EMOJIS_OFF = "aus"
