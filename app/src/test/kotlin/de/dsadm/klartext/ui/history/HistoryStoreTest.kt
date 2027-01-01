@@ -52,6 +52,25 @@ class HistoryStoreTest {
         assertFalse(File(dir, "history.bin").exists())
     }
 
+    @Test
+    fun `entries written by version 0_1 are still read`() = runTest {
+        val old = """[{"id":"a","text":"Hallo.","createdAt":$now,"source":"KEYBOARD","mode":"SAUBER"}]"""
+        File(dir, "history.bin").writeBytes(ReversingSealer.seal(old.toByteArray()))
+        val store = store()
+        store.refresh()
+        assertEquals(listOf(HistoryEntry("a", "Hallo.", now, HistoryEntry.Source.KEYBOARD, "SAUBER")), store.entries.value)
+    }
+
+    @Test
+    fun `an own mode keeps its name in the history, its instruction stays out`() = runTest {
+        store().add("Hallo Anna", HistoryEntry.Source.KEYBOARD, Mode.Custom("custom-1", "Als E-Mail", "Schreib eine E-Mail."))
+        val again = store()
+        again.refresh()
+        val entry = again.entries.value!!.single()
+        assertEquals("custom-1" to "Als E-Mail", entry.modeId to entry.modeName)
+        assertFalse(String(ReversingSealer.open(File(dir, "history.bin").readBytes())).contains("Schreib eine"))
+    }
+
     private companion object {
         const val DAY = 24L * 60 * 60 * 1000
     }

@@ -180,7 +180,7 @@ private fun HistoryRow(entry: HistoryEntry, now: Long, onCopy: () -> Unit, onDel
     val source = stringResource(if (entry.source == HistoryEntry.Source.SHARE) R.string.history_source_share else R.string.history_source_keyboard)
     ListItem(
         headlineContent = { Text(entry.text, maxLines = 4, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text("$time · ${modeLabel(entry.mode)} · $source") },
+        supportingContent = { Text("$time · ${modeLabel(entry)} · $source") },
         trailingContent = {
             IconButton(onClick = onDelete) {
                 Icon(KlartextIcons.Entfernen, contentDescription = stringResource(R.string.history_delete_entry, "$time, ${entry.text.take(40)}"))

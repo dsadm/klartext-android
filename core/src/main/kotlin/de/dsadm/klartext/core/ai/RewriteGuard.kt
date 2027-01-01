@@ -48,8 +48,11 @@ object RewriteGuard {
         return text
     }
 
-    /** Why [output] is no edit of [source], or null when it is one. */
-    fun problem(output: String, source: String): Problem? {
+    /**
+     * Why [output] is no edit of [source], or null when it is one. An own mode may be asked to
+     * translate ([mayTranslate]); then another language is no problem.
+     */
+    fun problem(output: String, source: String, mayTranslate: Boolean = false): Problem? {
         val text = output.trim()
         if (text.isEmpty()) return Problem.EMPTY
         // The markers never come from the transcript (`framed` drops them), so any left
@@ -58,7 +61,7 @@ object RewriteGuard {
         // A refusal counts only when the speaker did not say one: „ich kann dir dabei
         // leider nicht helfen“ is a fine thing to dictate.
         if (containsRefusal(text) && !containsRefusal(source)) return Problem.REFUSAL
-        if (changesLanguage(text, source)) return Problem.LANGUAGE_CHANGED
+        if (!mayTranslate && changesLanguage(text, source)) return Problem.LANGUAGE_CHANGED
         return null
     }
 

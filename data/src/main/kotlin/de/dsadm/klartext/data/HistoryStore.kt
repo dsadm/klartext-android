@@ -42,7 +42,7 @@ class HistoryStore(
     suspend fun refresh() = update { it }
 
     suspend fun add(text: String, source: HistoryEntry.Source, mode: Mode) {
-        val entry = HistoryEntry(UUID.randomUUID().toString(), text.trim(), clock(), source, mode)
+        val entry = HistoryEntry(UUID.randomUUID().toString(), text.trim(), clock(), source, mode.id, (mode as? Mode.Custom)?.name)
         update { History.adding(entry, it, clock()) }
     }
 

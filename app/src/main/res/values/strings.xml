@@ -316,4 +316,5 @@
     <string name="tone_formal">Formeller Ton – professionell, etwa für Behörden und Kunden</string>
     <string name="tone_neutral">Neutraler Ton – klar und sachlich</string>
     <string name="tone_casual">Lockerer Ton – natürlich formuliert, bleibt aber Sauber</string>
+    <string name="mode_own">Eigener Modus</string>
 </resources>

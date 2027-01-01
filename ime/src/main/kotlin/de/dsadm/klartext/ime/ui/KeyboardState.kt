@@ -6,6 +6,8 @@ import de.dsadm.klartext.core.Mode
 /** Everything the keyboard shows. Strings are resource ids, resolved in the UI. */
 data class KeyboardState(
     val mode: Mode = Mode.WOERTLICH,
+    /** The pills: built-in modes, then the user's own. */
+    val modes: List<Mode> = Mode.builtIn,
     val phase: Phase = Phase.IDLE,
     val dictationAllowed: Boolean = true,
     val hint: Hint? = null,

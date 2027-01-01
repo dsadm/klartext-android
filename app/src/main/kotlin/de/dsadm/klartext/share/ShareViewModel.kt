@@ -9,6 +9,7 @@ import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.ErrorRecorder
 import de.dsadm.klartext.data.HistoryStore
+import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.file.FileTranscription
 import de.dsadm.klartext.stt.file.TranscriptionProgress
@@ -23,10 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,6 +49,8 @@ sealed interface ShareZustand {
         val fallback: Fallback? = null,
         /** The provider is "Auf dem Gerät": the text does not leave the phone either. */
         val onDevice: Boolean = false,
+        /** Every mode to choose from, the user's own last. */
+        val modes: List<Mode> = Mode.builtIn,
     ) : ShareZustand
 }
 
@@ -81,9 +81,12 @@ class ShareViewModel @Inject constructor(
     private var vadJob: Job? = null
     /** The user went to the setup or the provider settings; coming back retries. */
     private var awayToFix = false
-    private val onDevice = settings.settings
-        .map { it.provider?.kind == ProviderKind.ON_DEVICE }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Modes and provider as last read; refreshed while the screen is open. */
+    private var current = DictationSettings()
+
+    init {
+        viewModelScope.launch { settings.settings.collect { current = it } }
+    }
 
     /** Called by the activity with the shared file; later calls (after rotation) are ignored. */
     fun start(shared: Uri?) = startWith(shared?.let(audio::open))
@@ -175,6 +178,7 @@ class ShareViewModel @Inject constructor(
                         }
                         is FileTranscription.Done -> {
                             heard = step.text
+                            current = settings.settings.first()
                             show(Mode.WOERTLICH)
                         }
                     }
@@ -194,11 +198,13 @@ class ShareViewModel @Inject constructor(
     /** Shows [mode], rewriting the text once if needed. */
     fun show(mode: Mode) {
         val heard = heard ?: return
+        val onDevice = current.provider?.kind == ProviderKind.ON_DEVICE
+        val modes = current.modes
         results[mode]?.let {
-            _zustand.value = ShareZustand.Ready(mode, it.text, it.fallback, onDevice.value)
+            _zustand.value = ShareZustand.Ready(mode, it.text, it.fallback, onDevice, modes)
             return
         }
-        _zustand.value = ShareZustand.Ready(mode, text = null, onDevice = onDevice.value)
+        _zustand.value = ShareZustand.Ready(mode, text = null, onDevice = onDevice, modes = modes)
         rewriteJob?.cancel()
         rewriteJob = viewModelScope.launch {
             try {

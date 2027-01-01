@@ -23,6 +23,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -175,25 +176,26 @@ private fun Result(
     onShareOn: (String) -> Unit,
     modifier: Modifier,
 ) {
-    // Four segments at about 95 dp each don't hold "Gelassen" at large font sizes; chips wrap instead.
-    if (LocalDensity.current.fontScale > 1.3f) {
+    // Four segments at about 95 dp each don't hold "Gelassen" at large font sizes, and own modes
+    // make more than four; chips wrap instead.
+    if (LocalDensity.current.fontScale > 1.3f || zustand.modes.size > 4) {
         FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Mode.entries.forEach { mode ->
+            zustand.modes.forEach { mode ->
                 FilterChip(
-                    selected = zustand.mode == mode,
+                    selected = zustand.mode.id == mode.id,
                     onClick = { onMode(mode) },
-                    label = { Text(modeLabel(mode)) },
+                    label = { Text(modeLabel(mode), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     modifier = Modifier.semantics { role = Role.RadioButton },
                 )
             }
         }
     } else {
         SingleChoiceSegmentedButtonRow(modifier) {
-            Mode.entries.forEachIndexed { index, mode ->
+            zustand.modes.forEachIndexed { index, mode ->
                 SegmentedButton(
                     selected = zustand.mode == mode,
                     onClick = { onMode(mode) },
-                    shape = SegmentedButtonDefaults.itemShape(index, Mode.entries.size),
+                    shape = SegmentedButtonDefaults.itemShape(index, zustand.modes.size),
                     label = { Text(modeLabel(mode), maxLines = 1) },
                 )
             }

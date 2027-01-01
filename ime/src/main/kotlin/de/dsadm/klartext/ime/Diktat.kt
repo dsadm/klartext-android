@@ -80,7 +80,9 @@ class Diktat(
             it.copy(
                 dictationAllowed = allowed,
                 hint = pendingHint,
-                mode = if (restarting) it.mode else ModeSelection.forApp(field.app, current.appModes, current.defaultMode),
+                modes = current.modes,
+                mode = (if (restarting) Mode.find(it.mode.id, current.customModes) else null)
+                    ?: ModeSelection.forApp(field.app, current.appModes, current.defaultMode),
             )
         }
         pendingHint = null

@@ -9,7 +9,7 @@ class HistoryTest {
     private val now = 100 * day
 
     private fun entry(id: String, ageDays: Double, text: String = id) =
-        HistoryEntry(id = id, text = text, createdAt = now - (ageDays * day).toLong(), source = HistoryEntry.Source.KEYBOARD, mode = Mode.WOERTLICH)
+        HistoryEntry(id = id, text = text, createdAt = now - (ageDays * day).toLong(), source = HistoryEntry.Source.KEYBOARD, modeId = Mode.WOERTLICH.id)
 
     @Test
     fun `keeps the last seven days, newest first`() {

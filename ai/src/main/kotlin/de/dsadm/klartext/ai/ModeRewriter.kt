@@ -9,6 +9,7 @@ import de.dsadm.klartext.core.ai.PromptLanguage
 import de.dsadm.klartext.core.ai.RewriteGuard
 import de.dsadm.klartext.core.ai.TextImprovementSettings
 import de.dsadm.klartext.core.support.SwissSpelling
+import de.dsadm.klartext.core.text.LanguageGuess
 
 sealed interface RewriteResult {
     data class Rewritten(val text: String) : RewriteResult
@@ -36,23 +37,27 @@ class ModeRewriter(
         if (!mode.needsProvider) return RewriteResult.Rewritten(transcript)
 
         val language = PromptLanguage.of(transcript)
-        val swiss = swissSpelling && language == PromptLanguage.GERMAN
         val instruction = instruction(mode, customTerms, language)
+        val framed = RewriteGuard.framed(transcript, language)
+        val own = mode is Mode.Custom
 
         val output = try {
-            client.complete(system = instruction, user = RewriteGuard.framed(transcript, language))
+            if (own) client.completeFreely(instruction, framed) else client.complete(instruction, framed)
         } catch (e: ProviderException) {
             return RewriteResult.Failed(e.error)
         }
 
         val answer = withoutWrappingQuotes(RewriteGuard.unwrapped(output), transcript)
-        if (RewriteGuard.problem(answer, transcript) != null || answer == ModePrompts.nothingRecognizedMarker) {
+        if (RewriteGuard.problem(answer, transcript, mayTranslate = own) != null || answer == ModePrompts.nothingRecognizedMarker) {
             return RewriteResult.Failed(ProviderError.BadResponse)
         }
-        var text = if (swiss) SwissSpelling.apply(answer) else answer
+        // An own mode may have translated; the German rules are not for that text.
+        val german = language == PromptLanguage.GERMAN &&
+            !(own && LanguageGuess.clearlyGermanOrEnglish(answer) == LanguageGuess.Language.ENGLISH)
+        var text = if (swissSpelling && german) SwissSpelling.apply(answer) else answer
         // Blitztext runs this on meeting summaries; the plan runs it after every rewrite. It only
         // touches bullets under a "To-dos" heading.
-        text = InventedDeadlineFilter.filtered(text, transcript, transcriptIsGerman = language == PromptLanguage.GERMAN)
+        text = InventedDeadlineFilter.filtered(text, transcript, transcriptIsGerman = german)
         return RewriteResult.Rewritten(text.trim())
     }
 
@@ -72,15 +77,17 @@ class ModeRewriter(
     }
 
     private fun modeInstruction(mode: Mode, terms: List<String>, language: PromptLanguage): String = when (mode) {
-        Mode.SAUBER -> ModePrompts.textImprovement(
+        is Mode.Custom -> mode.instruction + ModePrompts.customTermsInstruction(terms, language) +
+            "\n\n" + ModePrompts.dictationIsMaterial(language)
+        Mode.BuiltIn.SAUBER -> ModePrompts.textImprovement(
             TextImprovementSettings(customTerms = terms, tone = sauberTone),
             language,
         )
         // Blitztext sends no terms in these two modes; Klartext's dictionary applies to every mode.
-        Mode.GELASSEN -> ModePrompts.dampfAblassen(DampfAblassenSettings(), language) +
+        Mode.BuiltIn.GELASSEN -> ModePrompts.dampfAblassen(DampfAblassenSettings(), language) +
             "\n\n" + calmRules(language) +
             ModePrompts.customTermsInstruction(terms, language)
-        Mode.LOCKER -> when (val density = lockerEmojis) {
+        Mode.BuiltIn.LOCKER -> when (val density = lockerEmojis) {
             null -> ModePrompts.textImprovement(
                 TextImprovementSettings(customTerms = terms, tone = TextImprovementSettings.TextTone.CASUAL),
                 language,
@@ -88,7 +95,7 @@ class ModeRewriter(
             else -> ModePrompts.emoji(EmojiTextSettings(emojiDensity = density), language) +
                 ModePrompts.customTermsInstruction(terms, language)
         }
-        Mode.WOERTLICH -> error("Wörtlich needs no instruction")
+        Mode.BuiltIn.WOERTLICH -> error("Wörtlich needs no instruction")
     }
 
     /**

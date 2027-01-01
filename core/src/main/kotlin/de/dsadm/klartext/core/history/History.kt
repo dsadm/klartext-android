@@ -1,6 +1,7 @@
 package de.dsadm.klartext.core.history
 
 import de.dsadm.klartext.core.Mode
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** One text Klartext wrote, kept only while the user has the history switched on. */
@@ -11,7 +12,10 @@ data class HistoryEntry(
     /** Epoch milliseconds. */
     val createdAt: Long,
     val source: Source,
-    val mode: Mode,
+    /** [Mode.id]; the mode itself may have been changed or deleted since. */
+    @SerialName("mode") val modeId: String,
+    /** The name of an own mode at that time, so the history still names it after it was deleted. */
+    val modeName: String? = null,
 ) {
     @Serializable
     enum class Source { KEYBOARD, SHARE }
