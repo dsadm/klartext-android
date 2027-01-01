@@ -78,6 +78,31 @@ object LanguageGuess {
         return best.key
     }
 
+    private val onlyGerman = stopwords.getValue(Language.GERMAN) - stopwords.getValue(Language.ENGLISH)
+    private val onlyEnglish = stopwords.getValue(Language.ENGLISH) - stopwords.getValue(Language.GERMAN)
+
+    /** Fewer function words than this say too little. */
+    private const val CLEAR_MINIMUM = 3
+
+    /** How many times more often the clear language must appear than the other one. */
+    private const val CLEAR_RATIO = 4
+
+    /**
+     * German or English when the text is beyond doubt in that language, otherwise `null`: for
+     * short and mixed texts. Much stricter than [dominant], and words of both languages ("will",
+     * "an", "also") do not count.
+     */
+    fun clearlyGermanOrEnglish(text: String): Language? {
+        val words = words(text)
+        val german = words.count { it in onlyGerman }
+        val english = words.count { it in onlyEnglish }
+        return when {
+            german >= CLEAR_MINIMUM && german >= CLEAR_RATIO * english -> Language.GERMAN
+            english >= CLEAR_MINIMUM && english >= CLEAR_RATIO * german -> Language.ENGLISH
+            else -> null
+        }
+    }
+
     private fun words(text: String): List<String> =
         Regex("[\\p{L}']+").findAll(text.lowercase()).map { it.value.trim('\'') }.filter { it.isNotEmpty() }.toList()
 }

@@ -73,6 +73,15 @@ class KlartextTest {
     }
 
     @Test
+    fun `a rewrite that switches the language keeps the cleaned text`() = runTest {
+        val klartext = klartext(cloud, ChatClient { _, _ -> "I just wanted to say that we will do this tomorrow." })
+        assertEquals(
+            Polished("Ich wollte nur sagen, dass wir das morgen machen.", Fallback.Provider(ProviderError.BadResponse)),
+            klartext.of("Ich wollte nur sagen, dass wir das morgen machen.", Mode.SAUBER),
+        )
+    }
+
+    @Test
     fun `Swiss spelling applies to the Nachbearbeitung and to the Schreibschritt`() = runTest {
         val swiss = cloud.copy(germanVariant = GermanVariant.SWISS)
         assertEquals(Polished("Liebe Grüsse"), klartext(swiss).of("Liebe Grüße", Mode.WOERTLICH))

@@ -177,4 +177,12 @@ class ModeRewriterTest {
         val result = ModeRewriter(client).rewrite("Anführungszeichen ich bin dann mal weg Anführungszeichen", Mode.SAUBER, customTerms = emptyList())
         assertEquals(RewriteResult.Rewritten("„Ich bin dann mal weg.“"), result)
     }
+
+    @Test
+    fun `an answer in the other language fails`() = runTest {
+        val toEnglish = FakeClient(answer = "I just wanted to say that we will do this tomorrow.")
+        assertEquals(RewriteResult.Failed(ProviderError.BadResponse), ModeRewriter(toEnglish).rewrite(german, Mode.SAUBER, emptyList()))
+        val toGerman = FakeClient(answer = "Ich wollte nur sagen, dass wir das morgen machen und es gut ist.")
+        assertEquals(RewriteResult.Failed(ProviderError.BadResponse), ModeRewriter(toGerman).rewrite(english, Mode.LOCKER, emptyList()))
+    }
 }
