@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +49,7 @@ import de.dsadm.klartext.ui.common.modelStatusText
 import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, APP_MODES, PROVIDER, DICTIONARY, HISTORY, MEETINGS, PRIVACY, CRASH, LABOR }
+enum class HomeZiel { SETUP, MODEL, OWN_MODES, APP_MODES, PROVIDER, DICTIONARY, HISTORY, MEETINGS, PRIVACY, CRASH, LABOR }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -74,6 +75,13 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
             },
         ),
         HomeRow(HomeZiel.MODEL, stringResource(R.string.model_title), modelStatusText(zustand.modelStatus)),
+        HomeRow(
+            HomeZiel.OWN_MODES,
+            stringResource(R.string.modes_title),
+            zustand.settings?.customModes?.let { own ->
+                if (own.isEmpty()) stringResource(R.string.modes_summary_none) else own.joinToString(", ") { it.name }
+            }.orEmpty(),
+        ),
         HomeRow(
             HomeZiel.APP_MODES,
             stringResource(R.string.appmodes_title),
@@ -169,7 +177,7 @@ fun HomeInhalt(rows: List<HomeRow>, onOpen: (HomeZiel) -> Unit, modifier: Modifi
         items(rows, key = { it.ziel }) { row ->
             ListItem(
                 headlineContent = { Text(row.title) },
-                supportingContent = { Text(row.summary) },
+                supportingContent = { Text(row.summary, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.clickable(role = Role.Button) { onOpen(row.ziel) },
             )
         }

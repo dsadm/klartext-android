@@ -104,7 +104,7 @@
     <string name="setup_model_text">Einmal etwa 670 MB, am besten im WLAN. Danach erkennt Klartext Sprache ohne Internet.</string>
     <string name="setup_model_action">Zum Sprachmodell</string>
     <string name="setup_provider_title">Anbieter einrichten</string>
-    <string name="setup_provider_text">Für Sauber, Gelassen und Locker. Wörtlich funktioniert ohne.</string>
+    <string name="setup_provider_text">Für Sauber, Gelassen, Locker und eigene Modi. Wörtlich funktioniert ohne.</string>
     <string name="setup_provider_action">Anbieter einrichten</string>
     <plurals name="setup_open">
         <item quantity="one">%d Schritt offen</item>
@@ -113,8 +113,8 @@
 
     <!-- Anbieter -->
     <string name="provider_title">Anbieter</string>
-    <string name="provider_intro">Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Dafür nutzt Klartext deinen eigenen Anbieter und deinen eigenen Schlüssel.</string>
-    <string name="provider_intro_device">Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Mit „Auf dem Gerät“ rechnet ein Sprachmodell direkt auf deinem Handy, ohne Anbieter und ohne Schlüssel.</string>
+    <string name="provider_intro">Alle Modi außer Wörtlich schreiben deinen Text mit einer KI um. Dafür nutzt Klartext deinen eigenen Anbieter und deinen eigenen Schlüssel.</string>
+    <string name="provider_intro_device">Alle Modi außer Wörtlich schreiben deinen Text mit einer KI um. Mit „Auf dem Gerät“ rechnet ein Sprachmodell direkt auf deinem Handy, ohne Anbieter und ohne Schlüssel.</string>
     <string name="provider_kind">Anbieter</string>
     <string name="provider_none">Keiner eingerichtet</string>
     <string name="provider_kind_custom">Eigene Adresse (z. B. Ollama)</string>
@@ -309,7 +309,7 @@
     <string name="meeting_share">Teilen</string>
     <string name="provider_device_save_later">Sobald das Modell geladen ist, kannst du es als Anbieter speichern.</string>
     <string name="provider_device_model_missing">Modell fehlt</string>
-    <string name="model_language_text">Das Sprachmodell für Sauber, Gelassen und Locker auf dem Gerät. Belegt %1$s.</string>
+    <string name="model_language_text">Das Sprachmodell für Sauber, Gelassen, Locker und eigene Modi auf dem Gerät. Belegt %1$s.</string>
     <string name="save">Speichern</string>
     <string name="dictionary_edit_replacement">Ersetzung bearbeiten</string>
     <string name="appmodes_tone">Ton bei Sauber</string>
@@ -317,4 +317,32 @@
     <string name="tone_neutral">Neutraler Ton – klar und sachlich</string>
     <string name="tone_casual">Lockerer Ton – natürlich formuliert, bleibt aber Sauber</string>
     <string name="mode_own">Eigener Modus</string>
+    <!-- Eigene Modi -->
+    <string name="modes_title">Eigene Modi</string>
+    <string name="modes_summary_none">Noch keine, z. B. „Als E-Mail“</string>
+    <string name="modes_intro">Leg fest, was Klartext aus deinem Diktat machen soll. Eigene Modi stehen in der Tastatur nach Wörtlich, Sauber, Gelassen und Locker.</string>
+    <string name="modes_need_provider">Eigene Modi brauchen einen Anbieter. Bis dahin fügt Klartext den wörtlichen Text ein.</string>
+    <string name="modes_add">Modus anlegen</string>
+    <string name="modes_edit">Modus bearbeiten</string>
+    <string name="modes_name">Name</string>
+    <string name="modes_instruction">Anweisung</string>
+    <string name="modes_instruction_hint">z. B. „Mach daraus eine kurze E-Mail mit Anrede und Gruß.“</string>
+    <string name="modes_rules">Wörterbuch, Schreibweise und die Regeln für gesprochene Sprache gelten auch hier. Fragen im Diktat werden nicht beantwortet.</string>
+    <string name="modes_delete">Modus löschen</string>
+    <string name="modes_delete_title">„%1$s“ löschen?</string>
+    <string name="modes_delete_text">Apps mit diesem Modus nutzen danach den Standard-Modus. War er selbst der Standard, gilt Wörtlich.</string>
+    <string name="modes_discard_title">Änderungen verwerfen?</string>
+    <string name="modes_discard">Verwerfen</string>
+    <string name="modes_keep_editing">Weiter bearbeiten</string>
+    <string name="modes_templates">Vorlagen</string>
+    <string name="modes_templates_text">Ein Tipp legt den Modus an. Danach kannst du ihn anpassen.</string>
+    <string name="modes_template_use">Übernehmen</string>
+    <string name="template_email">Als E-Mail</string>
+    <string name="template_email_instruction">Du schreibst aus einem gesprochenen Transkript eine E-Mail auf Deutsch. Behalte die Perspektive wie gesprochen („ich“ bleibt „ich“, „wir“ bleibt „wir“).\nRegeln:\n- Beginne direkt mit der Anrede. Wird ein Name genannt, nutze ihn („Hallo Jana,“), sonst „Hallo,“.\n- Danach die Anliegen in ein bis drei kurzen Absätzen, zusammengehörige Sätze in einem Absatz.\n- Jede Bitte, jede Frist und jeder Termin aus dem Transkript bleibt erhalten. Erfinde nichts dazu.\n- Ende mit einem kurzen Gruß wie „Viele Grüße“.\n- Schreibe keine Betreffzeile und keine Erklärungen.</string>
+    <string name="template_bullets">Stichpunkte</string>
+    <string name="template_bullets_instruction">Fasse das gesprochene Transkript als Stichpunkte auf Deutsch zusammen.\nRegeln:\n- Ein Gedanke pro Zeile, jede Zeile beginnt mit „- “.\n- Behalte Namen, Fristen und Zahlen. Erfinde nichts dazu.\n- Aufgaben kennzeichnest du am Zeilenanfang mit „To-do:“.\n- Keine Einleitung, keine Überschrift.</string>
+    <string name="template_english">Auf Englisch</string>
+    <string name="template_english_instruction">Übersetze das gesprochene Transkript in natürliches, klares Englisch.\nBehalte Ton, Perspektive und Bedeutung, glätte gesprochene Wiederholungen. Erfinde nichts dazu.\nGib nur die Übersetzung zurück.</string>
+    <string name="template_summary">Kurzfassung</string>
+    <string name="template_summary_instruction">Fasse das gesprochene Transkript in zwei bis drei klaren Sätzen auf Deutsch zusammen.\nDas Wichtigste zuerst, Namen und Fristen bleiben erhalten. Erfinde nichts dazu.\nGib nur die Zusammenfassung zurück.</string>
 </resources>
