@@ -1,6 +1,5 @@
 package de.dsadm.klartext.ui.dictations
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -41,10 +41,10 @@ data class KeptDictationsZustand(
     /** The Diktat being transcribed right now. */
     val arbeitetAn: String? = null,
     val misserfolg: Misserfolg? = null,
-    /** Texts of this visit, newest first; their recordings are deleted. */
-    val texte: List<String> = emptyList(),
-    /** Why the newest text is the verbatim one. */
-    val rueckfall: Fallback? = null,
+    /** What another try made of a Diktat, by its id; its recording is deleted. */
+    val texte: Map<String, String> = emptyMap(),
+    /** Why a text is the verbatim one, by id; known only during this visit. */
+    val rueckfaelle: Map<String, Fallback> = emptyMap(),
 )
 
 @HiltViewModel
@@ -55,21 +55,27 @@ class KeptDictationsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val history: HistoryStore,
     private val errors: ErrorRecorder,
-    /** Outlives the process: once the recording is deleted, this is the only copy of the text. */
-    private val saved: SavedStateHandle,
 ) : ViewModel() {
-    private data class Versuch(val id: String? = null, val misserfolg: Misserfolg? = null, val rueckfall: Fallback? = null)
+    private data class Versuch(val id: String? = null, val misserfolg: Misserfolg? = null)
 
     private val versuch = MutableStateFlow(Versuch())
+    private val rueckfaelle = MutableStateFlow<Map<String, Fallback>>(emptyMap())
 
     val zustand: StateFlow<KeptDictationsZustand> =
-        combine(kept.dictations, versuch, saved.getStateFlow(TEXTE, emptyList<String>())) { list, v, texte ->
-            KeptDictationsZustand(list == null, list.orEmpty(), v.id, v.misserfolg, texte, v.rueckfall)
+        combine(
+            kept.dictations.map { list -> list to texts(list.orEmpty()) },
+            versuch,
+            rueckfaelle,
+        ) { (list, texte), v, rueckfaelle ->
+            KeptDictationsZustand(list == null, list.orEmpty(), v.id, v.misserfolg, texte, rueckfaelle)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), KeptDictationsZustand())
 
     init {
         viewModelScope.launch { kept.refresh() }
     }
+
+    private suspend fun texts(list: List<KeptDictation>): Map<String, String> =
+        list.filter { it.transcribed }.mapNotNull { d -> kept.text(d.id)?.let { d.id to it } }.toMap()
 
     fun nochmal(id: String) {
         if (versuch.value.id != null) return
@@ -97,23 +103,23 @@ class KeptDictationsViewModel @Inject constructor(
         val polished = heard.ifEmpty { null }?.let { klartext.of(it, mode) }
             ?: return Versuch(misserfolg = Misserfolg.NICHTS_GEHOERT)
         withContext(NonCancellable) {
-            // The text first: from here on it is safe, and only then the recording may go.
-            saved[TEXTE] = ArrayList(listOf(polished.text) + saved.get<List<String>>(TEXTE).orEmpty())
-            kept.delete(id)
+            polished.fallback?.let { rueckfall -> rueckfaelle.update { it + (id to rueckfall) } }
+            kept.replaceByText(id, polished.text)
             if (current.historyEnabled) {
-                history.add(polished.text, HistoryEntry.Source.KEYBOARD, if (polished.fallback != null) Mode.WOERTLICH else mode)
+                try {
+                    history.add(polished.text, HistoryEntry.Source.KEYBOARD, if (polished.fallback != null) Mode.WOERTLICH else mode)
+                } catch (e: Exception) {
+                    // The text is safe here; only its copy in the Verlauf is missing.
+                    errors.record(e)
+                }
             }
         }
-        return Versuch(rueckfall = polished.fallback)
+        return Versuch()
     }
 
     fun loeschen(id: String) {
         if (versuch.value.id == id) return
         versuch.update { it.copy(misserfolg = null) }
         viewModelScope.launch { kept.delete(id) }
-    }
-
-    private companion object {
-        const val TEXTE = "texte"
     }
 }

@@ -145,8 +145,9 @@ private fun Knoepfe(text: String, onNeu: () -> Unit, onTeilen: (String) -> Unit)
 /** Asked once per Anbieter and address, before the first transcript goes there. */
 @Composable
 internal fun ZustimmungDialog(config: ProviderConfig, onJa: () -> Unit, onNein: () -> Unit) {
-    // An own server has no name anybody knows; its address says where the text goes.
-    val name = if (config.kind == ProviderKind.OPENAI_COMPATIBLE) config.baseUrl else kindLabel(config.kind)
+    // With an address of the user's own, e.g. a company proxy, only the address says where the text goes.
+    val own = config.kind == ProviderKind.OPENAI_COMPATIBLE || config.baseUrl.trim().trimEnd('/') != config.kind.defaultBaseUrl
+    val name = if (own) config.baseUrl.trim() else kindLabel(config.kind)
     AlertDialog(
         onDismissRequest = onNein,
         title = { Text(stringResource(R.string.summary_consent_title, name)) },

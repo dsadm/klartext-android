@@ -44,7 +44,7 @@ _Avoid_: Summary, Protokoll
 Die Erlaubnis, Abschriften an genau einen Anbieter unter einer Adresse zu senden. Ein anderer Anbieter oder eine andere Adresse braucht eine neue; „Auf dem Gerät“ braucht keine.
 
 **Aufbewahrtes Diktat**:
-Das Audio eines Diktats, dessen Erkennung mit einem Fehler endete. Verschlüsselt, höchstens 24 Stunden, zum erneuten Abschreiben in der App.
+Das Audio eines Diktats, dessen Erkennung mit einem Fehler endete, zum erneuten Abschreiben in der App; danach an seiner Stelle der Text. Verschlüsselt und nach 24 Stunden abgelaufen.
 _Avoid_: Entwurf, Verlauf
 
 **Sprecher**:

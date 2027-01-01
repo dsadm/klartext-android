@@ -23,8 +23,11 @@ import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** A Diktat whose recognition failed, kept for another try. Holds no audio. */
-data class KeptDictation(val id: String, val createdAt: Long)
+/**
+ * A Diktat whose recognition failed, kept for another try. Once that worked ([transcribed]) only
+ * its text is left. Holds neither audio nor text.
+ */
+data class KeptDictation(val id: String, val createdAt: Long, val transcribed: Boolean = false)
 
 /** What was spoken, and the mode it was spoken in ([de.dsadm.klartext.core.Mode.id]). */
 class KeptRecording(val samples: FloatArray, val modeId: String)
@@ -32,7 +35,7 @@ class KeptRecording(val samples: FloatArray, val modeId: String)
 /**
  * Recordings of Diktate the recognition failed on, for at most [KEEP_MILLIS] and at most
  * [MAX_RECORDINGS] of them. One file each in app-private storage, excluded from backup like
- * everything else; mode and audio are AES-GCM encrypted before they reach the disk, with a key
+ * everything else; mode, audio and a later text are AES-GCM encrypted before they reach the disk, with a key
  * that never leaves the Android Keystore. Only the time is readable, in the file name, so that
  * expired ones go without opening them.
  */
@@ -63,17 +66,7 @@ class KeptDictations(
         locked {
             val sealed = sealer.seal(encode(samples, modeId))
             if (!dir.isDirectory && !dir.mkdirs()) throw IOException("No folder for kept dictations")
-            val file = File(dir, "${clock()}_${UUID.randomUUID()}$SUFFIX")
-            val temp = File(dir, file.name + TEMP)
-            try {
-                FileOutputStream(temp).use {
-                    it.write(sealed)
-                    it.fd.sync()
-                }
-                if (!temp.renameTo(file)) throw IOException("Kept dictation could not be saved")
-            } finally {
-                temp.delete()
-            }
+            write(File(dir, "${clock()}_${UUID.randomUUID()}$SUFFIX"), sealed)
             tidy()
         }
     }
@@ -93,14 +86,53 @@ class KeptDictations(
         }
     }
 
-    suspend fun delete(id: String) = withContext(NonCancellable) {
+    /**
+     * Another try worked: [text] takes the place of the recording, for the rest of its 24 hours or
+     * until the user deletes it. The recording goes only once the text is on disk.
+     */
+    suspend fun replaceByText(id: String, text: String) = withContext(NonCancellable) {
         locked {
+            write(File(dir, id + TEXT_SUFFIX), sealer.seal(text.toByteArray(Charsets.UTF_8)))
             file(id).delete()
             tidy()
         }
     }
 
+    /** The text of a [KeptDictation.transcribed] one; null when it is gone or can't be read any more. */
+    suspend fun text(id: String): String? = locked {
+        val file = File(dir, id + TEXT_SUFFIX)
+        try {
+            if (file.isFile) String(sealer.open(file.readBytes()), Charsets.UTF_8) else null
+        } catch (_: GeneralSecurityException) {
+            file.delete()
+            null
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    suspend fun delete(id: String) = withContext(NonCancellable) {
+        locked {
+            file(id).delete()
+            File(dir, id + TEXT_SUFFIX).delete()
+            tidy()
+        }
+    }
+
     private suspend fun <T> locked(block: () -> T): T = withContext(Dispatchers.IO) { mutex.withLock { block() } }
+
+    private fun write(file: File, sealed: ByteArray) {
+        val temp = File(dir, file.name + TEMP)
+        try {
+            FileOutputStream(temp).use {
+                it.write(sealed)
+                it.fd.sync()
+            }
+            if (!temp.renameTo(file)) throw IOException("Kept dictation could not be saved")
+        } finally {
+            temp.delete()
+        }
+    }
 
     private fun file(id: String) = File(dir, id + SUFFIX)
 
@@ -117,9 +149,12 @@ class KeptDictations(
     }
 
     private fun dictation(file: File): KeptDictation? {
-        if (!file.name.endsWith(SUFFIX)) return null
-        val id = file.name.removeSuffix(SUFFIX)
-        return id.substringBefore('_').toLongOrNull()?.let { KeptDictation(id, it) }
+        val suffix = listOf(SUFFIX, TEXT_SUFFIX).firstOrNull { file.name.endsWith(it) } ?: return null
+        val id = file.name.removeSuffix(suffix)
+        val transcribed = suffix == TEXT_SUFFIX
+        // Cut short between saving the text and deleting the recording: the text wins.
+        if (!transcribed && File(dir, id + TEXT_SUFFIX).isFile) return null
+        return id.substringBefore('_').toLongOrNull()?.let { KeptDictation(id, it, transcribed) }
     }
 
     private fun encode(samples: FloatArray, modeId: String): ByteArray {
@@ -147,6 +182,7 @@ class KeptDictations(
         const val MAX_RECORDINGS = 5
         private const val DIR = "dictations"
         private const val SUFFIX = ".rec"
+        private const val TEXT_SUFFIX = ".txt"
         private const val TEMP = ".tmp"
         private const val KEY_ALIAS = "klartext_dictations"
     }

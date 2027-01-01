@@ -105,10 +105,15 @@ fun KeptDictationsInhalt(
                     }
                 }
             }
-            items(zustand.texte.withIndex().toList(), key = { (i, _) -> "text${zustand.texte.size - i}" }) { (i, text) ->
-                TextKarte(text, rueckfall = zustand.rueckfall?.takeIf { i == 0 }?.let { stringResource(fallbackText(it)) }, wide)
-            }
             items(zustand.diktate, key = { it.id }) { diktat ->
+                if (diktat.transcribed) {
+                    // Without a text only for the moment until it is read.
+                    zustand.texte[diktat.id]?.let { text ->
+                        val rueckfall = zustand.rueckfaelle[diktat.id]?.let { stringResource(fallbackText(it)) }
+                        TextKarte(diktat, text, rueckfall, onLoeschen = { onLoeschen(diktat.id) }, wide)
+                    }
+                    return@items
+                }
                 DiktatKarte(
                     diktat,
                     arbeitet = zustand.arbeitetAn == diktat.id,
@@ -149,11 +154,7 @@ private fun DiktatKarte(
     onLoeschen: () -> Unit,
     modifier: Modifier,
 ) {
-    val zeit = DateUtils.formatDateTime(
-        LocalContext.current,
-        diktat.createdAt,
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL,
-    )
+    val zeit = zeit(diktat)
     Karte(modifier) {
         Text(stringResource(R.string.kept_from, zeit), style = MaterialTheme.typography.titleMedium)
         if (arbeitet) {
@@ -180,11 +181,21 @@ private fun DiktatKarte(
 }
 
 @Composable
-private fun TextKarte(text: String, rueckfall: String?, modifier: Modifier) {
+private fun zeit(diktat: KeptDictation): String = DateUtils.formatDateTime(
+    LocalContext.current,
+    diktat.createdAt,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL,
+)
+
+@Composable
+private fun TextKarte(diktat: KeptDictation, text: String, rueckfall: String?, onLoeschen: () -> Unit, modifier: Modifier) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember(text) { mutableStateOf(false) }
+    val zeit = zeit(diktat)
+    val loeschen = stringResource(R.string.kept_delete_text_action, zeit)
     Karte(modifier) {
+        Text(stringResource(R.string.kept_from, zeit), style = MaterialTheme.typography.titleMedium)
         SelectionContainer { Text(text, style = MaterialTheme.typography.bodyLarge) }
         rueckfall?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text(
@@ -193,12 +204,19 @@ private fun TextKarte(text: String, rueckfall: String?, modifier: Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Button(
-            onClick = {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            OutlinedButton(onClick = onLoeschen, modifier = Modifier.semantics { contentDescription = loeschen }) {
+                Text(stringResource(R.string.kept_delete))
+            }
+            Button(onClick = {
                 scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Klartext", text))) }
                 copied = true
-            },
-        ) { Text(stringResource(if (copied) R.string.history_copied else R.string.history_copy)) }
+            }) { Text(stringResource(if (copied) R.string.history_copied else R.string.history_copy)) }
+        }
     }
 }
 
@@ -216,8 +234,8 @@ private fun KeptDictationsVorschau() {
         KeptDictationsInhalt(
             KeptDictationsZustand(
                 laedt = false,
-                diktate = listOf(KeptDictation("a", 1_765_000_000_000)),
-                texte = listOf("Ich komme morgen etwas später."),
+                diktate = listOf(KeptDictation("a", 1_765_000_000_000), KeptDictation("b", 1_765_000_000_000, transcribed = true)),
+                texte = mapOf("b" to "Ich komme morgen etwas später."),
             ),
             onUp = {}, onModel = {}, onNochmal = {}, onLoeschen = {},
         )

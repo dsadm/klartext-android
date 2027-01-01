@@ -51,6 +51,24 @@ class KeptDictationsTest {
     }
 
     @Test
+    fun `the text takes the place of the recording, sealed, and expires with it`() = runTest {
+        store().keep(samples, "SAUBER")
+        val store = store()
+        store.refresh()
+        val id = store.dictations.value!!.single().id
+        now += 1_000
+        store.replaceByText(id, "Geheimer Text")
+        assertEquals(listOf(id to true), store.dictations.value!!.map { it.id to it.transcribed })
+        assertFalse("Geheimer" in files.single().readBytes().toString(Charsets.ISO_8859_1))
+        assertEquals("Geheimer Text", store().text(id))
+        assertNull(store.open(id))
+
+        now += KeptDictations.KEEP_MILLIS - 1_000
+        store.refresh()
+        assertEquals(0, files.size)
+    }
+
+    @Test
     fun `a clock set back a day does not keep it longer`() = runTest {
         val store = store()
         store.keep(samples, "SAUBER")

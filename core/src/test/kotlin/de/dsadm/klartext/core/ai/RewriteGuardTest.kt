@@ -152,4 +152,21 @@ class RewriteGuardTest {
         assertNull(RewriteGuard.problem(output, source = source))
         assertNull(RewriteGuard.problem("- Deployment: Staging\n- Pull Request: Feature Flag, Merge\n- On-Call: Status Update", source = source))
     }
+
+    @Test
+    fun `new text may be sorry or mention an AI, but may not decline the work`() {
+        val source = "Tut mir leid, aber ich kann morgen leider nicht kommen."
+        listOf(
+            "I'm sorry, but I can't come tomorrow.",
+            "Entscheidungen\n- Gemini wird als KI-Assistent eingeführt",
+            "Es tut mir leid, ich kann morgen nicht kommen.",
+            "- As an AI team we start in May",
+        ).forEach { assertEquals(null, RewriteGuard.problem(it, source, mayTranslate = true), it) }
+        listOf(
+            "I'm sorry, but I can't help with that.",
+            "Es tut mir leid, ich kann diesen Text nicht übersetzen.",
+            "Als KI kann ich das nicht tun.",
+            "As an AI language model, I do not have access.",
+        ).forEach { assertEquals(RewriteGuard.Problem.REFUSAL, RewriteGuard.problem(it, source, mayTranslate = true), it) }
+    }
 }

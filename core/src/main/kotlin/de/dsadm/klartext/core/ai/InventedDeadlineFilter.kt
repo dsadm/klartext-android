@@ -4,13 +4,14 @@ package de.dsadm.klartext.core.ai
  * Removes deadlines a language model added to the to-dos of a meeting summary although the
  * transcript never mentions them. Small on-device models like to fill "(bis Freitag)" behind
  * a to-do even when nobody named a day. In doubt a deadline stays: when one of its words was
- * said, when it is only a number, or when the transcript is not German.
+ * said, when it is only a number, or when summary and transcript are in different languages.
  */
 object InventedDeadlineFilter {
     /** Words that carry no date of their own ("bis spätestens Ende ..."). */
     private val fillers: Set<String> = setOf(
         "bis", "zum", "zur", "am", "an", "im", "in", "der", "die", "das", "des", "dem", "den",
         "spätestens", "ca", "etwa", "frist", "termin",
+        "by", "on", "until", "before", "due", "the", "of", "at", "deadline",
     )
 
     /**
@@ -24,11 +25,11 @@ object InventedDeadlineFilter {
     )
 
     /**
-     * @param transcriptIsGerman The summary is always German. Only a German transcript
-     *   can be compared word by word; "by Friday" would otherwise lose its "(bis Freitag)".
+     * @param sameLanguage Summary and transcript are in the same language. Only then they can be
+     *   compared word by word; "by Friday" would otherwise lose its "(bis Freitag)".
      */
-    fun filtered(summary: String, transcript: String, transcriptIsGerman: Boolean): String {
-        if (!transcriptIsGerman) return summary
+    fun filtered(summary: String, transcript: String, sameLanguage: Boolean): String {
+        if (!sameLanguage) return summary
         val spoken = words(transcript).toSet()
         var inToDos = false
         return summary

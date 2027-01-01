@@ -22,7 +22,7 @@ class InventedDeadlineFilterTest {
     private val transcript = "Person 1: Ich schreibe die Agenda bis Freitag.\n\nPerson 2: Ich buche den Raum."
 
     private fun filtered(summary: String, transcript: String, german: Boolean = true): String =
-        InventedDeadlineFilter.filtered(summary, transcript = transcript, transcriptIsGerman = german)
+        InventedDeadlineFilter.filtered(summary, transcript = transcript, sameLanguage = german)
 
     @Test
     fun `keeps deadline named in transcript`() {
@@ -83,5 +83,12 @@ class InventedDeadlineFilterTest {
             "To-dos\n• Person 1: Raum buchen\n* Person 2: Agenda\n1. Anna: Einladung",
             filtered(todos, "Wir buchen den Raum und schicken die Einladung."),
         )
+    }
+
+    @Test
+    fun `an English summary of an English meeting loses invented deadlines, too`() {
+        val summary = "To-dos\n- Anna: Send the offer (by Friday)\n- Ben: Check the budget (by Monday)"
+        val said = "Anna: I'll send the offer on Friday. Ben: I'll check the budget by then."
+        assertEquals("To-dos\n- Anna: Send the offer (by Friday)\n- Ben: Check the budget", InventedDeadlineFilter.filtered(summary, said, sameLanguage = true))
     }
 }

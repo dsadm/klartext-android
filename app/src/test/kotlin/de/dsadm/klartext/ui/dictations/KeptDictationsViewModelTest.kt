@@ -1,6 +1,5 @@
 package de.dsadm.klartext.ui.dictations
 
-import androidx.lifecycle.SavedStateHandle
 import de.dsadm.klartext.ai.ChatClient
 import de.dsadm.klartext.ai.ProviderConfig
 import de.dsadm.klartext.ai.ProviderError
@@ -40,7 +39,6 @@ class KeptDictationsViewModelTest {
     private val errors = mutableListOf<Throwable>()
     private var recognizer: SpeechRecognizer? = SpeechRecognizer { "Hallo Welt" }
     private var client = ChatClient { _, _ -> "Guten Tag, Welt." }
-    private val saved = SavedStateHandle()
 
     private suspend fun viewModel(modeId: String = "WOERTLICH"): Pair<KeptDictationsViewModel, String> {
         kept.keep(speech, modeId)
@@ -52,7 +50,6 @@ class KeptDictationsViewModelTest {
                 settings,
                 history,
                 { errors += it },
-                saved,
             ),
         )
         return vm to vm.zustand.awaitFirst { it.diktate.isNotEmpty() }.diktate.single().id
@@ -62,9 +59,9 @@ class KeptDictationsViewModelTest {
     fun `another try shows the text and deletes the recording, without a history if that is off`() = runTest {
         val (vm, id) = viewModel()
         vm.nochmal(id)
-        val done = vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.diktate.isEmpty() && it.arbeitetAn == null }
-        assertEquals(listOf("Hallo Welt"), done.texte)
-        assertEquals(listOf("Hallo Welt"), saved.get<List<String>>("texte"))
+        val done = vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.arbeitetAn == null }
+        assertEquals(listOf("Hallo Welt"), done.texte.values.toList())
+        assertEquals(listOf("$id.txt"), File(dir, "dictations").list()!!.toList())
         history.refresh()
         assertEquals(0, history.entries.value!!.size)
     }
@@ -75,7 +72,7 @@ class KeptDictationsViewModelTest {
         settings.setHistoryEnabled(true)
         val (vm, id) = viewModel("SAUBER")
         vm.nochmal(id)
-        assertEquals(listOf("Guten Tag, Welt."), vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.arbeitetAn == null }.texte)
+        assertEquals(listOf("Guten Tag, Welt."), vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.arbeitetAn == null }.texte.values.toList())
         history.refresh()
         assertEquals(listOf("Guten Tag, Welt." to "SAUBER"), history.entries.value!!.map { it.text to it.modeId })
     }
@@ -88,8 +85,8 @@ class KeptDictationsViewModelTest {
         val (vm, id) = viewModel("custom-weg")
         vm.nochmal(id)
         val done = vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.arbeitetAn == null }
-        assertEquals(listOf("Hallo Welt"), done.texte)
-        assertEquals(Fallback.Provider(ProviderError.Network), done.rueckfall)
+        assertEquals(listOf("Hallo Welt"), done.texte.values.toList())
+        assertEquals(Fallback.Provider(ProviderError.Network), done.rueckfaelle[id])
     }
 
     @Test
@@ -124,5 +121,18 @@ class KeptDictationsViewModelTest {
         vm.loeschen(id)
         vm.zustand.awaitFirst { it.diktate.isEmpty() && !it.laedt }
         assertEquals(0, File(dir, "dictations").listFiles().orEmpty().size)
+    }
+
+    @Test
+    fun `a history that can't be written does not turn success into failure`() = runTest {
+        settings.setHistoryEnabled(true)
+        // A folder where the history file should be.
+        File(dir, "history.bin/x").mkdirs()
+        File(dir, "history.bin.tmp").mkdirs()
+        val (vm, id) = viewModel()
+        vm.nochmal(id)
+        val done = vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.arbeitetAn == null }
+        assertEquals(null, done.misserfolg)
+        assertEquals(1, errors.size)
     }
 }

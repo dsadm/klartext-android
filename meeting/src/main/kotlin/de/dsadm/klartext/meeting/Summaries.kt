@@ -126,7 +126,8 @@ class Summaries(
         emit(SummaryStep.Writing(wait?.minutes(listOf(material.length), notesSoFar = 0, last = true)))
         val instruction = MeetingSummaryText.finalInstruction(language, speakers[0], speakers[1])
         val answer = MeetingSummaryText.cleaned(ask(client, SwissSpelling.addingRules(instruction, swiss), material))
-        val checked = InventedDeadlineFilter.filtered(answer, whole, transcriptIsGerman = german)
+        // The instruction asks for the language of the meeting, so the words can be compared.
+        val checked = InventedDeadlineFilter.filtered(answer, whole, sameLanguage = true)
         val text = (if (swiss) SwissSpelling.apply(checked) else checked).trim()
         if (text.isEmpty()) throw ProviderException(ProviderError.BadResponse)
 
@@ -138,7 +139,7 @@ class Summaries(
 
     private suspend fun ask(client: ChatClient, instruction: String, text: String): String {
         val answer = client.completeFreely(instruction, text).trim()
-        if (answer.isEmpty() || RewriteGuard.containsRefusal(answer) && !RewriteGuard.containsRefusal(text)) {
+        if (answer.isEmpty() || RewriteGuard.refuses(answer, text)) {
             throw ProviderException(ProviderError.BadResponse)
         }
         return answer

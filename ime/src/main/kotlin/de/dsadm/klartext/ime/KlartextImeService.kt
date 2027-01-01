@@ -119,7 +119,8 @@ class KlartextImeService :
         super.onCreate()
         savedStateController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        settings // start reading the settings early so the first field already gets its mode
+        // Read early so the first field already gets its mode; if it was faster, it gets it now.
+        lifecycleScope.launch { settings.collect { diktat.settingsChanged() } }
         // Old history entries go after seven days even if the app itself is never opened.
         lifecycleScope.launch {
             if (settingsRepository.current().historyEnabled) history.refresh() else history.clear()
@@ -218,7 +219,8 @@ class KlartextImeService :
         startActivity(
             intent
                 .putExtra(AppTarget.EXTRA, target.name)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                // SINGLE_TOP: an open app stays as it is, with its draft or running summary, and only gets the page on top.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
     }
 

@@ -374,15 +374,15 @@
     <!-- Aufbewahrte Diktate -->
     <string name="kept_title">Aufbewahrte Diktate</string>
     <plurals name="kept_summary">
-        <item quantity="one">%d Aufnahme, noch nicht abgeschrieben</item>
-        <item quantity="other">%d Aufnahmen, noch nicht abgeschrieben</item>
+        <item quantity="one">%d Diktat, höchstens 24 Stunden lang</item>
+        <item quantity="other">%d Diktate, höchstens 24 Stunden lang</item>
     </plurals>
-    <string name="kept_intro">Bei diesen Diktaten hat die Erkennung nicht geklappt. Die Aufnahmen bleiben verschlüsselt auf dem Gerät und werden nach 24 Stunden gelöscht.</string>
-    <string name="kept_empty">Es sind keine Aufnahmen mehr da.</string>
+    <string name="kept_intro">Bei diesen Diktaten hat die Erkennung nicht geklappt. Sie bleiben verschlüsselt auf dem Gerät. Nach 24 Stunden löscht Klartext sie, sobald du die Tastatur oder die App das nächste Mal öffnest.</string>
+    <string name="kept_empty">Es sind keine Diktate mehr da.</string>
     <string name="kept_from">Diktat vom %1$s</string>
     <string name="kept_again">Noch einmal abschreiben</string>
     <string name="kept_working">Wird abgeschrieben …</string>
-    <string name="kept_done">Die Aufnahme ist gelöscht.</string>
+    <string name="kept_done">Die Aufnahme ist gelöscht. Der Text bleibt verschlüsselt hier, bis du ihn löschst oder die 24 Stunden um sind.</string>
     <string name="kept_delete">Löschen</string>
     <string name="kept_delete_action">Diktat vom %1$s löschen</string>
     <string name="kept_delete_title">Aufnahme löschen?</string>
@@ -391,4 +391,5 @@
     <string name="kept_failed_silent">In der Aufnahme ist keine Sprache zu erkennen. Sie bleibt noch da.</string>
     <string name="kept_failed">Das Abschreiben hat wieder nicht geklappt. Die Aufnahme bleibt.</string>
     <string name="kept_failed_gone">Diese Aufnahme ist abgelaufen oder nicht mehr lesbar.</string>
+    <string name="kept_delete_text_action">Text vom %1$s löschen</string>
 </resources>

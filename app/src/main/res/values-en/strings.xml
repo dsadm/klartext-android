@@ -365,15 +365,15 @@
     <!-- Aufbewahrte Diktate -->
     <string name="kept_title">Kept dictations</string>
     <plurals name="kept_summary">
-        <item quantity="one">%d recording, not transcribed yet</item>
-        <item quantity="other">%d recordings, not transcribed yet</item>
+        <item quantity="one">%d dictation, for 24 hours at most</item>
+        <item quantity="other">%d dictations, for 24 hours at most</item>
     </plurals>
-    <string name="kept_intro">Recognition didn\'t work for these dictations. The recordings stay encrypted on the device and are deleted after 24 hours.</string>
-    <string name="kept_empty">There are no recordings left.</string>
+    <string name="kept_intro">Recognition didn\'t work for these dictations. They stay encrypted on the device. After 24 hours Klartext deletes them the next time you open the keyboard or the app.</string>
+    <string name="kept_empty">There are no dictations left.</string>
     <string name="kept_from">Dictation from %1$s</string>
     <string name="kept_again">Transcribe again</string>
     <string name="kept_working">Transcribing …</string>
-    <string name="kept_done">The recording is deleted.</string>
+    <string name="kept_done">The recording is deleted. The text stays here, encrypted, until you delete it or the 24 hours are over.</string>
     <string name="kept_delete">Delete</string>
     <string name="kept_delete_action">Delete dictation from %1$s</string>
     <string name="kept_delete_title">Delete recording?</string>
@@ -382,4 +382,5 @@
     <string name="kept_failed_silent">No speech was found in the recording. It stays for now.</string>
     <string name="kept_failed">Transcribing failed again. The recording stays.</string>
     <string name="kept_failed_gone">This recording has expired or can\'t be read any more.</string>
+    <string name="kept_delete_text_action">Delete text from %1$s</string>
 </resources>
