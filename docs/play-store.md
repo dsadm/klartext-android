@@ -40,7 +40,7 @@ F8:EC:8E:7F:83:62:A9:64:7F:F7:52:96:31:3D:FC:C7:18:AD:14:B5:3E:94:93:F2:C2:26:D3
 
 **Hinweis für die Prüfer (Englisch):**
 
-> No account is needed. Open the app and follow the setup: enable the Klartext keyboard, select it, allow the microphone and download the speech model (about 670 MB). Then open any text field, hold the yellow button and speak. The modes Clean, Calm and Casual are optional: they need the user's own API key or the on-device model. Verbatim works without either.
+> No account is needed. Open the app and follow the setup: enable the Klartext keyboard, select it, allow the microphone and download the speech model (about 670 MB). Then open any text field, hold the yellow button and speak. The modes Clean, Calm and Casual, the user's own modes and meeting summaries are optional: they need the user's own API key or the on-device model. Verbatim works without either.
 
 ## 4. Datensicherheit
 
@@ -59,6 +59,7 @@ Warum so:
 
 - **Erhoben** heißt bei Google: Daten verlassen das Gerät. Das gilt für den Text an den selbst eingerichteten Anbieter, auch wenn er nie bei uns ankommt. Google behandelt den Fall „eigener API-Schlüssel“ nicht ausdrücklich; das ist die vorsichtige Auslegung.
 - **Nicht geteilt:** Der Nutzer richtet den Anbieter selbst ein und löst jede Übertragung aus. Dafür sieht Google eine Ausnahme vor.
+- **Meetings:** Auch die Abschrift geht nur auf Knopfdruck und nach ausdrücklicher Zustimmung an den Anbieter. Sie enthält Aussagen anderer Personen; die Antworten oben bleiben gleich.
 - **Audio nicht angeben:** Es wird nur auf dem Gerät verarbeitet.
 - **Verschlüsselung:** Alle vorgegebenen Anbieter laufen über HTTPS. Klartext erlaubt aber `http` zu einem eigenen Server unter `.local`. Damit ist „alles verschlüsselt“ streng genommen falsch. Wer hier „Ja“ angeben will, muss diese Ausnahme erst aus `network_security_config.xml` entfernen.
 

@@ -13,15 +13,15 @@ VIER MODI
 • Sauber: ohne Füllwörter, mit Satzzeichen
 • Gelassen: aus Ärger wird eine ruhige Nachricht
 • Locker: lockerer Ton, auf Wunsch mit Emojis
-Du kannst für jede App einen eigenen Modus festlegen.
+Du kannst eigene Modi mit deiner Anweisung anlegen, zum Beispiel „Als E-Mail“, und für jede App einen Modus festlegen.
 
-Wörtlich funktioniert ohne weitere Einrichtung. Sauber, Gelassen und Locker schreiben deinen Text mit einer KI um. Dafür brauchst du einen API-Schlüssel eines Anbieters (OpenAI, Anthropic, Google Gemini, Mistral oder OpenRouter), einen eigenen Server oder das Sprachmodell auf dem Gerät. Beim Anbieter können Kosten entstehen.
+Wörtlich funktioniert ohne weitere Einrichtung. Alle anderen Modi schreiben deinen Text mit einer KI um. Dafür brauchst du einen API-Schlüssel eines Anbieters (OpenAI, Anthropic, Google Gemini, Mistral oder OpenRouter), einen eigenen Server oder das Sprachmodell auf dem Gerät. Beim Anbieter können Kosten entstehen.
 
 SPRACHNACHRICHTEN ABSCHREIBEN
 Teile eine Sprachnachricht oder Audiodatei mit Klartext und lies sie als Text.
 
 MEETINGS IM RAUM
-Nimm ein Gespräch auf und lass es auf dem Gerät abschreiben, getrennt nach Sprechern. Bitte hole vor der Aufnahme das Einverständnis aller Beteiligten ein.
+Nimm ein Gespräch auf und lass es auf dem Gerät abschreiben, getrennt nach Sprechern. Auf Wunsch schreibt dein KI-Anbieter eine Zusammenfassung mit Entscheidungen und To-dos. Bitte hole vor der Aufnahme das Einverständnis aller Beteiligten ein.
 
 DATENSCHUTZ
 • Keine Werbung, kein Tracking, kein Konto

@@ -98,7 +98,7 @@ Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 a
 # Phase 2
 
 Stand: 01.01.2027 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
-Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt und jetzt als #18 und #19 eingeplant. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Version 0.1.22 läuft auf dem Pixel 10 Pro XL: Labor, Umschreiben und der Umzug der Modelle nach innen (#3) sind auf dem Gerät geprüft. Der native Absturz aus 0.1.20 kam aus der Sprechertrennung (R8 hatte die vom nativen Code gesuchte Callback-Methode entfernt) und ist behoben.
+Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt und für 0.2 als #18 und #19 umgesetzt. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Version 0.1.22 läuft auf dem Pixel 10 Pro XL: Labor, Umschreiben und der Umzug der Modelle nach innen (#3) sind auf dem Gerät geprüft. Der native Absturz aus 0.1.20 kam aus der Sprechertrennung (R8 hatte die vom nativen Code gesuchte Callback-Methode entfernt) und ist behoben.
 
 Seit 0.1.22:
 
@@ -108,7 +108,17 @@ Seit 0.1.22:
 - **0.1.26** (01.01.2027): Wechselt die Antwort im Schreibschritt eindeutig von Deutsch zu Englisch oder umgekehrt, kommt es zum Rückfall (#22). Bei kurzen und gemischten Texten bleibt die Antwort stehen. Mit einem echten Anbieter und auf dem Gerät noch nicht geprüft.
 - **0.1.27** (01.01.2027): Textregeln auf dem Stand von Blitztext 1.21.1 (#12, PR #26): Genitiv-s, Großschreibung nach Füllwörtern, Punkt nach Ersetzungen, unsichtbare Zeichen, Leerzeichen am Ende mehrzeiliger Felder. Blitztexts Testfälle laufen in `:core` mit, bewusste Abweichungen stehen in `core/src/test/resources/blitztext/README.md`. #12 bleibt offen bis zum Gerätetest: mehrere Diktate hintereinander in einem Chat und in einem mehrzeiligen Feld.
 
-Offen: #12 (nur noch Gerätetest) und #13–#20.
+**0.2.0** (vorbereitet am 01.01.2027, Branch `feature/version-0.2`, noch nicht veröffentlicht):
+
+- Wörterbuch: Ersetzungen bearbeiten und mehrzeilig schreiben (#13).
+- Ton für Sauber: formell, neutral, locker (#14).
+- Modus als eingebauter oder eigener Modus mit fester Kennung (#15), eigene Modi in Tastatur, Teilen, Apps und als Standard, mit vier Vorlagen (#16, #17).
+- Meeting-Zusammenfassung mit Zustimmung je Anbieter und Adresse (#18), lange Meetings in Teilen, auch auf dem Gerät (#19).
+- Aufnahmen nicht erkannter Diktate bis zu 24 Stunden, höchstens fünf (#20).
+
+Auf dem Gerät noch nicht geprüft. Für #19 fehlt die Messung mit Gemma (Meetings von etwa 10 und 60 Minuten, Ergebnis nach `docs/labor/`); die angezeigte Wartezeit ist bis dahin aus den Messungen in `docs/labor/2026-12-08-gemma-3-4b-cache.md` geschätzt.
+
+Offen: Gerätetests zu #12, #16, #19 und #20.
 
 ## Entscheidungen
 
@@ -122,6 +132,9 @@ Offen: #12 (nur noch Gerätetest) und #13–#20.
 | Verlauf | standardmäßig **aus**; eingeschaltet 7 Tage, dann automatisch gelöscht; AES-GCM mit Keystore-Schlüssel, nicht im Backup. Ausschalten löscht alles, fragt aber vorher, wenn Einträge da sind (geändert in 23) | Wahl des Nutzers; Diktate sind privat |
 | Meeting-Audio | nur app-privat, verschlüsselt, wird nach erfolgreicher Abschrift gelöscht (Option „Audio behalten“ aus) | Audio verlässt das Gerät nie und bleibt nur so lange wie nötig |
 | Meeting-Abschrift (21) | Sprecher mit sherpa-onnx `OfflineSpeakerDiarization` (pyannote-Segmentierung 3.0 + 3D-Speaker CAM++, zusammen ~34 MB, ein Download mit Zustimmung). Das Audio wird in **10-Minuten-Blöcken** gelesen (Schnitt an der leisesten Stelle der letzten 5 s), pro Block Sprecher finden, über Stimm-Merkmale blockübergreifend zuordnen, dann Parakeet pro Sprecher-Abschnitt (≤ 25 s, ein Sprecher pro Abschnitt). Speicher ~40 MB Audio unabhängig von der Länge, also auch 3 h ohne Deckel. Nachbearbeitung wie Wörtlich pro Beitrag. Abschrift AES-GCM im Meeting-Ordner; Bildschirm bleibt beim Abschreiben an, kein weiterer Dienst-Typ; Zurück bricht ab, fragt aber vorher (geändert in 23; die laufende Sprecher-Erkennung eines Blocks lässt sich in sherpa-onnx nicht unterbrechen und endet erst noch), im Hintergrund läuft es gedrosselt weiter | Ganzes 3-h-Meeting als Float wären ~690 MB im Java-Heap; Abschnitte pro Sprecher verhindern Sprecherwechsel mitten im Text und ersparen die Pausenerkennung als drittes Modell |
+| Eigene Modi (#15–#17) | Name und Anweisung, gespeichert mit fester Kennung; die Antwort darf länger sein und die Sprache wechseln, der übrige `RewriteGuard` gilt. Gelöschter Modus: seine Apps folgen dem Standard, der Verlauf behält den Namen | Übersetzen und E-Mails sind die naheliegenden Zwecke; ein fehlender Modus darf kein Diktat blockieren |
+| Meeting-Zusammenfassung (#18, #19) | Nur auf Knopfdruck. Cloud erlaubt, aber erst nach Zustimmung je Anbieter und Adresse, geprüft in `Summaries` selbst. Zeichen pro Anfrage: Cloud 60.000, eigene Adresse 6.000, auf dem Gerät 5.000; darüber erst Notizen je Teil, dann die Zusammenfassung. Werden die Notizen nicht kürzer, endet es mit einem Hinweis statt einer Kürzung. Fristen werden gegen die ganze Abschrift geprüft. AES-GCM im Meeting-Ordner (`.kms`) | Aussagen anderer Personen gehen hinaus; Ollama schneidet zu lange Texte still ab; Gemma hat 4096 Token Kontext |
+| Aufbewahrte Diktate (#20) | Nur bei Fehler der Erkennung oder plötzlich fehlendem Modell, höchstens 24 Stunden und fünf Stück, AES-GCM mit Keystore-Schlüssel; Ablauf bei jedem Öffnen von Tastatur oder App | Gesagtes lässt sich nicht wiederholen, soll aber nicht länger liegen als nötig |
 | Sharing | Klartext nimmt Audio per `ACTION_SEND` an; nichts wird gespeichert, außer der Verlauf ist an | Kein neuer Speicherort für fremde Sprachnachrichten |
 
 ### Risiko lokales Modell (vor dem Bau prüfen)
@@ -143,7 +156,7 @@ Darum beginnt Phase 2 mit einem Spike auf dem echten Gerät: llama.cpp bauen, Ge
 | 19 | **Lokales Modell als Anbieter „Auf dem Gerät“**: Umsetzung nach ADR aus 15, Modell-Download mit Zustimmung und SHA-256, Fallback-Meldungen in einem Satz | 15 |
 | 20 | **Meeting-Aufnahme**: Vordergrund-Dienst mit Mikrofon-Typ, Benachrichtigung mit Stopp, Laufzeit-Rechte, verschlüsselte Aufnahme in app-privatem Speicher | – |
 | 21 | **Meeting-Abschrift mit Sprechern**: sherpa-onnx Speaker Diarization (Modelle laden + SHA-256), Abschrift „Sprecher 1/2…“ zum Umbenennen, Teilen als Text, Audio danach löschen | 16, 20 |
-| 22 | *Zurückgestellt.* **Meeting-Zusammenfassung** (optional): über eigenen Anbieter oder lokal, mit dem Zusammenfassungs-Prompt und `InventedDeadlineFilter` aus Blitztext | 19, 21 |
+| 22 | *Ersetzt durch #18 und #19.* **Meeting-Zusammenfassung** (optional): über eigenen Anbieter oder lokal, mit dem Zusammenfassungs-Prompt und `InventedDeadlineFilter` aus Blitztext | 19, 21 |
 | 23 | Abschluss-Review Phase 2 nach Android-Skill, README und Datenschutz-Abschnitt aktualisieren | 17–21 (22 zurückgestellt) |
 
 TDD-Nahtstellen (Vorschlag): Resampler und Abschnitts-Zusammensetzung (16), Verlaufs-Ablauf/Löschregel (18), Prompt-Aufbau und Ausgabe-Bereinigung des lokalen Modells (19), Sprecher-Zuordnung der Textabschnitte (21). Compose-UI und Gerätedienste werden auf dem Gerät geprüft.

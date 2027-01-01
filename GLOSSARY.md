@@ -36,6 +36,17 @@ _Avoid_: Recording, Audiodatei
 Der gespeicherte Text eines Meetings, als Abschnitte je Sprecher.
 _Avoid_: Transcript, Protokoll
 
+**Zusammenfassung**:
+Der vom Anbieter geschriebene Text zu einer Abschrift: Zusammenfassung, Entscheidungen und To-dos. Entsteht nur auf Knopfdruck und wird beim Meeting gespeichert.
+_Avoid_: Summary, Protokoll
+
+**Zustimmung**:
+Die Erlaubnis, Abschriften an genau einen Anbieter unter einer Adresse zu senden. Ein anderer Anbieter oder eine andere Adresse braucht eine neue; „Auf dem Gerät“ braucht keine.
+
+**Aufbewahrtes Diktat**:
+Das Audio eines Diktats, dessen Erkennung mit einem Fehler endete. Verschlüsselt, höchstens 24 Stunden, zum erneuten Abschreiben in der App.
+_Avoid_: Entwurf, Verlauf
+
 **Sprecher**:
 Eine in der Abschrift erkannte Stimme: „Sprecher 1“ oder ein selbst vergebener Name.
 _Avoid_: Speaker
@@ -61,5 +72,5 @@ Ein fertiger Name mit Anweisung zum Übernehmen. Danach ist es ein gewöhnlicher
 Wie förmlich Sauber schreibt: formell, neutral oder locker. Kein Modus.
 
 **Anbieter**:
-Wer den Schreibschritt ausführt: ein Cloud-Dienst mit eigenem API-Schlüssel oder „Auf dem Gerät“.
+Wer den Schreibschritt ausführt und Meetings zusammenfasst: ein Cloud-Dienst mit eigenem API-Schlüssel oder „Auf dem Gerät“.
 _Avoid_: Provider, KI-Dienst
