@@ -106,8 +106,9 @@ Seit 0.1.22:
 - **0.1.24** (01.01.2027): Das Wörterbuch ersetzt echte Wörter nicht mehr durch ähnliche Begriffe (#11), mit gebündelter Wortliste für Deutsch und Englisch (APK ca. 2,2 MB größer, ca. 7 MB Heap). Auf dem Gerät noch nicht geprüft, auch nicht die Ladezeit beim ersten Diktat.
 - **0.1.25** (01.01.2027): Kurze deutsche Diktate mit „will“, „an“ oder „also“ gelten nicht mehr als Englisch (#21, PR #23). Grenze: Kurze englische Sätze mit diesen Wörtern können als Deutsch gelten, wenn ihr Verb nicht in der Liste steht („Peter also sent an invoice.“); kurze deutsche mit englischen Wörtern gelten zum Teil weiter als Englisch („Peter will Call an Montag.“). Auf dem Gerät noch nicht geprüft.
 - **0.1.26** (01.01.2027): Wechselt die Antwort im Schreibschritt eindeutig von Deutsch zu Englisch oder umgekehrt, kommt es zum Rückfall (#22). Bei kurzen und gemischten Texten bleibt die Antwort stehen. Mit einem echten Anbieter und auf dem Gerät noch nicht geprüft.
+- **0.1.27** (01.01.2027): Textregeln auf dem Stand von Blitztext 1.21.1 (#12, PR #26): Genitiv-s, Großschreibung nach Füllwörtern, Punkt nach Ersetzungen, unsichtbare Zeichen, Leerzeichen am Ende mehrzeiliger Felder. Blitztexts Testfälle laufen in `:core` mit, bewusste Abweichungen stehen in `core/src/test/resources/blitztext/README.md`. #12 bleibt offen bis zum Gerätetest: mehrere Diktate hintereinander in einem Chat und in einem mehrzeiligen Feld.
 
-Offen: #12–#20.
+Offen: #12 (nur noch Gerätetest) und #13–#20.
 
 ## Entscheidungen
 
