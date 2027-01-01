@@ -97,8 +97,15 @@ Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 a
 
 # Phase 2
 
-Stand: 21.12.2026 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
-Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Version 0.1.22 läuft auf dem Pixel 10 Pro XL: Labor, Umschreiben und der Umzug der Modelle nach innen (#3) sind auf dem Gerät geprüft. Der native Absturz aus 0.1.20 kam aus der Sprechertrennung (R8 hatte die vom nativen Code gesuchte Callback-Methode entfernt) und ist behoben.
+Stand: 01.01.2027 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
+Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt und jetzt als #18 und #19 eingeplant. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Version 0.1.22 läuft auf dem Pixel 10 Pro XL: Labor, Umschreiben und der Umzug der Modelle nach innen (#3) sind auf dem Gerät geprüft. Der native Absturz aus 0.1.20 kam aus der Sprechertrennung (R8 hatte die vom nativen Code gesuchte Callback-Methode entfernt) und ist behoben.
+
+Seit 0.1.22:
+
+- **0.1.23** (27.12.2026): geschlossener Test im Play Store vorbereitet, Schritte in `docs/play-store.md`. Die CI prüft den Release-Build auf Namen, die nativer Code sucht.
+- **0.1.24** (01.01.2027): Das Wörterbuch ersetzt echte Wörter nicht mehr durch ähnliche Begriffe (#11), mit gebündelter Wortliste für Deutsch und Englisch (APK ca. 2,2 MB größer, ca. 7 MB Heap). Auf dem Gerät noch nicht geprüft, auch nicht die Ladezeit beim ersten Diktat.
+
+Offen: #12–#22. Für #21 (kurze deutsche Diktate gelten als Englisch) gibt es PR #23; nachgebessert am 01.01.2027, die erneute Prüfung steht noch aus.
 
 ## Entscheidungen
 
