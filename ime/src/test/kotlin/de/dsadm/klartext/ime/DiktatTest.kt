@@ -670,6 +670,18 @@ class DiktatTest {
     }
 
     @Test
+    fun `settings read after the first field opened still bring its modes, but never undo a tap`() = diktat { t ->
+        t.open(FakeField())
+        settings = cloud.copy(customModes = listOf(email), defaultMode = email)
+        diktat.settingsChanged()
+        assertEquals(email, mode)
+        assertEquals(Mode.builtIn + email, diktat.state.value.modes)
+        diktat.select(Mode.SAUBER)
+        diktat.settingsChanged()
+        assertEquals(Mode.SAUBER, mode)
+    }
+
+    @Test
     fun `silence and a dropped Diktat are never kept`() = diktat { t ->
         recognizer.heard = { error("onnx crashed") }
         microphone.samples = silence

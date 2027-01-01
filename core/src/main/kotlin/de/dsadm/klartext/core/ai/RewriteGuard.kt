@@ -60,7 +60,7 @@ object RewriteGuard {
         if (text.contains("⟦") || text.contains("⟧")) return Problem.ECHOED_MARKERS
         // A refusal counts only when the speaker did not say one: „ich kann dir dabei
         // leider nicht helfen“ is a fine thing to dictate.
-        if (containsRefusal(text) && !containsRefusal(source)) return Problem.REFUSAL
+        if (if (mayTranslate) refuses(text, source) else containsRefusal(text) && !containsRefusal(source)) return Problem.REFUSAL
         if (!mayTranslate && changesLanguage(text, source)) return Problem.LANGUAGE_CHANGED
         return null
     }
@@ -98,6 +98,26 @@ object RewriteGuard {
         val normalized = text.replace("’", "'")
         return refusalPatterns.any { it.matcher(normalized).find() }
     }
+
+    /**
+     * Like [containsRefusal], for answers that are new text: translations, e-mails, summaries. There
+     * „I'm sorry, but I can't come tomorrow“ or „als KI-Assistent“ are ordinary content, so only
+     * declining the work itself counts, or an answer that opens by introducing itself as an AI.
+     */
+    fun refuses(answer: String, source: String): Boolean {
+        fun matches(text: String) = text.trim().replace("’", "'").let { t -> refusalOfWork.any { it.matcher(t).find() } }
+        return matches(answer) && !containsRefusal(source)
+    }
+
+    private const val WORK_DE = "(helfen|unterstützen|behilflich|weiterhelfen|beantworten|bearbeiten|zusammenfassen|übersetzen|erfüllen)"
+    private const val WORK_EN = "(help|assist|comply|fulfill|process|summarize|translate)"
+    private val refusalOfWork: List<Pattern> = listOf(
+        """\b(ich kann|kann ich) (dir|dich|ihnen|euch)\b[^.!?\n]{0,40}?\bnicht\b[^.!?\n]{0,40}?\b$WORK_DE""",
+        """\bes tut mir leid,? (aber )?ich (kann|darf)\b[^.!?\n]{0,60}?\b$WORK_DE""",
+        """\bi (can't|cannot|can not|am unable to|'m unable to|am not able to) $WORK_EN\b""",
+        """^als (ki|künstliche intelligenz|sprachmodell|ki-modell|ki-assistent)\b[^.!?\n]{0,20}?\b(kann|darf|habe|bin) ich\b""",
+        """^as an ai\b[^.!?\n]{0,30}?\bi\b""",
+    ).map { Pattern.compile(it.replace("\\b", BOUNDARY), Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE) }
 
     private fun withoutMarkerCharacters(text: String): String =
         text.replace("⟦", "").replace("⟧", "")

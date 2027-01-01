@@ -57,7 +57,7 @@ class ModeRewriter(
         var text = if (swissSpelling && german) SwissSpelling.apply(answer) else answer
         // Blitztext runs this on meeting summaries; the plan runs it after every rewrite. It only
         // touches bullets under a "To-dos" heading.
-        text = InventedDeadlineFilter.filtered(text, transcript, transcriptIsGerman = german)
+        text = InventedDeadlineFilter.filtered(text, transcript, sameLanguage = german)
         return RewriteResult.Rewritten(text.trim())
     }
 

@@ -56,6 +56,9 @@ class Diktat(
     private val gesture = MicGesture()
     private var field: Field? = null
 
+    /** The user tapped a Modus in this field; then nothing else changes it. */
+    private var modeTapped = false
+
     /** Changes whenever the keyboard moves to another field; a restart of the same field keeps it. */
     private var fieldToken = Any()
 
@@ -74,7 +77,10 @@ class Diktat(
     /** The keyboard opened in [field]. On a [restarting] field a tapped Modus stays. */
     fun enter(field: Field, restarting: Boolean) {
         stopListening()
-        if (!restarting) fieldToken = Any()
+        if (!restarting) {
+            fieldToken = Any()
+            modeTapped = false
+        }
         this.field = field
         val allowed = FieldPolicy.allowsDictation(field.inputType)
         val current = settings()
@@ -91,6 +97,23 @@ class Diktat(
         if (allowed) warmUp()
     }
 
+    /** The settings changed, or were only read after the first field had opened. */
+    fun settingsChanged() {
+        val field = field ?: return
+        val current = settings()
+        _state.update {
+            it.copy(
+                modes = current.modes,
+                mode = when {
+                    // A Diktat under way ends in the Modus it was started in.
+                    it.phase != Phase.IDLE -> it.mode
+                    else -> (if (modeTapped) Mode.find(it.mode.id, current.customModes) else null)
+                        ?: ModeSelection.forApp(field.app, current.appModes, current.defaultMode)
+                },
+            )
+        }
+    }
+
     /** The keyboard closed: a recording is dropped. */
     fun leave() {
         stopListening()
@@ -104,6 +127,7 @@ class Diktat(
 
     /** A tapped Modus pill. While listening, the on-device model gets ready for the new Modus instead. */
     fun select(mode: Mode) {
+        modeTapped = true
         _state.update { it.copy(mode = mode) }
         if (_state.value.phase == Phase.LISTENING) prepare()
     }

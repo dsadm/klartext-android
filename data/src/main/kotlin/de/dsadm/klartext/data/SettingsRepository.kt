@@ -125,8 +125,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[APP_MODES] = json.encodeToString(appModesSerializer, modes.mapValues { (_, m) -> m.id }) }
     }
 
+    /** Leaving the provider the user agreed to send meetings to ends that consent. */
     suspend fun setProvider(config: ProviderConfig?) {
         store.edit {
+            if (it[MEETING_CONSENT] != config?.let(DictationSettings::consentId)) it.remove(MEETING_CONSENT)
             if (config == null) it.remove(PROVIDER) else it[PROVIDER] = json.encodeToString(ProviderConfig.serializer(), config)
         }
     }

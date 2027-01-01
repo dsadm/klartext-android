@@ -58,6 +58,12 @@ class SettingsRepositoryTest {
         assertTrue(settings.current().allowsMeetings(openAi))
         settings.allowMeetings(mistral)
         assertFalse(settings.current().allowsMeetings(openAi))
+        // Another model keeps it; going elsewhere and coming back does not.
+        settings.setProvider(mistral.copy(model = "other"))
+        assertTrue(settings.current().allowsMeetings(mistral))
+        settings.setProvider(ProviderConfig(ProviderKind.ON_DEVICE))
+        settings.setProvider(mistral)
+        assertFalse(settings.current().allowsMeetings(mistral))
     }
 
     @Test
