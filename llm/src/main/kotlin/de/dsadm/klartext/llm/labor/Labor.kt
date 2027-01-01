@@ -105,9 +105,10 @@ object LaborReport {
     fun megabytes(bytes: Long): String = "${bytes / (1024 * 1024)} MB"
 
     private fun modeName(mode: Mode) = when (mode) {
-        Mode.WOERTLICH -> "Wörtlich"
-        Mode.SAUBER -> "Sauber"
-        Mode.GELASSEN -> "Gelassen"
-        Mode.LOCKER -> "Locker"
+        Mode.BuiltIn.WOERTLICH -> "Wörtlich"
+        Mode.BuiltIn.SAUBER -> "Sauber"
+        Mode.BuiltIn.GELASSEN -> "Gelassen"
+        Mode.BuiltIn.LOCKER -> "Locker"
+        is Mode.Custom -> mode.name
     }
 }

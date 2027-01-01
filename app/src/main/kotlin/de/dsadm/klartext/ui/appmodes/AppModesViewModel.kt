@@ -19,6 +19,8 @@ data class AppModeZeile(val packageName: String, val label: String, val mode: Mo
 
 data class AppModesZustand(
     val laedt: Boolean = true,
+    /** Every mode to choose from, the user's own last. */
+    val modi: List<Mode> = Mode.builtIn,
     val defaultMode: Mode = Mode.WOERTLICH,
     val sauberTon: TextTone = TextTone.NEUTRAL,
     val lockerEmojis: EmojiDensity? = EmojiDensity.MITTEL,
@@ -42,6 +44,7 @@ class AppModesViewModel @Inject constructor(
         val byPackage = installed.orEmpty().associateBy { it.packageName }
         AppModesZustand(
             laedt = installed == null,
+            modi = settings.modes,
             defaultMode = settings.defaultMode,
             sauberTon = settings.sauberTone,
             lockerEmojis = settings.lockerEmojis,

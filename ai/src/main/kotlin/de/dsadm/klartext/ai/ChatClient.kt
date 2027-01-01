@@ -9,6 +9,12 @@ fun interface ChatClient {
     /** @throws ProviderException with the reason when no usable text came back. */
     suspend fun complete(system: String, user: String): String
 
+    /**
+     * Like [complete] for work whose answer may be much longer than [user], e.g. an own mode that
+     * writes an e-mail. Only the on-device model limits answers by the length of the input.
+     */
+    suspend fun completeFreely(system: String, user: String): String = complete(system, user)
+
     /** Gets ready for requests with [system], e.g. while the user still speaks. Only the on-device model needs it. */
     suspend fun prepare(system: String) {}
 }

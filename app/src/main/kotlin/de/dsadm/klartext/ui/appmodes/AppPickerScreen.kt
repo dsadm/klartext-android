@@ -35,6 +35,7 @@ fun AppPickerScreen(onUp: () -> Unit, viewModel: AppModesViewModel = hiltViewMod
     val zustand by viewModel.zustand.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     AppPickerInhalt(
+        modi = zustand.modi,
         laedt = zustand.laedt,
         apps = appsMatching(zustand.verfuegbar, query),
         query = query,
@@ -50,6 +51,7 @@ fun appsMatching(apps: List<InstalledApp>, query: String): List<InstalledApp> =
 
 @Composable
 fun AppPickerInhalt(
+    modi: List<Mode>,
     laedt: Boolean,
     apps: List<InstalledApp>,
     query: String,
@@ -90,7 +92,7 @@ fun AppPickerInhalt(
     chosen?.let { pkg ->
         RadioDialog(
             title = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg,
-            options = Mode.entries,
+            options = modi,
             selected = null,
             label = { modeLabel(it) },
             onSelect = { chosen = null; onZuordnen(pkg, it) },

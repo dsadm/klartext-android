@@ -39,6 +39,57 @@ class DiktatTest {
     private val cloud = DictationSettings(provider = ProviderConfig(ProviderKind.OPENAI))
     private val onDevice = DictationSettings(provider = ProviderConfig(ProviderKind.ON_DEVICE))
 
+    private val email = Mode.Custom("custom-1", "Als E-Mail", "Mach daraus eine E-Mail.")
+
+    @Test
+    fun `own modes come after the built-in ones and write with their instruction`() = runTest {
+        val setup = Setup(this)
+        var instruction = ""
+        setup.settings = cloud.copy(customModes = listOf(email), historyEnabled = true)
+        setup.client = ChatClient { system, _ -> instruction = system; "Hallo Anna, bis morgen." }
+        val field = FakeField()
+        setup.diktat.enter(field, restarting = false)
+        assertEquals(Mode.builtIn + email, setup.diktat.state.value.modes)
+        setup.diktat.select(email)
+        setup.diktat.press(0)
+        runCurrent()
+        setup.diktat.release(1_000)
+        runCurrent()
+        assertTrue(instruction.startsWith("Mach daraus eine E-Mail."), instruction)
+        assertEquals(listOf("Hallo Anna, bis morgen."), field.inserted)
+        assertEquals(listOf("Hallo Anna, bis morgen." to email as Mode), setup.remembered)
+    }
+
+    @Test
+    fun `without a provider an own mode inserts the verbatim text with the hint`() = runTest {
+        val setup = Setup(this)
+        setup.settings = DictationSettings(customModes = listOf(email), defaultMode = email)
+        val field = FakeField()
+        setup.diktat.enter(field, restarting = false)
+        setup.diktat.press(0)
+        runCurrent()
+        setup.diktat.release(1_000)
+        runCurrent()
+        assertEquals(1, field.inserted.size)
+        assertEquals(Hint(R.string.fallback_no_provider, AppTarget.PROVIDER), setup.diktat.state.value.hint)
+    }
+
+    @Test
+    fun `an own mode deleted or changed meanwhile is not kept when the field restarts`() = runTest {
+        val setup = Setup(this)
+        setup.settings = cloud.copy(customModes = listOf(email))
+        setup.diktat.enter(FakeField(), restarting = false)
+        setup.diktat.select(email)
+        val changed = email.copy(name = "E-Mail kurz")
+        setup.settings = cloud.copy(customModes = listOf(changed))
+        setup.diktat.enter(FakeField(), restarting = true)
+        assertEquals(changed, setup.diktat.state.value.mode)
+        setup.settings = cloud
+        setup.diktat.enter(FakeField(), restarting = true)
+        assertEquals(Mode.WOERTLICH, setup.diktat.state.value.mode)
+        runCurrent()
+    }
+
     private val password = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
 
     private class FakeMicrophone(var samples: FloatArray) : Microphone {

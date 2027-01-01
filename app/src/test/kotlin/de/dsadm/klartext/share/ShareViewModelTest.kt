@@ -51,6 +51,23 @@ class ShareViewModelTest {
         override fun open(uri: android.net.Uri) = error("tests use startWith")
     }
 
+    @Test
+    fun `own modes can be chosen and name the text in the history`() = runTest {
+        val email = Mode.Custom("custom-1", "Als E-Mail", "Mach daraus eine E-Mail.")
+        settings.saveCustomMode(email)
+        settings.setProvider(ProviderConfig(ProviderKind.OPENAI))
+        settings.setHistoryEnabled(true)
+        client = ChatClient { system, _ -> if ("Mach daraus eine E-Mail." in system) "Hallo Anna, bis morgen." else error(system) }
+        val vm = viewModel()
+        vm.startWith(heard)
+        val ready = vm.zustand.awaitFirst { it is ShareZustand.Ready && it.text != null } as ShareZustand.Ready
+        assertEquals(Mode.builtIn + email, ready.modes)
+        vm.show(email)
+        vm.zustand.awaitFirst { it is ShareZustand.Ready && it.mode == email && it.text == "Hallo Anna, bis morgen." }
+        vm.used()
+        assertEquals("Als E-Mail", history.entries.awaitFirst { !it.isNullOrEmpty() }!!.single().modeName)
+    }
+
     private fun viewModel() = main.keep(ShareViewModel(
         audio = audio,
         speechModel = speech,

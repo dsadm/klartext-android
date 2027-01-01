@@ -307,4 +307,5 @@
     <string name="tone_formal">Formal tone – professional, for clients or authorities</string>
     <string name="tone_neutral">Neutral tone – clear and to the point</string>
     <string name="tone_casual">Relaxed tone – natural wording, but still Clean</string>
+    <string name="mode_own">Own mode</string>
 </resources>

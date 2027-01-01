@@ -55,6 +55,14 @@ class LocalChatClientTest {
     }
 
     @Test
+    fun `an answer of free length gets room even for a short input`() = runTest {
+        var maxTokens = 0
+        val client = LocalChatClient { _, _, max -> maxTokens = max; completion("Hallo.") }
+        client.completeFreely("s", "kurz")
+        assertEquals(1024, maxTokens)
+    }
+
+    @Test
     fun `token budget grows with the input and stays within bounds`() {
         assertEquals(128, LocalChatClient.maxTokensFor("kurz"))
         assertEquals(564, LocalChatClient.maxTokensFor("x".repeat(1000)))

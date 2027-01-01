@@ -16,10 +16,15 @@ class LocalChatClient(private val generator: TextGenerator) : ChatClient {
     @Volatile var last: Completion? = null
         private set
 
-    override suspend fun complete(system: String, user: String): String {
+    override suspend fun complete(system: String, user: String): String = complete(system, user, maxTokensFor(user))
+
+    override suspend fun completeFreely(system: String, user: String): String =
+        complete(system, user, maxOf(FREE_TOKENS, maxTokensFor(user)))
+
+    private suspend fun complete(system: String, user: String, maxTokens: Int): String {
         last = null
         val completion = try {
-            generator.complete(system, user, maxTokensFor(user))
+            generator.complete(system, user, maxTokens)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -44,6 +49,9 @@ class LocalChatClient(private val generator: TextGenerator) : ChatClient {
     }
 
     companion object {
+        /** About 3,000 characters of German, and still a quarter of the model's context. */
+        const val FREE_TOKENS = 1024
+
         /**
          * Room for the rewritten text: German runs at roughly 3–4 characters per token, a rewrite is
          * about as long as the input (Locker adds emojis), plus some slack for short dictations.

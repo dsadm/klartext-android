@@ -1,7 +1,11 @@
 package de.dsadm.klartext.ime.ui
 
 import android.os.SystemClock
-import androidx.annotation.StringRes
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -83,7 +87,7 @@ fun KeyboardContent(state: KeyboardState, actions: KeyboardActions, modifier: Mo
             .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ModePills(selected = state.mode, onSelect = actions::onModeSelected)
+        ModePills(modes = state.modes, selected = state.mode, onSelect = actions::onModeSelected)
         Spacer(Modifier.height(12.dp))
         if (state.dictationAllowed) {
             MicArea(state, actions)
@@ -102,16 +106,21 @@ fun KeyboardContent(state: KeyboardState, actions: KeyboardActions, modifier: Mo
 }
 
 @Composable
-private fun ModePills(selected: Mode, onSelect: (Mode) -> Unit) {
+private fun ModePills(modes: List<Mode>, selected: Mode, onSelect: (Mode) -> Unit) {
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Mode.entries.forEach { mode ->
-            val active = mode == selected
+        modes.forEach { mode ->
+            val active = mode.id == selected.id
+            // The field may open in an own mode far to the right; show it instead of an unmarked row.
+            val intoView = remember { BringIntoViewRequester() }
+            LaunchedEffect(active) { if (active) intoView.bringIntoView() }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
+                    .bringIntoViewRequester(intoView)
+                    .widthIn(max = 200.dp)
                     .heightIn(min = 44.dp)
                     .clip(KlartextShapes.Pille)
                     .then(
@@ -122,7 +131,9 @@ private fun ModePills(selected: Mode, onSelect: (Mode) -> Unit) {
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Text(
-                    text = stringResource(mode.label),
+                    text = mode.label(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelLarge,
                     color = if (active) KlartextColors.Tinte else KlartextColors.Papier,
                 )
@@ -132,14 +143,14 @@ private fun ModePills(selected: Mode, onSelect: (Mode) -> Unit) {
 }
 
 /** The mode's name as on the pills; the app uses it too, so both always match. */
-@get:StringRes
-val Mode.label: Int
-    get() = when (this) {
-        Mode.WOERTLICH -> R.string.mode_woertlich
-        Mode.SAUBER -> R.string.mode_sauber
-        Mode.GELASSEN -> R.string.mode_gelassen
-        Mode.LOCKER -> R.string.mode_locker
-    }
+@Composable
+fun Mode.label(): String = when (this) {
+    Mode.BuiltIn.WOERTLICH -> stringResource(R.string.mode_woertlich)
+    Mode.BuiltIn.SAUBER -> stringResource(R.string.mode_sauber)
+    Mode.BuiltIn.GELASSEN -> stringResource(R.string.mode_gelassen)
+    Mode.BuiltIn.LOCKER -> stringResource(R.string.mode_locker)
+    is Mode.Custom -> name
+}
 
 @Composable
 private fun MicArea(state: KeyboardState, actions: KeyboardActions) {

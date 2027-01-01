@@ -9,7 +9,7 @@ Ein Durchgang in der Tastatur: Mikrofon halten oder antippen, sprechen, und der 
 _Avoid_: Dictation, Aufnahme
 
 **Klartext**:
-Der Weg vom gehörten Text zum fertigen Text: erst die Nachbearbeitung, dann in Sauber, Gelassen und Locker der Schreibschritt. Gilt gleich für Diktat, Teilen und Meeting.
+Der Weg vom gehörten Text zum fertigen Text: erst die Nachbearbeitung, dann in jedem Modus außer Wörtlich der Schreibschritt. Gilt gleich für Diktat, Teilen und Meeting.
 _Avoid_: Feinschliff, Polieren, Polish
 
 **Nachbearbeitung**:
@@ -17,7 +17,7 @@ Die lokale Bereinigung des gehörten Texts: Füllwörter, Wörterbuch, Zahlen, U
 _Avoid_: Post-Processing, Bereinigung
 
 **Schreibschritt**:
-Das Umschreiben des nachbearbeiteten Texts im gewählten Modus durch den Anbieter. Nur in Sauber, Gelassen und Locker.
+Das Umschreiben des nachbearbeiteten Texts im gewählten Modus durch den Anbieter. In jedem Modus außer Wörtlich.
 _Avoid_: Rewrite, KI-Schritt
 
 **Rückfall**:
@@ -44,8 +44,21 @@ _Avoid_: Speaker
 Die Einstellung, die die Aufnahme nach der Abschrift aufhebt. Ist sie aus, verschwindet die Aufnahme, sobald eine lesbare Abschrift gespeichert ist.
 
 **Modus**:
-Wie der Klartext klingen soll: Wörtlich, Sauber, Gelassen oder Locker.
-_Avoid_: Stil, Ton
+Was aus dem Gesagten wird: ein eingebauter Modus oder ein eigener Modus. Jeder hat eine feste Kennung, die in Einstellungen und Verlauf steht.
+_Avoid_: Stil
+
+**Eingebauter Modus**:
+Wörtlich, Sauber, Gelassen oder Locker. Immer da, nicht löschbar.
+
+**Eigener Modus**:
+Ein vom Nutzer angelegter Modus aus Name und Anweisung. Läuft immer über den Schreibschritt. Wird er gelöscht, gilt für seine Apps der Standard-Modus; war er selbst der Standard-Modus, gilt Wörtlich.
+_Avoid_: Custom-Modus, benutzerdefinierter Modus
+
+**Vorlage**:
+Ein fertiger Name mit Anweisung zum Übernehmen. Danach ist es ein gewöhnlicher eigener Modus.
+
+**Ton**:
+Wie förmlich Sauber schreibt: formell, neutral oder locker. Kein Modus.
 
 **Anbieter**:
 Wer den Schreibschritt ausführt: ein Cloud-Dienst mit eigenem API-Schlüssel oder „Auf dem Gerät“.

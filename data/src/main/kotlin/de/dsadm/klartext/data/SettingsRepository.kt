@@ -37,6 +37,8 @@ data class DictationSettings(
     val dictionary: Dictionary = Dictionary(),
     val germanVariant: GermanVariant = GermanVariant.AUTOMATIC,
     val removeFillerWords: Boolean = true,
+    /** The modes the user made, in the order they were added. */
+    val customModes: List<Mode.Custom> = emptyList(),
     val defaultMode: Mode = Mode.WOERTLICH,
     /** Package name → mode, e.g. WhatsApp → Locker. */
     val appModes: Map<String, Mode> = emptyMap(),
@@ -50,7 +52,10 @@ data class DictationSettings(
     val historyEnabled: Boolean = false,
     /** Keep a meeting's audio after its transcript is done. Off: the audio is deleted then. */
     val keepMeetingAudio: Boolean = false,
-)
+) {
+    /** Every mode to choose from: the built-in ones, then the user's own. */
+    val modes: List<Mode> get() = Mode.builtIn + customModes
+}
 
 /** Single source of truth for settings shared by the app and the keyboard. */
 class SettingsRepository(private val store: DataStore<Preferences>) {
@@ -79,11 +84,30 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     suspend fun setDefaultMode(mode: Mode) {
-        store.edit { it[DEFAULT_MODE] = mode.name }
+        store.edit { it[DEFAULT_MODE] = mode.id }
+    }
+
+    /** Adds [mode], or replaces the one with its id in its place. */
+    suspend fun saveCustomMode(mode: Mode.Custom) {
+        store.edit {
+            val modes = customModes(it)
+            val known = modes.any { m -> m.id == mode.id }
+            it[CUSTOM_MODES] = json.encodeToString(customModesSerializer, if (known) modes.map { m -> if (m.id == mode.id) mode else m } else modes + mode)
+        }
+    }
+
+    /** Apps with this mode go back to the default mode; if it was the default itself, that becomes Wörtlich. */
+    suspend fun deleteCustomMode(id: String) {
+        store.edit {
+            it[CUSTOM_MODES] = json.encodeToString(customModesSerializer, customModes(it).filterNot { m -> m.id == id })
+            if (it[DEFAULT_MODE] == id) it.remove(DEFAULT_MODE)
+            val apps = storedAppModes(it)
+            if (apps != null && id in apps.values) it[APP_MODES] = json.encodeToString(appModesSerializer, apps.filterValues { m -> m != id })
+        }
     }
 
     suspend fun setAppModes(modes: Map<String, Mode>) {
-        store.edit { it[APP_MODES] = json.encodeToString(appModesSerializer, modes.mapValues { (_, m) -> m.name }) }
+        store.edit { it[APP_MODES] = json.encodeToString(appModesSerializer, modes.mapValues { (_, m) -> m.id }) }
     }
 
     suspend fun setProvider(config: ProviderConfig?) {
@@ -108,7 +132,15 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[KEEP_MEETING_AUDIO] = keep }
     }
 
-    private fun read(prefs: Preferences) = DictationSettings(
+    private fun customModes(prefs: Preferences): List<Mode.Custom> =
+        prefs[CUSTOM_MODES]?.let { decodeOrNull { json.decodeFromString(customModesSerializer, it) } }.orEmpty()
+
+    /** Package name → mode id; null when the user never changed them. */
+    private fun storedAppModes(prefs: Preferences): Map<String, String>? =
+        prefs[APP_MODES]?.let { decodeOrNull { json.decodeFromString(appModesSerializer, it) } }
+
+    private fun read(prefs: Preferences): DictationSettings = customModes(prefs).let { own -> DictationSettings(
+        customModes = own,
         dictionary = Dictionary(
             terms = prefs[TERMS]?.let { decodeOrNull { json.decodeFromString(ListSerializer(String.serializer()), it) } }.orEmpty(),
             replacements = prefs[REPLACEMENTS]
@@ -117,10 +149,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         ),
         germanVariant = GermanVariant.entries.firstOrNull { it.rawValue == prefs[VARIANT] } ?: GermanVariant.AUTOMATIC,
         removeFillerWords = prefs[FILLERS] ?: true,
-        defaultMode = prefs[DEFAULT_MODE]?.let { name -> Mode.entries.firstOrNull { it.name == name } } ?: Mode.WOERTLICH,
-        appModes = prefs[APP_MODES]
-            ?.let { decodeOrNull { json.decodeFromString(appModesSerializer, it) } }
-            ?.mapNotNull { (pkg, name) -> Mode.entries.firstOrNull { it.name == name }?.let { pkg to it } }
+        defaultMode = Mode.find(prefs[DEFAULT_MODE], own) ?: Mode.WOERTLICH,
+        // An app whose mode is gone opens in the default mode, like one without an assignment.
+        appModes = storedAppModes(prefs)
+            ?.mapNotNull { (pkg, id) -> Mode.find(id, own)?.let { pkg to it } }
             ?.toMap()
             ?: DEFAULT_APP_MODES,
         lockerEmojis = when (val stored = prefs[LOCKER_EMOJIS]) {
@@ -132,7 +164,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         historyEnabled = prefs[HISTORY] ?: false,
         keepMeetingAudio = prefs[KEEP_MEETING_AUDIO] ?: false,
         provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
-    )
+    ) }
 
     private inline fun <T> decodeOrNull(block: () -> T): T? = try {
         block()
@@ -146,6 +178,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val VARIANT = stringPreferencesKey("german_variant")
         private val FILLERS = booleanPreferencesKey("remove_filler_words")
         private val DEFAULT_MODE = stringPreferencesKey("default_mode")
+        private val CUSTOM_MODES = stringPreferencesKey("custom_modes")
         private val APP_MODES = stringPreferencesKey("app_modes")
         private val PROVIDER = stringPreferencesKey("provider")
         private val LOCKER_EMOJIS = stringPreferencesKey("locker_emojis")
@@ -153,6 +186,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val HISTORY = booleanPreferencesKey("history_enabled")
         private val KEEP_MEETING_AUDIO = booleanPreferencesKey("keep_meeting_audio")
         private const val EMOJIS_OFF = "aus"
+        private val customModesSerializer = ListSerializer(Mode.Custom.serializer())
         private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
 
         /** Sensible start: chats casual, mail clean. Users can change or remove each. */

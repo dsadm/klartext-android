@@ -160,7 +160,7 @@ fun AppModesInhalt(
     if (pickDefault) {
         RadioDialog(
             title = stringResource(R.string.appmodes_default),
-            options = Mode.entries,
+            options = zustand.modi,
             selected = zustand.defaultMode,
             label = { modeLabel(it) },
             onSelect = { onStandard(it); pickDefault = false },
@@ -175,7 +175,7 @@ fun AppModesInhalt(
         } else {
             RadioDialog(
                 title = row.label,
-                options = Mode.entries,
+                options = zustand.modi,
                 selected = row.mode,
                 label = { modeLabel(it) },
                 onSelect = { onZuordnen(pkg, it); editing = null },

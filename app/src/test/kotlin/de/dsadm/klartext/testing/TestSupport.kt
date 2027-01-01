@@ -53,12 +53,12 @@ class MainDispatcherExtension : BeforeEachCallback, AfterEachCallback {
  * The real settings, in a DataStore file in [dir] instead of the app's. Okio storage, because the
  * plain file storage can't replace the file on Windows (rename over an existing file).
  */
-fun testSettings(dir: File) =
-    SettingsRepository(
-        PreferenceDataStoreFactory.create(
-            storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { File(dir, "settings.preferences_pb").toOkioPath() },
-        ),
-    )
+fun testSettings(dir: File) = SettingsRepository(testPreferences(dir))
+
+/** The DataStore under [testSettings], for putting in what an older version stored. */
+fun testPreferences(dir: File) = PreferenceDataStoreFactory.create(
+    storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { File(dir, "settings.preferences_pb").toOkioPath() },
+)
 
 /** Stands in for the Android Keystore: reversible, and the bytes on disk are not the plain text. */
 object ReversingSealer : Sealer {
