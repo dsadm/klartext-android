@@ -15,9 +15,26 @@ import java.text.Normalizer
  * and emoji count as one character like there.
  */
 object InsertionFitter {
+    /**
+     * Leaves room to keep typing after a dictation at a known field end. [before] has to show
+     * text: an app that reports an empty value for a field that has text looks the same as an
+     * empty field, and guessing there puts a space into the middle of the text. Null means the
+     * field could not be read.
+     */
+    fun appendingSpaceAtFieldEnd(text: String, before: String?, after: String?, hasSelection: Boolean): String {
+        if (before == null || droppingInvisibleEnd(before).isEmpty() || after == null || after.isNotEmpty() || hasSelection) return text
+        val last = graphemes(text).lastOrNull() ?: return text
+        return if (last.isWhitespace()) text else "$text "
+    }
+
     fun fit(text: String, before: String, after: String): String {
-        var result = text.trim()
-        if (result.isEmpty()) return text
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return text
+        return fitVisible(trimmed, droppingInvisibleEnd(before), after.trimStart { it in invisibles })
+    }
+
+    private fun fitVisible(text: String, before: String, after: String): String {
+        var result = text
 
         if (startsSentence(before)) {
             result = uppercasingFirstLetter(result)
@@ -42,6 +59,17 @@ object InsertionFitter {
         }
         return result
     }
+
+    // Invisible characters
+
+    /**
+     * Characters that take no room. One Markdown editor reports an empty line as U+200B, so the
+     * text before the cursor there ends in "\n\u200B"; counted as a letter, it gave the
+     * dictation a leading space.
+     */
+    private const val invisibles = "\u200B\u200C\u200D\u2060\uFEFF"
+
+    private fun droppingInvisibleEnd(text: String): String = text.trimEnd { it in invisibles }
 
     // Sentence position
 
