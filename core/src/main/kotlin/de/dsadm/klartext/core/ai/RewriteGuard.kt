@@ -1,5 +1,6 @@
 package de.dsadm.klartext.core.ai
 
+import de.dsadm.klartext.core.text.LanguageGuess
 import java.util.regex.Pattern
 
 /**
@@ -34,6 +35,7 @@ object RewriteGuard {
         EMPTY("Die KI hat keinen Text zurückgegeben."),
         ECHOED_MARKERS("Die KI hat den Text nicht sauber bearbeitet."),
         REFUSAL("Die KI hat auf das Diktat geantwortet, statt es zu bearbeiten."),
+        LANGUAGE_CHANGED("Die KI hat die Sprache des Diktats gewechselt."),
     }
 
     /** The result without the frame, when the model wrapped all of it in our markers. */
@@ -56,7 +58,15 @@ object RewriteGuard {
         // A refusal counts only when the speaker did not say one: „ich kann dir dabei
         // leider nicht helfen“ is a fine thing to dictate.
         if (containsRefusal(text) && !containsRefusal(source)) return Problem.REFUSAL
+        if (changesLanguage(text, source)) return Problem.LANGUAGE_CHANGED
         return null
+    }
+
+    /** Only between German and English, and only when both texts are clearly in their language. */
+    private fun changesLanguage(output: String, source: String): Boolean {
+        val spoken = LanguageGuess.clearlyGermanOrEnglish(source) ?: return false
+        val written = LanguageGuess.clearlyGermanOrEnglish(output) ?: return false
+        return spoken != written
     }
 
     /**

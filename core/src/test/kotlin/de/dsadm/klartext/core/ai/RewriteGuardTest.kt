@@ -113,4 +113,43 @@ class RewriteGuardTest {
             assertFalse(problem.message.isEmpty())
         }
     }
+
+    // Language
+
+    private val german = "also ich wollte nur sagen dass wir das morgen machen und die unterlagen noch fehlen"
+    private val english = "so I just wanted to say that we will do this tomorrow and the documents are still missing"
+
+    @Test
+    fun `an answer in the other language is no edit`() {
+        val inEnglish = "I just wanted to say that we will do this tomorrow and that the documents are still missing."
+        val inGerman = "Ich wollte nur sagen, dass wir das morgen machen und die Unterlagen noch fehlen."
+        assertEquals(RewriteGuard.Problem.LANGUAGE_CHANGED, RewriteGuard.problem(inEnglish, source = german))
+        assertEquals(RewriteGuard.Problem.LANGUAGE_CHANGED, RewriteGuard.problem(inGerman, source = english))
+        assertNull(RewriteGuard.problem(inGerman, source = german))
+        assertNull(RewriteGuard.problem(inEnglish, source = english))
+    }
+
+    @Test
+    fun `short texts say too little about their language`() {
+        assertNull(RewriteGuard.problem("I am coming tomorrow.", source = "ich komme morgen"))
+        assertNull(RewriteGuard.problem("See you tomorrow.", source = german))
+        assertNull(RewriteGuard.problem("Ich wollte nur sagen, dass wir das morgen machen.", source = "see you tomorrow"))
+        // Words of both languages prove nothing, however many there are.
+        assertNull(RewriteGuard.problem("Peter will also call an agent, and the agent will call you.", source = "peter will also an montag will anna also an ostern"))
+    }
+
+    @Test
+    fun `mixed texts keep the answer`() {
+        val mixed = "ich habe ihm geschrieben we are not going to do this und er hat gesagt that is fine with me"
+        assertNull(RewriteGuard.problem("I wrote to him that we are not going to do this and he said that it is fine.", source = mixed))
+        assertNull(RewriteGuard.problem("Ich habe ihm geschrieben: We are not going to do this. Er hat gesagt: That is fine with me.", source = german))
+    }
+
+    @Test
+    fun `German with English technical terms stays German`() {
+        val source = "wir müssen das deployment auf der staging machen und dann den pull request mit dem feature flag mergen bitte on call bescheid geben"
+        val output = "Wir müssen das Deployment auf Staging machen und dann den Pull Request mit dem Feature Flag mergen. Bitte On-Call Bescheid geben."
+        assertNull(RewriteGuard.problem(output, source = source))
+        assertNull(RewriteGuard.problem("- Deployment: Staging\n- Pull Request: Feature Flag, Merge\n- On-Call: Status Update", source = source))
+    }
 }
