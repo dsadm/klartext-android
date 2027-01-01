@@ -19,6 +19,7 @@ object LanguageGuess {
             "euch", "mein", "meine", "dein", "deine", "heute", "morgen", "jetzt", "hier", "wie", "was",
             "wo", "warum", "nach", "bei", "über", "unter", "sehr", "gut", "mal", "ja", "nein", "doch",
             "um", "uhr", "gibt", "machen", "nur", "so", "als", "wieder", "sich", "man", "alle", "diese",
+            "also", "will", "an", "zum", "zur", "aus", "bis", "fürs", "vom", "soll", "möchte", "muss",
         ),
         Language.ENGLISH to setOf(
             "the", "and", "is", "are", "was", "were", "not", "you", "we", "they", "he", "she", "it", "a",
@@ -27,6 +28,7 @@ object LanguageGuess {
             "your", "our", "their", "please", "thanks", "thank", "what", "where", "why", "how", "when",
             "today", "tomorrow", "now", "here", "there", "just", "also", "but", "or", "if", "so", "about",
             "me", "us", "them", "i", "i'm", "it's", "don't", "let's", "yes", "no", "very", "good", "all",
+            "come", "help", "send", "work", "meet",
         ),
         Language.FRENCH to setOf(
             "le", "la", "les", "et", "est", "pas", "je", "tu", "nous", "vous", "ils", "elle", "un", "une",

@@ -21,6 +21,12 @@ class TranscriptPostProcessorTest {
     // Automatic language
 
     @Test
+    fun `automatic language formats amounts in short German dictations`() {
+        val p = processor().copy(language = TranscriptPostProcessor.automaticLanguage)
+        assertEquals("Peter will an Weihnachten 20 Euro.", p.process("Peter will an Weihnachten zwanzig Euro."))
+    }
+
+    @Test
     fun `automatic language resolves German for times and fillers`() {
         val p = processor().copy(language = TranscriptPostProcessor.automaticLanguage)
         // German dictation: "16 Uhr 45" becomes a time, the German filler "ähm" goes.
