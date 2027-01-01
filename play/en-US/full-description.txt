@@ -13,15 +13,15 @@ FOUR MODES
 • Clean: no filler words, proper punctuation
 • Calm: turns anger into a calm message
 • Casual: a relaxed tone, with emojis if you like
-You can choose a mode for each app.
+You can create your own modes with your own instruction, such as “As an email”, and choose a mode for each app.
 
-Verbatim works without further setup. Clean, Calm and Casual rewrite your text with AI. For these you need an API key from a provider (OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter), your own server, or the on-device language model. Your provider may charge you.
+Verbatim works without further setup. All other modes rewrite your text with AI. For these you need an API key from a provider (OpenAI, Anthropic, Google Gemini, Mistral or OpenRouter), your own server, or the on-device language model. Your provider may charge you.
 
 TRANSCRIBE VOICE MESSAGES
 Share a voice message or audio file with Klartext and read it as text.
 
 MEETINGS IN THE ROOM
-Record a conversation and have it transcribed on your device, separated by speaker. Please get everyone's consent before you record.
+Record a conversation and have it transcribed on your device, separated by speaker. If you like, your AI provider writes a summary with decisions and to-dos. Please get everyone's consent before you record.
 
 PRIVACY
 • No ads, no tracking, no account
