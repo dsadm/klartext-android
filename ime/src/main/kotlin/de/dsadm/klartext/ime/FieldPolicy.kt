@@ -21,4 +21,9 @@ object FieldPolicy {
         }
         return !isPassword
     }
+
+    /** Chats, notes and mails; search, address and form fields are single-line. */
+    fun isMultiLine(inputType: Int): Boolean =
+        inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT &&
+            inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
 }

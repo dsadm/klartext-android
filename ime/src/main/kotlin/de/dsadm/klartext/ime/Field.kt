@@ -8,7 +8,14 @@ interface Field {
     /** The editor's `inputType`, for [FieldPolicy]. */
     val inputType: Int
 
-    fun textBefore(max: Int): String
-    fun textAfter(max: Int): String
+    /** The text before the cursor or selection; null when the app does not let us read it. */
+    fun textBefore(max: Int): String?
+
+    /** The text after the cursor or selection; null when the app does not let us read it. */
+    fun textAfter(max: Int): String?
+
+    /** Text is selected, which the dictation replaces. */
+    val hasSelection: Boolean
+
     fun insert(text: String)
 }

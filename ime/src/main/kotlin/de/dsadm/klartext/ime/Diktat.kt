@@ -216,8 +216,18 @@ class Diktat(
         val text = if (stillThere == null) {
             polished.text.also(keep)
         } else {
-            InsertionFitter.fit(polished.text, before = stillThere.textBefore(CONTEXT_CHARS), after = stillThere.textAfter(CONTEXT_CHARS))
-                .also(stillThere::insert)
+            val before = stillThere.textBefore(CONTEXT_CHARS)
+            val after = stillThere.textAfter(CONTEXT_CHARS)
+            InsertionFitter.fit(polished.text, before = before.orEmpty(), after = after.orEmpty()).also { fitted ->
+                // Room to keep typing, as in Blitztext only in multi-line fields: a search, address
+                // or form field wants no trailing space.
+                val insertion = if (FieldPolicy.isMultiLine(stillThere.inputType)) {
+                    InsertionFitter.appendingSpaceAtFieldEnd(fitted, before, after, stillThere.hasSelection)
+                } else {
+                    fitted
+                }
+                stillThere.insert(insertion)
+            }
         }
         // A Rückfall inserted the verbatim text, so that is what the Verlauf keeps.
         if (settings().historyEnabled) remember(text, if (verbatim || polished.fallback != null) Mode.WOERTLICH else mode)

@@ -93,12 +93,30 @@ data class TranscriptPostProcessor(
 
             var result = text
             for ((spoken, written) in rules) {
-                val words = spoken.split(spokenWordSeparator).filter { it.isNotEmpty() }.map(Regex::escape)
+                val words = spoken.split(spokenWordSeparator).filter { it.isNotEmpty() }.map(::ignoringSharpS)
                 if (words.isEmpty()) continue
-                val pattern = UnicodeRegex.FLAG + """(?iu)(?<![\p{L}\p{N}])""" + words.joinToString("""[\s\-]+""") + """(?![\p{L}\p{N}])"""
+                val pattern = UnicodeRegex.FLAG + """(?iu)(?<![\p{L}\p{N}])""" + words.joinToString("""[\s\-]+""") + """(?![\p{L}\p{N}])""" +
+                    // The recognizer ends a dictation with a period. After a signature over several
+                    // lines ("Gute Grüße\nAnna") or a written side with its own punctuation
+                    // ("z. B.") that period is wrong, so it goes with the spoken words.
+                    if (swallowsFinalPeriod(written)) """(?:\.(?=\s*\z))?""" else ""
                 result = Regex(pattern).replace(result, Regex.escapeReplacement(written))
             }
             return result
+        }
+
+        /** The word as a pattern in which "ß" also matches "SS"; Java's case folding does not know that, ICU's does. */
+        private fun ignoringSharpS(word: String): String =
+            word.split('ß', 'ẞ').joinToString("(?:ß|ẞ|ss)") { Regex.escape(it) }
+
+        /**
+         * True when a period right after this written side, at the very end of a dictation,
+         * would be wrong: the written side spans several lines or already ends in punctuation.
+         */
+        private fun swallowsFinalPeriod(written: String): Boolean {
+            val characters = graphemes(written.trim { isWhitespace(it.code) })
+            val last = characters.lastOrNull() ?: return false
+            return characters.any(::isNewline) || last in setOf(".", "!", "?", "…", ":", ";", ",")
         }
 
         // Custom Terms
@@ -188,7 +206,10 @@ data class TranscriptPostProcessor(
                 }
                 val start = tokens[candidate.first].coreStart
                 val end = tokens[candidate.last].coreEnd
-                val term = matcher.terms[candidate.match.term]
+                var term = matcher.terms[candidate.match.term]
+                if (!candidate.match.isExact) {
+                    term += genitiveEnding(text.substring(start, end), correctedTo = term, score = candidate.match.score)
+                }
                 // NFC: Swift compares strings by canonical equivalence.
                 if (nfc(text.substring(start, end)) != nfc(term)) {
                     edits.add(Edit(start, end, term))
@@ -206,6 +227,25 @@ data class TranscriptPostProcessor(
             }
             result.append(text, position, text.length)
             return result.toString()
+        }
+
+        /**
+         * The genitive ending ("s", or "'s" as written) that [words] carry on top of a misheard
+         * [term], so "Reinholds" becomes "Reinholdts". It only shapes the correction of words
+         * that already matched with [score], and is empty unless
+         * - the term is written with a capital ("terraform" stays exactly as in the dictionary),
+         * - the term takes an s: after s, ß, x, z and "ce" German only writes an apostrophe,
+         * - the words are closer to the term without their s. Otherwise the s is more likely a
+         *   misheard last sound ("Behrens" for "Behrendt").
+         */
+        private fun genitiveEnding(words: String, correctedTo: String, score: Double): String {
+            val term = graphemes(correctedTo)
+            if (!words.endsWith("s", ignoreCase = true) || term.none(::isUppercase) || !isLetter(term.last())) return ""
+            val key = String(matchKey(correctedTo).map { it.toChar() }.toCharArray())
+            if (key.isEmpty() || key.last() in "sxz" || key.endsWith("ce")) return ""
+            val stem = words.dropLast(1).removeSuffix("'").let { if (it.length == words.length - 1) it.removeSuffix("’") else it }
+            if (termSimilarity(stem, correctedTo) <= score) return ""
+            return words.substring(stem.length).lowercase()
         }
 
         private fun nfc(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFC)
@@ -590,6 +630,10 @@ data class TranscriptPostProcessor(
         /**
          * Removes whole-word hesitation sounds, ignoring case and stretched letters ("Ähhm",
          * "HMMM"), together with a comma right after them. [normalize] tidies the rest.
+         *
+         * A filler that opened a sentence hands its capital to the next word: recognizers write
+         * the word after "Ähm," in lowercase, so "hätte. Ähm, alle Achtung" would otherwise turn
+         * into "hätte. alle Achtung". See [startsSentence] for what counts as a sentence start.
          */
         fun removeFillerWords(text: String, language: String): String {
             // Callers resolve "auto" via `resolvedLanguage`; this handles a direct call as well.
@@ -599,16 +643,35 @@ data class TranscriptPostProcessor(
             val result = StringBuilder()
             var position = 0
             var removedAny = false
+            var capitalizeNextWord = false
             for (token in tokenize(text)) {
                 if (!token.hasCore) continue
                 val word = text.substring(token.coreStart, token.coreEnd)
-                if (!graphemes(word).all(::isLetter)) continue
+                val characters = graphemes(word)
                 // NFC: Swift compares strings by canonical equivalence, so a decomposed "ä" counts.
-                val lowercased = Normalizer.normalize(word.lowercase(), Normalizer.Form.NFC)
-                if (withoutRepeatedLetters(lowercased) !in fillers) continue
+                val isFiller = characters.all(::isLetter) &&
+                    withoutRepeatedLetters(Normalizer.normalize(word.lowercase(), Normalizer.Form.NFC)) in fillers
+                if (!isFiller) {
+                    // "iPhone" or an address keeps its spelling.
+                    if (capitalizeNextWord && isLowercase(characters.first()) &&
+                        characters.drop(1).none(::isUppercase) && !word.contains("@")
+                    ) {
+                        result.append(text, position, token.coreStart).append(characters.first().uppercase())
+                        position = token.coreStart + characters.first().length
+                    }
+                    capitalizeNextWord = false
+                    continue
+                }
                 var end = token.coreEnd
                 if (end < text.length && text[end] == ',') end++
                 result.append(text, position, token.coreStart)
+                // The line so far is enough: a line break starts a sentence anyway.
+                val line = result.substring(max(result.lastIndexOf("\n"), 0))
+                if (startsSentence(line, fillerIsCapitalized = isUppercase(characters.first()))) capitalizeNextWord = true
+                // A filler that opened a line takes its space along, so the line starts with the word.
+                if (graphemes(line).lastOrNull()?.let(::isNewline) == true) {
+                    while (end < text.length && (text[end] == ' ' || text[end] == '\t')) end++
+                }
                 position = end
                 removedAny = true
             }
@@ -616,6 +679,45 @@ data class TranscriptPostProcessor(
             result.append(text, position, text.length)
             return result.toString()
         }
+
+        /**
+         * True when a filler right after [before] opened a sentence: after ".", "!" or "?", or at
+         * the start of a line. Quotes and brackets around it do not matter. An ellipsis is a pause
+         * inside the sentence, and a period after an abbreviation ("z. B.", "usw.", "z.B.") or a
+         * number ("am 3.") ends none. At the very start of the text the filler's own case decides,
+         * like [normalize] does for the first word, so a transcript in lowercase stays lowercase.
+         */
+        private fun startsSentence(before: String, fillerIsCapitalized: Boolean): Boolean {
+            val rest = graphemes(before).toMutableList()
+            while (rest.isNotEmpty() && (isWhitespace(rest.last()) || rest.last() in sentenceWrappers)) {
+                if (isNewline(rest.last())) return true
+                rest.removeAt(rest.lastIndex)
+            }
+            val last = rest.lastOrNull() ?: return fillerIsCapitalized
+            if (last == "!" || last == "?") return true
+            if (last != ".") return false
+            rest.removeAt(rest.lastIndex)
+            if (rest.lastOrNull() == ".") return false
+            // The word before the period, without quotes or brackets in front ("war's", "(z").
+            val word = rest.takeLastWhile { !isWhitespace(it) }.dropWhile { it in sentenceWrappers }
+            val letters = word.filter { isLetter(it) || isNumber(it) }
+            if (letters.isEmpty()) return true
+            if (letters.size == 1 || letters.all(::isNumber) || "." in word) return false
+            return word.joinToString("").lowercase() !in sentenceAbbreviations
+        }
+
+        /** Quotes and brackets that may stand between a sentence end and the next sentence. */
+        private val sentenceWrappers =
+            setOf("\"", "'", "„", "“", "”", "‚", "‘", "’", "«", "»", "‹", "›", "(", ")", "[", "]")
+
+        /**
+         * Abbreviations whose period ends no sentence. Single letters ("z. B.", "d. h.") and
+         * forms with an inner period ("z.B.", "e.g.") are recognized without a list.
+         */
+        private val sentenceAbbreviations = setOf(
+            "abs", "bspw", "bzw", "ca", "dr", "etc", "evtl", "exkl", "ff", "fr", "ggf", "hr", "inkl",
+            "mio", "mr", "mrd", "mrs", "ms", "nr", "prof", "sog", "st", "str", "tel", "usw", "vgl", "vs", "zzgl",
+        )
 
         private fun withoutRepeatedLetters(word: String): String {
             val result = mutableListOf<String>()

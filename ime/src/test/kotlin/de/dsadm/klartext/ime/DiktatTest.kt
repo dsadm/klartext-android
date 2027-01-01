@@ -96,15 +96,18 @@ class DiktatTest {
         }
     }
 
+    private val multiLine = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+
     private class FakeField(
         override val app: String? = null,
         override val inputType: Int = InputType.TYPE_CLASS_TEXT,
-        private val before: String = "",
-        private val after: String = "",
+        private val before: String? = "",
+        private val after: String? = "",
+        override val hasSelection: Boolean = false,
     ) : Field {
         val inserted = mutableListOf<String>()
-        override fun textBefore(max: Int) = before.takeLast(max)
-        override fun textAfter(max: Int) = after.take(max)
+        override fun textBefore(max: Int) = before?.takeLast(max)
+        override fun textAfter(max: Int) = after?.take(max)
         override fun insert(text: String) {
             inserted += text
         }
@@ -192,6 +195,37 @@ class DiktatTest {
         t.open(field)
         t.dictate()
         assertEquals(listOf(" und dann los."), field.inserted)
+    }
+
+    @Test
+    fun `at the end of a multi-line field with text a space follows, but not in the history`() = diktat { t ->
+        settings = DictationSettings(historyEnabled = true)
+        recognizer.heard = { "Bis morgen." }
+        val field = FakeField(inputType = multiLine, before = "Ich komme. ")
+        t.open(field)
+        t.dictate()
+        assertEquals(listOf("Bis morgen. "), field.inserted)
+        assertEquals(listOf("Bis morgen." to Mode.WOERTLICH), remembered)
+    }
+
+    @Test
+    fun `no space follows unless the field surely ends here`() = diktat { t ->
+        recognizer.heard = { "Bis morgen." }
+        val fields = mapOf(
+            "empty field" to FakeField(inputType = multiLine),
+            "text after the cursor" to FakeField(inputType = multiLine, before = "Hallo. ", after = "\nAnna"),
+            "selection" to FakeField(inputType = multiLine, before = "Hallo. ", hasSelection = true),
+            "text before unreadable" to FakeField(inputType = multiLine, before = null),
+            "text after unreadable" to FakeField(inputType = multiLine, before = "Hallo. ", after = null),
+            "single-line field" to FakeField(before = "Hallo. "),
+        )
+        var time = 0L
+        for ((name, field) in fields) {
+            t.open(field)
+            t.dictate(from = time)
+            time += 5_000
+            assertEquals(listOf("Bis morgen."), field.inserted, name)
+        }
     }
 
     @Test

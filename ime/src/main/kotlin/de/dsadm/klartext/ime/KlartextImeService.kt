@@ -226,8 +226,9 @@ class KlartextImeService :
     private class EditorField(info: EditorInfo, private val connection: InputConnection?) : Field {
         override val app: String? = info.packageName
         override val inputType: Int = info.inputType
-        override fun textBefore(max: Int) = connection?.getTextBeforeCursor(max, 0)?.toString().orEmpty()
-        override fun textAfter(max: Int) = connection?.getTextAfterCursor(max, 0)?.toString().orEmpty()
+        override fun textBefore(max: Int) = connection?.getTextBeforeCursor(max, 0)?.toString()
+        override fun textAfter(max: Int) = connection?.getTextAfterCursor(max, 0)?.toString()
+        override val hasSelection get() = !connection?.getSelectedText(0).isNullOrEmpty()
         override fun insert(text: String) {
             connection?.commitText(text, 1)
         }
