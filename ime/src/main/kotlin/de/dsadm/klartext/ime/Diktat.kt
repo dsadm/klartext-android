@@ -44,6 +44,8 @@ class Diktat(
     private val settings: () -> DictationSettings,
     private val klartext: Klartext,
     private val remember: suspend (String, Mode) -> Unit,
+    /** Keeps a recording nothing could be recognised in because of an error; throws when it can't. */
+    private val keepRecording: suspend (FloatArray, Mode) -> Unit,
     private val recordError: (Throwable) -> Unit,
     /** Keeps a finished text the field can no longer take, e.g. on the clipboard. */
     private val keep: (String) -> Unit,
@@ -57,7 +59,7 @@ class Diktat(
     /** Changes whenever the keyboard moves to another field; a restart of the same field keeps it. */
     private var fieldToken = Any()
 
-    /** A hint about a text kept while no field was open; shown in the next field. */
+    /** A hint about a text or a recording kept while no field was open; shown in the next field. */
     private var pendingHint: Hint? = null
 
     /** The microphone being opened for the current press; its result is the hint when that failed. */
@@ -184,8 +186,8 @@ class Diktat(
             }
             when {
                 hint == null -> _state.update { it.copy(phase = Phase.IDLE) }
-                // The kept text concerns the user wherever they are now; with no field open, the next one says it.
-                hint.text == R.string.text_on_clipboard -> if (field != null) show(hint) else {
+                // What was kept concerns the user wherever they are now; with no field open, the next one says it.
+                hint.text == R.string.text_on_clipboard || hint.target == AppTarget.DICTATIONS -> if (field != null) show(hint) else {
                     pendingHint = hint
                     _state.update { it.copy(phase = Phase.IDLE) }
                 }
@@ -199,17 +201,24 @@ class Diktat(
     /** Recognises the recording and inserts its Klartext. Returns the hint to show, if any. */
     private suspend fun transcribeAndInsert(token: Any, mode: Mode): Hint? {
         val samples = microphone.stop()
-        val recognizer = recognizer() ?: return Hint(R.string.need_model, AppTarget.SETUP)
-        if (HallucinationFilter.isAccidentalRecording(samples, SpeechRecognizer.SAMPLE_RATE)) return Hint(R.string.nothing_heard)
+        val accidental = HallucinationFilter.isAccidentalRecording(samples, SpeechRecognizer.SAMPLE_RATE)
         val raw = try {
+            val recognizer = recognizer() ?: return when {
+                !accidental && kept(samples, mode) -> Hint(R.string.need_model_kept, AppTarget.DICTATIONS)
+                else -> Hint(R.string.need_model, AppTarget.SETUP)
+            }
+            if (accidental) return Hint(R.string.nothing_heard)
             recognizer.transcribe(samples)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            return Hint(R.string.recognition_failed)
+        } catch (e: Exception) {
+            recordError(e)
+            return when {
+                !accidental && kept(samples, mode) -> Hint(R.string.recognition_failed_kept, AppTarget.DICTATIONS)
+                else -> Hint(R.string.recognition_failed)
+            }
         }
-        val voiced = HallucinationFilter.longestVoicedRun(samples, SpeechRecognizer.SAMPLE_RATE)
-        val heard = HallucinationFilter.whisperText(raw, voiced)?.trim().orEmpty()
+        val heard = HallucinationFilter.heard(raw, samples, SpeechRecognizer.SAMPLE_RATE)
         if (heard.isEmpty()) return Hint(R.string.nothing_heard)
         val (polished, verbatim) = write(heard, mode) ?: return Hint(R.string.nothing_heard)
         // Only into the field it was dictated in (also after that field restarted): never into another
@@ -235,6 +244,18 @@ class Diktat(
         if (settings().historyEnabled) remember(text, if (verbatim || polished.fallback != null) Mode.WOERTLICH else mode)
         if (stillThere == null) return Hint(R.string.text_on_clipboard)
         return polished.fallback?.hint()
+    }
+
+    /** Whether the recording is safe for another try in the app; only then the hint may promise it. */
+    private suspend fun kept(samples: FloatArray, mode: Mode): Boolean = try {
+        keepRecording(samples, mode)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Disk full, for example: the keyboard goes on as if there were no keeping.
+        recordError(e)
+        false
     }
 
     /**

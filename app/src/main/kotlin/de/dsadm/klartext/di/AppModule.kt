@@ -11,6 +11,7 @@ import de.dsadm.klartext.ai.Providers
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.ErrorRecorder
 import de.dsadm.klartext.data.HistoryStore
+import de.dsadm.klartext.data.KeptDictations
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.meeting.MeetingStore
@@ -28,6 +29,7 @@ import de.dsadm.klartext.stt.model.ModelStore
 import de.dsadm.klartext.share.FileSharedAudio
 import de.dsadm.klartext.share.SharedAudio
 import de.dsadm.klartext.text.Klartext
+import de.dsadm.klartext.ui.dictations.RecognizerSource
 import de.dsadm.klartext.ui.labor.LaborUmgebung
 import de.dsadm.klartext.ui.meetings.MeetingModels
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +110,14 @@ object AppModule {
     @Provides
     @Singleton
     fun historyStore(@ApplicationContext context: Context): HistoryStore = HistoryStore(context)
+
+    @Provides
+    @Singleton
+    fun keptDictations(@ApplicationContext context: Context): KeptDictations = KeptDictations(context)
+
+    @Provides
+    fun recognizerSource(recognizers: RecognizerProvider): RecognizerSource =
+        RecognizerSource { withContext(Dispatchers.IO) { recognizers.get() } }
 
     @Provides
     @Singleton

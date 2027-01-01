@@ -33,6 +33,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.HistoryStore
+import de.dsadm.klartext.data.KeptDictations
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.SettingsRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -80,6 +81,7 @@ class KlartextImeService :
     @Inject lateinit var klartext: Klartext
     @Inject lateinit var crashLog: CrashLog
     @Inject lateinit var history: HistoryStore
+    @Inject lateinit var keptDictations: KeptDictations
 
     private val settings by lazy {
         settingsRepository.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, DictationSettings())
@@ -97,6 +99,7 @@ class KlartextImeService :
             settings = { settings.value },
             klartext = klartext,
             remember = { text, mode -> history.add(text, HistoryEntry.Source.KEYBOARD, mode) },
+            keepRecording = { samples, mode -> keptDictations.keep(samples, mode.id) },
             recordError = crashLog::record,
             keep = ::keepOnClipboard,
         )
@@ -150,6 +153,8 @@ class KlartextImeService :
         super.onStartInputView(info, restarting)
         moveLifecycle(Lifecycle.Event.ON_RESUME)
         diktat.enter(EditorField(info, currentInputConnection), restarting)
+        // Kept recordings go after a day even if the app is never opened and this service lives on.
+        lifecycleScope.launch { keptDictations.refresh() }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {

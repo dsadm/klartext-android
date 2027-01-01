@@ -38,4 +38,6 @@
     <string name="fallback_bad_response">Wörtlich eingefügt, weil die Antwort deines Anbieters nicht brauchbar war.</string>
     <string name="fallback_model_failed">Wörtlich eingefügt, weil das Modell auf dem Gerät nicht fertig wurde, oft wegen zu wenig freiem Speicher.</string>
     <string name="fallback_model_missing">Wörtlich eingefügt, weil das Modell auf dem Gerät noch nicht geladen ist.</string>
+    <string name="recognition_failed_kept">Die Erkennung hat nicht geklappt. Deine Aufnahme ist noch da, tippe hier.</string>
+    <string name="need_model_kept">Das Sprachmodell fehlt. Deine Aufnahme ist noch da, tippe hier.</string>
 </resources>

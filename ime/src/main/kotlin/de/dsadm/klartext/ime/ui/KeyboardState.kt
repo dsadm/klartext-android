@@ -30,6 +30,8 @@ data class Hint(@StringRes val text: Int, val target: AppTarget? = null)
 enum class AppTarget {
     SETUP,
     PROVIDER,
+    /** The recordings kept after a failed recognition. */
+    DICTATIONS,
     ;
 
     companion object {

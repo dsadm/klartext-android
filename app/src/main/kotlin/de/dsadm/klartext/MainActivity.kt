@@ -46,6 +46,8 @@ import de.dsadm.klartext.nav.LaborRoute
 import de.dsadm.klartext.ui.labor.LaborScreen
 import de.dsadm.klartext.nav.ModelRoute
 import de.dsadm.klartext.nav.HistoryRoute
+import de.dsadm.klartext.nav.KeptDictationsRoute
+import de.dsadm.klartext.ui.dictations.KeptDictationsScreen
 import de.dsadm.klartext.nav.MeetingRoute
 import de.dsadm.klartext.nav.MeetingsRoute
 import de.dsadm.klartext.meeting.MeetingService
@@ -104,6 +106,7 @@ class MainActivity : ComponentActivity() {
             intent.getBooleanExtra(MeetingService.EXTRA_OPEN_MEETINGS, false) -> MeetingsRoute
             target == AppTarget.PROVIDER -> ProviderRoute
             target == AppTarget.SETUP -> SetupRoute
+            target == AppTarget.DICTATIONS -> KeptDictationsRoute
             else -> null
         }
     }
@@ -149,6 +152,7 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
             entry<HomeRoute> {
                 HomeScreen(onOpen = { ziel ->
                     when (ziel) {
+                        HomeZiel.KEPT_DICTATIONS -> open(KeptDictationsRoute)
                         HomeZiel.SETUP -> open(SetupRoute)
                         HomeZiel.MODEL -> open(ModelRoute)
                         HomeZiel.OWN_MODES -> open(OwnModesRoute)
@@ -174,6 +178,7 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
             entry<AppPickerRoute> { AppPickerScreen(onUp = ::up) }
             entry<ProviderRoute> { ProviderScreen(onUp = ::up) }
             entry<HistoryRoute> { HistoryScreen(onUp = ::up) }
+            entry<KeptDictationsRoute> { KeptDictationsScreen(onUp = ::up, onModel = { open(ModelRoute) }) }
             entry<LaborRoute> { LaborScreen(onUp = ::up) }
             entry<MeetingsRoute> { MeetingsScreen(onUp = ::up, onOpen = { open(MeetingRoute(it)) }) }
             entry<MeetingRoute> { route -> MeetingScreen(id = route.id, onUp = ::up, onModel = { open(ModelRoute) }, onProvider = { open(ProviderRoute) }) }

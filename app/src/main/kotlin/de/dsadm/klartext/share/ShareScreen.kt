@@ -248,7 +248,7 @@ private fun Result(
 }
 
 /** Like the keyboard hints, but nothing is inserted here: the verbatim text is kept. */
-private fun fallbackText(fallback: Fallback): Int = when (fallback) {
+internal fun fallbackText(fallback: Fallback): Int = when (fallback) {
     Fallback.NoProvider -> R.string.share_fallback_no_provider
     is Fallback.Provider -> when (fallback.error) {
         ProviderError.NoKey -> R.string.share_fallback_no_key
