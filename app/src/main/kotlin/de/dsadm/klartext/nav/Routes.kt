@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object HomeRoute : NavKey
 @Serializable data object ModelRoute : NavKey
 @Serializable data object DictionaryRoute : NavKey
+@Serializable data object OwnModesRoute : NavKey
+/** [id] null: a new mode. */
+@Serializable data class ModeEditRoute(val id: String?) : NavKey
 @Serializable data object AppModesRoute : NavKey
 @Serializable data object AppPickerRoute : NavKey
 @Serializable data object SetupRoute : NavKey

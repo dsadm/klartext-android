@@ -95,7 +95,7 @@
     <string name="setup_model_text">About 670 MB once, best on Wi-Fi. After that Klartext recognises speech without internet.</string>
     <string name="setup_model_action">Go to speech model</string>
     <string name="setup_provider_title">Set up provider</string>
-    <string name="setup_provider_text">For Clean, Calm and Casual. Verbatim works without.</string>
+    <string name="setup_provider_text">For Clean, Calm, Casual and own modes. Verbatim works without.</string>
     <string name="setup_provider_action">Set up provider</string>
     <plurals name="setup_open">
         <item quantity="one">%d step left</item>
@@ -104,8 +104,8 @@
 
     <!-- Provider -->
     <string name="provider_title">Provider</string>
-    <string name="provider_intro">Clean, Calm and Casual rewrite your text with an AI. Klartext uses your own provider and your own key for that.</string>
-    <string name="provider_intro_device">Clean, Calm and Casual rewrite your text with an AI. With “On this device” a language model runs right on your phone, with no provider and no key.</string>
+    <string name="provider_intro">Every mode except Verbatim rewrites your text with an AI. Klartext uses your own provider and your own key for that.</string>
+    <string name="provider_intro_device">Every mode except Verbatim rewrites your text with an AI. With “On this device” a language model runs right on your phone, with no provider and no key.</string>
     <string name="provider_kind">Provider</string>
     <string name="provider_none">None set up</string>
     <string name="provider_kind_custom">Own address (e.g. Ollama)</string>
@@ -300,7 +300,7 @@
     <string name="meeting_share">Share</string>
     <string name="provider_device_save_later">Once the model is loaded, you can save it as your provider.</string>
     <string name="provider_device_model_missing">model missing</string>
-    <string name="model_language_text">The on-device language model for Clean, Calm and Casual. Takes up %1$s.</string>
+    <string name="model_language_text">The on-device language model for Clean, Calm, Casual and own modes. Takes up %1$s.</string>
     <string name="save">Save</string>
     <string name="dictionary_edit_replacement">Edit replacement</string>
     <string name="appmodes_tone">Tone in Clean</string>
@@ -308,4 +308,32 @@
     <string name="tone_neutral">Neutral tone – clear and to the point</string>
     <string name="tone_casual">Relaxed tone – natural wording, but still Clean</string>
     <string name="mode_own">Own mode</string>
+    <!-- Eigene Modi -->
+    <string name="modes_title">Own modes</string>
+    <string name="modes_summary_none">None yet, e.g. “As an email”</string>
+    <string name="modes_intro">Decide what Klartext should make of your dictation. On the keyboard, own modes come after Verbatim, Clean, Calm and Casual.</string>
+    <string name="modes_need_provider">Own modes need a provider. Until then Klartext inserts the verbatim text.</string>
+    <string name="modes_add">Add mode</string>
+    <string name="modes_edit">Edit mode</string>
+    <string name="modes_name">Name</string>
+    <string name="modes_instruction">Instruction</string>
+    <string name="modes_instruction_hint">e.g. “Turn this into a short email with a greeting and a closing.”</string>
+    <string name="modes_rules">Your dictionary, spelling and the rules for spoken language apply here too. Questions in the dictation are not answered.</string>
+    <string name="modes_delete">Delete mode</string>
+    <string name="modes_delete_title">Delete “%1$s”?</string>
+    <string name="modes_delete_text">Apps with this mode will use the default mode. If it was the default itself, that becomes Verbatim.</string>
+    <string name="modes_discard_title">Discard changes?</string>
+    <string name="modes_discard">Discard</string>
+    <string name="modes_keep_editing">Keep editing</string>
+    <string name="modes_templates">Templates</string>
+    <string name="modes_templates_text">One tap adds the mode. You can adjust it afterwards.</string>
+    <string name="modes_template_use">Use</string>
+    <string name="template_email">As an email</string>
+    <string name="template_email_instruction">You turn a spoken transcript into an email, written in the language of the transcript. Keep the perspective as spoken (\"I\" stays \"I\", \"we\" stays \"we\").\nRules:\n- Start right away with the greeting. If a name is mentioned, use it (\"Hi Jana,\"), otherwise \"Hi,\".\n- Then the points in one to three short paragraphs, sentences that belong together in one paragraph.\n- Every request, deadline and appointment from the transcript stays. Do not invent anything.\n- End with a short closing such as \"Best regards\".\n- Write no subject line and no explanations.</string>
+    <string name="template_bullets">Bullet points</string>
+    <string name="template_bullets_instruction">Summarize the spoken transcript as bullet points, written in the language of the transcript.\nRules:\n- One thought per line, every line starts with \"- \".\n- Keep names, deadlines and numbers. Do not invent anything.\n- Mark tasks with \"To-do:\" at the start of the line.\n- No introduction, no heading.</string>
+    <string name="template_english">In English</string>
+    <string name="template_english_instruction">Translate the spoken transcript into natural, clear English.\nKeep tone, perspective and meaning, smooth out spoken repetitions. Do not invent anything.\nReturn only the translation.</string>
+    <string name="template_summary">Short version</string>
+    <string name="template_summary_instruction">Summarize the spoken transcript in two to three clear sentences, written in the language of the transcript.\nMost important first, names and deadlines stay. Do not invent anything.\nReturn only the summary.</string>
 </resources>

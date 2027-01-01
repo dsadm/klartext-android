@@ -33,6 +33,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.nav.AppModesRoute
+import de.dsadm.klartext.nav.ModeEditRoute
+import de.dsadm.klartext.nav.OwnModesRoute
+import de.dsadm.klartext.ui.modes.ModeEditScreen
+import de.dsadm.klartext.ui.modes.OwnModesScreen
 import de.dsadm.klartext.nav.AppPickerRoute
 import de.dsadm.klartext.nav.DictionaryRoute
 import de.dsadm.klartext.ui.appmodes.AppModesScreen
@@ -147,6 +151,7 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
                     when (ziel) {
                         HomeZiel.SETUP -> open(SetupRoute)
                         HomeZiel.MODEL -> open(ModelRoute)
+                        HomeZiel.OWN_MODES -> open(OwnModesRoute)
                         HomeZiel.APP_MODES -> open(AppModesRoute)
                         HomeZiel.DICTIONARY -> open(DictionaryRoute)
                         HomeZiel.PROVIDER -> open(ProviderRoute)
@@ -161,6 +166,10 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
             entry<ModelRoute> { ModelScreen(onUp = ::up) }
             entry<SetupRoute> { SetupScreen(onUp = ::up, onModel = { open(ModelRoute) }, onProvider = { open(ProviderRoute) }) }
             entry<DictionaryRoute> { DictionaryScreen(onUp = ::up) }
+            entry<OwnModesRoute> {
+                OwnModesScreen(onUp = ::up, onBearbeiten = { open(ModeEditRoute(it)) }, onAnbieter = { open(ProviderRoute) })
+            }
+            entry<ModeEditRoute> { route -> ModeEditScreen(id = route.id, onUp = ::up) }
             entry<AppModesRoute> { AppModesScreen(onUp = ::up, onAppHinzufuegen = { open(AppPickerRoute) }) }
             entry<AppPickerRoute> { AppPickerScreen(onUp = ::up) }
             entry<ProviderRoute> { ProviderScreen(onUp = ::up) }
