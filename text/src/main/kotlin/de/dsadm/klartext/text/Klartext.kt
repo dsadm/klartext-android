@@ -8,9 +8,15 @@ import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.ai.RewriteResult
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.text.TranscriptPostProcessor
+import de.dsadm.klartext.core.text.WordList
 import de.dsadm.klartext.core.transcription.HallucinationFilter
 import de.dsadm.klartext.data.DictationSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Why a mode that needs a provider kept the verbatim text instead (the Rückfall). */
 sealed interface Fallback {
@@ -30,13 +36,20 @@ data class Polished(val text: String, val fallback: Fallback? = null)
  *
  * @param settings The current settings.
  * @param chatClient The client for the user's Anbieter. Moves off the caller's thread itself (it decrypts the key).
- * @param recordError Notes an unexpected error in the Schreibschritt, e.g. in the CrashLog.
+ * @param recordError Notes an unexpected error in the Schreibschritt or while loading the word list, e.g. in the CrashLog.
+ * @param loadWords Reads the real words the Wörterbuch must not change. Called at most once, on [io].
+ * @param io Where [loadWords] runs; tests with virtual time replace it.
  */
 class Klartext(
     private val settings: suspend () -> DictationSettings,
     private val chatClient: suspend (ProviderConfig) -> ChatClient,
     private val recordError: (Throwable) -> Unit,
+    private val loadWords: () -> WordList = WordList::bundled,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    private val wordsMutex = Mutex()
+    private var words: WordList? = null
+
     /**
      * Null when nothing is left after the Nachbearbeitung. A Schreibschritt that fails, for
      * whatever reason, never throws: the cleaned text comes back with the reason (Rückfall).
@@ -44,7 +57,7 @@ class Klartext(
      */
     suspend fun of(heard: String, mode: Mode): Polished? {
         val current = settings()
-        val cleaned = postProcessor(current).process(HallucinationFilter.removingTrailingCredits(heard)).trim()
+        val cleaned = postProcessor(current, realWords(current)).process(HallucinationFilter.removingTrailingCredits(heard)).trim()
         if (cleaned.isEmpty()) return null
         if (!mode.needsProvider) return Polished(cleaned)
         val config = current.provider ?: return Polished(cleaned, Fallback.NoProvider)
@@ -64,13 +77,14 @@ class Klartext(
     }
 
     /**
-     * Gets the Schreibschritt for [mode] ready while the user still speaks. Only the on-device
-     * model needs it (loading and reading the instruction takes seconds); otherwise nothing happens.
-     * Never throws except on cancellation.
+     * Gets everything for [mode] ready while the user still speaks: the word list when the
+     * Wörterbuch has terms, and the on-device model for the Schreibschritt (loading and reading
+     * the instruction takes seconds). Never throws except on cancellation.
      */
     suspend fun prepare(mode: Mode) {
-        if (!mode.needsProvider) return
         val current = settings()
+        realWords(current)
+        if (!mode.needsProvider) return
         val config = current.provider?.takeIf { it.kind == ProviderKind.ON_DEVICE } ?: return
         try {
             rewriter(current, config).prepare(mode, current.dictionary.terms)
@@ -88,11 +102,34 @@ class Klartext(
         lockerEmojis = settings.lockerEmojis,
     )
 
-    private fun postProcessor(settings: DictationSettings) = TranscriptPostProcessor(
+    /**
+     * The real words the Wörterbuch leaves alone. Loaded once, and only when there are terms to
+     * correct. A list that cannot be read is noted once; from then on no word counts as real.
+     */
+    private suspend fun realWords(settings: DictationSettings): WordList {
+        if (settings.dictionary.terms.isEmpty()) return noWords
+        return wordsMutex.withLock {
+            words ?: withContext(io) {
+                try {
+                    loadWords()
+                } catch (e: Exception) {
+                    recordError(e)
+                    noWords
+                }.also { words = it }
+            }
+        }
+    }
+
+    private fun postProcessor(settings: DictationSettings, realWords: WordList) = TranscriptPostProcessor(
         customTerms = settings.dictionary.terms,
         replacements = settings.dictionary.replacements,
         removeFillerWords = settings.removeFillerWords,
         language = TranscriptPostProcessor.automaticLanguage,
+        isDictionaryWord = { it in realWords },
         swissSpelling = settings.germanVariant.isSwiss(),
     )
+
+    private companion object {
+        val noWords = WordList.of(emptyList())
+    }
 }
