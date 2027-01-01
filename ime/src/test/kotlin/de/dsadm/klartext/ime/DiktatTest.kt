@@ -18,6 +18,7 @@ import de.dsadm.klartext.stt.SpeechRecognizer
 import de.dsadm.klartext.text.Klartext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -128,7 +129,8 @@ class DiktatTest {
             recognizer = { recognizer.takeIf { modelReady } },
             meetingRunning = { meetingRunning },
             settings = { settings },
-            klartext = Klartext(settings = { settings }, chatClient = { client }, recordError = { throw it }),
+            // Unconfined: the word list loads in place, so runCurrent() does not miss it.
+            klartext = Klartext(settings = { settings }, chatClient = { client }, recordError = { throw it }, io = Dispatchers.Unconfined),
             remember = { text, mode ->
                 if (rememberFails) error("history store broken")
                 remembered += text to mode

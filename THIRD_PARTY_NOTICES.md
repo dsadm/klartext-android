@@ -84,6 +84,20 @@ Gemma 3 4B ist das Sprachmodell des Anbieters „Auf dem Gerät“, 1B gibt es n
 - Quelle: https://huggingface.co/google/gemma-3-1b-it und https://huggingface.co/google/gemma-3-4b-it (Original), https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF und https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF (Download)
 - Lizenz: Gemma Terms of Use (keine OSI-Lizenz), https://ai.google.dev/gemma/terms, mit der Prohibited Use Policy https://ai.google.dev/gemma/prohibited_use_policy. Gemma is provided under and subject to the Gemma Terms of Use found at ai.google.dev/gemma/terms.
 
+## german-wordlist
+
+Deutsche Wortliste, in der App enthalten. Damit erkennt das Wörterbuch echte Wörter und ersetzt sie nicht durch ähnliche Begriffe. Unverändert übernommen, Commit `1071d87d9535b57b80ec076c699f2578a28ee9dc`, SHA-256 `20095928ca70974fb5d86e44f10181cee16e2831b0d4b1a4ddd12c261aebc5e9`.
+
+- Quelle: https://github.com/enz/german-wordlist
+- Lizenz: CC0 1.0 Universal
+
+## AOSP LatinIME, englische Wortliste
+
+Englische Wortliste, in der App enthalten, für denselben Zweck. Übernommen aus `en_wordlist.combined.gz` (Version 54, SHA-256 `07682388185c285d307e341d1733331af8699f735b4137e9f22571017fab69d2`) und verändert: nur die kleingeschriebenen Einträge aus a–z, ohne Häufigkeiten. Beide Listen erzeugt `scripts/build-word-lists.py`.
+
+- Quelle: https://android.googlesource.com/platform/packages/inputmethods/LatinIME/
+- Lizenz: Apache License 2.0, © The Android Open Source Project
+
 ## Schriften
 
 - **Fredoka**, © 2016 The Fredoka Project Authors, SIL Open Font License 1.1 – https://github.com/google/fonts/tree/main/ofl/fredoka

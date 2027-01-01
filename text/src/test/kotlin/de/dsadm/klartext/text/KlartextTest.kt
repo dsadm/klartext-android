@@ -8,12 +8,16 @@ import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings
 import de.dsadm.klartext.core.support.GermanVariant
+import de.dsadm.klartext.core.text.WordList
 import de.dsadm.klartext.data.DictationSettings
+import de.dsadm.klartext.data.Dictionary
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 class KlartextTest {
     private val cloud = DictationSettings(provider = ProviderConfig(ProviderKind.OPENAI))
@@ -122,5 +126,74 @@ class KlartextTest {
         counting(onDevice).prepare(Mode.WOERTLICH)
         counting(DictationSettings()).prepare(Mode.LOCKER)
         assertEquals(0, asked)
+    }
+
+    // Wörterbuch with the bundled word list
+
+    private val withTerms = DictationSettings(dictionary = Dictionary(terms = listOf("Blackboat", "Claude", "HubSpot", "Reinholdt")))
+
+    @Test
+    fun `real words stay although they resemble a term`() = runTest {
+        for (text in listOf(
+            "Schreib es an das Black Board.",
+            "Schreib es an das Blackboard.",
+            "Das liegt in der Cloud.",
+            "Ich glaube, das passt.",
+        )) {
+            assertEquals(Polished(text), klartext(withTerms).of(text, Mode.WOERTLICH))
+        }
+    }
+
+    @Test
+    fun `misheard names still get the spelling of the term`() = runTest {
+        assertEquals(Polished("Frag mal Claude."), klartext(withTerms).of("Frag mal Clawd.", Mode.WOERTLICH))
+        assertEquals(Polished("Herr Reinholdt kommt."), klartext(withTerms).of("Herr Reinhold kommt.", Mode.WOERTLICH))
+    }
+
+    @Test
+    fun `same letters as the term are always corrected`() = runTest {
+        assertEquals(Polished("Leg es in HubSpot ab."), klartext(withTerms).of("Leg es in Hub Spot ab.", Mode.WOERTLICH))
+    }
+
+    @Test
+    fun `an unreadable word list is recorded once and the dictation still works`() = runTest {
+        val errors = mutableListOf<Throwable>()
+        val klartext = Klartext(
+            settings = { withTerms },
+            chatClient = { error("the provider must not be asked") },
+            recordError = { errors += it },
+            loadWords = { throw IOException("word list missing") },
+        )
+        assertEquals(Polished("Frag mal Claude."), klartext.of("Frag mal Clawd.", Mode.WOERTLICH))
+        assertEquals(Polished("Frag mal Claude."), klartext.of("Frag mal Clawd.", Mode.WOERTLICH))
+        assertEquals(listOf("word list missing"), errors.map { it.message })
+    }
+
+    @Test
+    fun `the word list is loaded once, off the caller's thread, while the user still speaks`() = runTest {
+        val threads = mutableListOf<Thread>()
+        val klartext = Klartext(
+            settings = { withTerms },
+            chatClient = { error("the provider must not be asked") },
+            recordError = { throw it },
+            loadWords = { threads += Thread.currentThread(); WordList.of(listOf("cloud")) },
+        )
+        klartext.prepare(Mode.WOERTLICH)
+        assertEquals(1, threads.size)
+        assertEquals(Polished("Die Cloud."), klartext.of("Die Cloud.", Mode.WOERTLICH))
+        assertEquals(1, threads.size)
+        assertNotSame(Thread.currentThread(), threads.single())
+    }
+
+    @Test
+    fun `without terms the word list is not loaded`() = runTest {
+        val klartext = Klartext(
+            settings = { DictationSettings() },
+            chatClient = { error("the provider must not be asked") },
+            recordError = { throw it },
+            loadWords = { error("not needed") },
+        )
+        klartext.prepare(Mode.WOERTLICH)
+        assertEquals(Polished("Die Cloud."), klartext.of("Die Cloud.", Mode.WOERTLICH))
     }
 }
