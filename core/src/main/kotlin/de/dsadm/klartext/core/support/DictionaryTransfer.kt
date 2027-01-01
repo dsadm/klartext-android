@@ -8,7 +8,8 @@ import java.text.BreakIterator
  * a share). Ported from Blitztext's `DictionaryTransfer.swift` (MIT); the text format is the same,
  * so a dictionary copied in Blitztext pastes into Klartext and back.
  *
- * Format: one term per line, then one line per replacement as "spoken -> written".
+ * Format: one term per line, then one line per replacement as "spoken -> written". Line breaks in
+ * the written side are written as "\n", backslashes as "\\".
  * Nothing here touches settings or the clipboard; callers pass in copies of the dictionary
  * lists to [merge] and save them, so a change is saved exactly like a manual edit.
  */
@@ -95,7 +96,7 @@ object DictionaryTransfer {
             val spoken = rule.spoken.trim()
             val written = rule.written.trim()
             if (spoken.isEmpty() || written.isEmpty() || firstSeparator(spoken) != null) continue
-            lines.add(spoken + EXPORT_SEPARATOR + written)
+            lines.add(spoken + EXPORT_SEPARATOR + escapeWritten(written))
         }
         return lines.joinToString("\n")
     }
@@ -143,7 +144,7 @@ object DictionaryTransfer {
             val spoken = line.substring(0, split.first).trim()
             val written = line.substring(split.last + 1).trim()
             if (spoken.isEmpty() || written.isEmpty()) continue
-            replacements.add(TermReplacement(spoken = spoken, written = written))
+            replacements.add(TermReplacement(spoken = spoken, written = unescapeWritten(written)))
         }
         return Entries(terms = terms, replacements = replacements)
     }
@@ -191,6 +192,19 @@ object DictionaryTransfer {
             rejectedAsProse = entries.rejectedAsProse,
         )
     }
+
+    /** A written side over several lines fits on one line and comes back unchanged. */
+    private fun escapeWritten(written: String): String =
+        written.replace("\\", "\\\\").replace("\r\n", "\n").replace(newlines, "\\\\n")
+
+    /**
+     * Reverses [escapeWritten]. Any other backslash stays as it is, so older texts with a lone
+     * backslash read as before.
+     */
+    private fun unescapeWritten(text: String): String =
+        escapes.replace(text) { if (it.value == "\\n") "\n" else "\\" }
+
+    private val escapes = Regex("""\\n|\\\\""")
 
     private fun looksLikeProse(line: String): Boolean {
         val words = line.indices.count { index ->

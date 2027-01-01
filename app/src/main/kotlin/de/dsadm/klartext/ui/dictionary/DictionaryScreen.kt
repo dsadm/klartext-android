@@ -43,6 +43,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -89,7 +92,7 @@ fun DictionaryScreen(onUp: () -> Unit, viewModel: DictionaryViewModel = hiltView
         onUp = onUp,
         onBegriffHinzufuegen = viewModel::begriffHinzufuegen,
         onBegriffEntfernen = viewModel::begriffEntfernen,
-        onErsetzungHinzufuegen = viewModel::ersetzungHinzufuegen,
+        onErsetzungSpeichern = viewModel::ersetzungSpeichern,
         onErsetzungEntfernen = viewModel::ersetzungEntfernen,
         onSchreibweise = viewModel::schreibweiseSetzen,
         onImportieren = { importLauncher.launch(arrayOf("text/*")) },
@@ -104,7 +107,8 @@ fun DictionaryInhalt(
     onUp: () -> Unit,
     onBegriffHinzufuegen: (String) -> Unit,
     onBegriffEntfernen: (String) -> Unit,
-    onErsetzungHinzufuegen: (String, String) -> Unit,
+    /** Spoken, written, and the id of the rule being edited (null: a new one). */
+    onErsetzungSpeichern: (String, String, String?) -> Unit,
     onErsetzungEntfernen: (TermReplacement) -> Unit,
     onSchreibweise: (GermanVariant) -> Unit,
     onImportieren: () -> Unit,
@@ -114,6 +118,7 @@ fun DictionaryInhalt(
     val snackbar = remember { SnackbarHostState() }
     var addTerm by rememberSaveable { mutableStateOf(false) }
     var addRule by rememberSaveable { mutableStateOf(false) }
+    var editRule by rememberSaveable { mutableStateOf<String?>(null) }
     var pickVariant by rememberSaveable { mutableStateOf(false) }
 
     val importText = zustand.importErgebnis?.let { result ->
@@ -172,13 +177,17 @@ fun DictionaryInhalt(
                 items(zustand.replacements, key = { "r:${it.id}" }) { rule ->
                     val description = stringResource(R.string.dictionary_remove_replacement, rule.spoken)
                     ListItem(
-                        headlineContent = { Text(rule.written) },
+                        headlineContent = { Text(rule.written, maxLines = 4, overflow = TextOverflow.Ellipsis) },
                         supportingContent = { Text(stringResource(R.string.dictionary_spoken, rule.spoken)) },
                         trailingContent = {
                             IconButton(onClick = { onErsetzungEntfernen(rule) }) {
                                 Icon(KlartextIcons.Entfernen, contentDescription = description)
                             }
                         },
+                        modifier = Modifier.clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.dictionary_edit_replacement),
+                        ) { editRule = rule.id },
                     )
                 }
                 item(key = "rules-add") {
@@ -213,12 +222,27 @@ fun DictionaryInhalt(
             onConfirm = { values -> onBegriffHinzufuegen(values[0]); addTerm = false },
         )
     }
+    val ruleLabels = listOf(stringResource(R.string.dictionary_spoken_label), stringResource(R.string.dictionary_written_label))
     if (addRule) {
         TextInputDialog(
             title = stringResource(R.string.dictionary_add_replacement),
-            labels = listOf(stringResource(R.string.dictionary_spoken_label), stringResource(R.string.dictionary_written_label)),
+            labels = ruleLabels,
+            lastMultiLine = true,
             onDismiss = { addRule = false },
-            onConfirm = { values -> onErsetzungHinzufuegen(values[0], values[1]); addRule = false },
+            onConfirm = { values -> onErsetzungSpeichern(values[0], values[1], null); addRule = false },
+        )
+    }
+    editRule?.let { id ->
+        // Not there yet: the list is still loading after process death.
+        val rule = zustand.replacements.firstOrNull { it.id == id } ?: return@let
+        TextInputDialog(
+            title = stringResource(R.string.dictionary_edit_replacement),
+            labels = ruleLabels,
+            initial = listOf(rule.spoken, rule.written),
+            lastMultiLine = true,
+            confirmLabel = stringResource(R.string.save),
+            onDismiss = { editRule = null },
+            onConfirm = { values -> onErsetzungSpeichern(values[0], values[1], id); editRule = null },
         )
     }
     if (pickVariant) {
@@ -298,30 +322,40 @@ private fun TextInputDialog(
     labels: List<String>,
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit,
+    initial: List<String> = List(labels.size) { "" },
+    lastMultiLine: Boolean = false,
+    confirmLabel: String = stringResource(R.string.add),
 ) {
-    var values by rememberSaveable { mutableStateOf(List(labels.size) { "" }) }
+    var values by rememberSaveable { mutableStateOf(initial) }
     val complete = values.all { it.isNotBlank() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Scrolls, so a long signature stays reachable above the keyboard.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 labels.forEachIndexed { index, label ->
+                    val multiLine = lastMultiLine && index == labels.lastIndex
                     OutlinedTextField(
                         value = values[index],
                         onValueChange = { new -> values = values.toMutableList().also { it[index] = new } },
                         label = { Text(label) },
-                        singleLine = true,
+                        singleLine = !multiLine,
+                        maxLines = if (multiLine) 8 else 1,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
-                            imeAction = if (index == labels.lastIndex) ImeAction.Done else ImeAction.Next,
+                            imeAction = when {
+                                multiLine -> ImeAction.Default
+                                index == labels.lastIndex -> ImeAction.Done
+                                else -> ImeAction.Next
+                            },
                         ),
                     )
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(values) }, enabled = complete) { Text(stringResource(R.string.add)) }
+            TextButton(onClick = { onConfirm(values) }, enabled = complete) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

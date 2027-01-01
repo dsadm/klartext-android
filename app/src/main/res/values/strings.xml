@@ -53,7 +53,7 @@
     <string name="dictionary_remove_replacement">Ersetzung für %1$s entfernen</string>
     <string name="dictionary_import">Importieren</string>
     <string name="dictionary_export">Exportieren</string>
-    <string name="dictionary_footer">Begriffe schreibt Klartext so, wie du sie hier einträgst, auch wenn sie leicht anders erkannt werden. Ersetzungen gelten nur für ganze Wörter. Die Datei ist eine Textdatei mit einem Begriff pro Zeile und Ersetzungen als „gesprochen -> geschrieben“.</string>
+    <string name="dictionary_footer">Begriffe schreibt Klartext so, wie du sie hier einträgst, auch wenn sie leicht anders erkannt werden. Ersetzungen gelten nur für ganze Wörter und dürfen mehrere Zeilen schreiben, etwa eine Signatur. Die Datei ist eine Textdatei mit einem Begriff pro Zeile und Ersetzungen als „gesprochen -> geschrieben“.</string>
     <string name="dictionary_import_added">Hinzugefügt: %1$s und %2$s.</string>
     <string name="dictionary_import_nothing_new">Alles schon im Wörterbuch.</string>
     <string name="dictionary_import_invalid">In der Datei steht kein Wörterbuch. Erwartet wird ein Begriff pro Zeile.</string>
@@ -310,4 +310,6 @@
     <string name="provider_device_save_later">Sobald das Modell geladen ist, kannst du es als Anbieter speichern.</string>
     <string name="provider_device_model_missing">Modell fehlt</string>
     <string name="model_language_text">Das Sprachmodell für Sauber, Gelassen und Locker auf dem Gerät. Belegt %1$s.</string>
+    <string name="save">Speichern</string>
+    <string name="dictionary_edit_replacement">Ersetzung bearbeiten</string>
 </resources>
