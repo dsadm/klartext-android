@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.klartext.core.setup.Setup
 import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.DictationSettings
+import de.dsadm.klartext.data.KeptDictations
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.llm.GemmaOnDevice
 import de.dsadm.klartext.llm.model.LlmModelStatus
@@ -31,6 +32,8 @@ data class HomeZustand(
     val absturz: String? = null,
     /** The on-device language model is loaded; only shown when it is the Anbieter. */
     val geraetModellBereit: Boolean = true,
+    /** Recordings kept after a failed recognition. */
+    val aufbewahrt: Int = 0,
 )
 
 @HiltViewModel
@@ -40,6 +43,7 @@ class HomeViewModel @Inject constructor(
     private val setupFacts: SetupFactsReader,
     private val crashLog: CrashLog,
     private val gemma: GemmaOnDevice,
+    private val keptDictations: KeptDictations,
 ) : ViewModel() {
     private val offen = MutableStateFlow<Int?>(null)
     private val absturz = MutableStateFlow<String?>(null)
@@ -61,7 +65,7 @@ class HomeViewModel @Inject constructor(
             geraetModellBereit = gemmaStatus !is LlmModelStatus.NotLoaded && gemmaStatus !is LlmModelStatus.Failed &&
                 gemmaStatus !is LlmModelStatus.Downloading,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeZustand())
+    }.combine(keptDictations.dictations) { home, kept -> home.copy(aufbewahrt = kept?.size ?: 0) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeZustand())
 
     fun absturzLoeschen() {
         absturz.value = null
@@ -71,6 +75,7 @@ class HomeViewModel @Inject constructor(
     /** Refreshes what can change outside the app, e.g. when coming back to the overview. */
     fun aktualisieren() {
         viewModelScope.launch(Dispatchers.IO) { absturz.value = crashLog.read() }
+        viewModelScope.launch { keptDictations.refresh() }
         // One follower at a time: each resume replaces the last one instead of adding another.
         follow?.cancel()
         follow = viewModelScope.launch {

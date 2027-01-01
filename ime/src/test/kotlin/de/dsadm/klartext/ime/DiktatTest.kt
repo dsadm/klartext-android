@@ -175,12 +175,15 @@ class DiktatTest {
         val errors = mutableListOf<Throwable>()
         val remembered = mutableListOf<Pair<String, Mode>>()
         val kept = mutableListOf<String>()
+        val recordings = mutableListOf<Pair<FloatArray, Mode>>()
+        var keepingFails = false
+        var recognizerGone = false
 
         val diktat = Diktat(
             scope = scope,
             microphone = microphone,
             modelReady = { modelReady },
-            recognizer = { recognizer.takeIf { modelReady } },
+            recognizer = { recognizer.takeIf { modelReady && !recognizerGone } },
             meetingRunning = { meetingRunning },
             settings = { settings },
             // Unconfined: the word list loads in place, so runCurrent() does not miss it.
@@ -188,6 +191,10 @@ class DiktatTest {
             remember = { text, mode ->
                 if (rememberFails) error("history store broken")
                 remembered += text to mode
+            },
+            keepRecording = { samples, mode ->
+                if (keepingFails) error("disk full")
+                recordings += samples to mode
             },
             recordError = { errors += it },
             keep = { kept += it },
@@ -642,14 +649,69 @@ class DiktatTest {
     }
 
     @Test
-    fun `a recogniser failure is reported, not thrown`() = diktat { t ->
+    fun `a recogniser failure is reported, not thrown, and the recording is kept with its mode`() = diktat { t ->
+        recognizer.heard = { error("onnx crashed") }
+        val field = FakeField()
+        t.open(field)
+        t.dictate()
+        assertEquals(Hint(R.string.recognition_failed_kept, AppTarget.DICTATIONS), hint)
+        assertEquals(listOf(speech to Mode.WOERTLICH), recordings)
+        assertEquals(Phase.IDLE, phase)
+        assertEquals(emptyList<String>(), field.inserted)
+    }
+
+    @Test
+    fun `a model that went missing while speaking keeps the recording`() = diktat { t ->
+        t.open(FakeField())
+        recognizerGone = true
+        t.dictate()
+        assertEquals(Hint(R.string.need_model_kept, AppTarget.DICTATIONS), hint)
+        assertEquals(1, recordings.size)
+    }
+
+    @Test
+    fun `silence and a dropped Diktat are never kept`() = diktat { t ->
+        recognizer.heard = { error("onnx crashed") }
+        microphone.samples = silence
+        t.open(FakeField())
+        t.dictate()
+        assertEquals(Hint(R.string.nothing_heard), hint)
+        recognizerGone = true
+        t.dictate(from = 5_000)
+        assertEquals(Hint(R.string.need_model, AppTarget.SETUP), hint)
+
+        microphone.samples = speech
+        diktat.press(10_000)
+        t.runCurrent()
+        diktat.leave()
+        t.runCurrent()
+        assertEquals(0, recordings.size)
+    }
+
+    @Test
+    fun `when the recording can't be kept, the hint promises nothing and the keyboard goes on`() = diktat { t ->
+        keepingFails = true
         recognizer.heard = { error("onnx crashed") }
         val field = FakeField()
         t.open(field)
         t.dictate()
         assertEquals(Hint(R.string.recognition_failed), hint)
-        assertEquals(Phase.IDLE, phase)
-        assertEquals(emptyList<String>(), field.inserted)
+        recognizer.heard = { "Hallo Welt" }
+        t.dictate(from = 5_000)
+        assertEquals(listOf("Hallo Welt"), field.inserted)
+    }
+
+    @Test
+    fun `a recording kept after the keyboard closed is said in the next field`() = diktat { t ->
+        recognizer.recognition = CompletableDeferred()
+        recognizer.heard = { error("onnx crashed") }
+        t.open(FakeField())
+        t.dictate()
+        diktat.leave()
+        recognizer.recognition!!.complete(Unit)
+        t.runCurrent()
+        t.open(FakeField())
+        assertEquals(Hint(R.string.recognition_failed_kept, AppTarget.DICTATIONS), hint)
     }
 
     @Test

@@ -36,4 +36,6 @@
     <string name="fallback_bad_response">Inserted word for word because your provider\'s answer wasn\'t usable.</string>
     <string name="fallback_model_failed">Inserted word for word because the model on the device didn\'t finish, often for lack of free memory.</string>
     <string name="fallback_model_missing">Inserted verbatim because the on-device model is not downloaded yet.</string>
+    <string name="recognition_failed_kept">Recognition didn’t work. Your recording is still there, tap here.</string>
+    <string name="need_model_kept">The speech model is missing. Your recording is still there, tap here.</string>
 </resources>

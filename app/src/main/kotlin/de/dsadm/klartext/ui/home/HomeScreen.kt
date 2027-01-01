@@ -49,7 +49,7 @@ import de.dsadm.klartext.ui.common.modelStatusText
 import de.dsadm.klartext.ui.provider.kindLabel
 
 /** Destinations reachable from the overview. */
-enum class HomeZiel { SETUP, MODEL, OWN_MODES, APP_MODES, PROVIDER, DICTIONARY, HISTORY, MEETINGS, PRIVACY, CRASH, LABOR }
+enum class HomeZiel { KEPT_DICTATIONS, SETUP, MODEL, OWN_MODES, APP_MODES, PROVIDER, DICTIONARY, HISTORY, MEETINGS, PRIVACY, CRASH, LABOR }
 
 /** One row on the overview: title plus its current value. */
 data class HomeRow(val ziel: HomeZiel, val title: String, val summary: String)
@@ -64,7 +64,11 @@ fun HomeScreen(onOpen: (HomeZiel) -> Unit, viewModel: HomeViewModel = hiltViewMo
     }
     val meeting by MeetingRecording.state.collectAsStateWithLifecycle()
     val dictionary = zustand.settings?.dictionary
-    val rows = listOf(
+    val rows = listOfNotNull(
+        // First, because these recordings are gone after a day.
+        zustand.aufbewahrt.takeIf { it > 0 }?.let {
+            HomeRow(HomeZiel.KEPT_DICTATIONS, stringResource(R.string.kept_title), pluralStringResource(R.plurals.kept_summary, it, it))
+        },
         HomeRow(
             HomeZiel.SETUP,
             stringResource(R.string.setup_title),

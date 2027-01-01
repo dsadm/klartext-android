@@ -113,6 +113,10 @@ object HallucinationFilter {
         return meter.longestRun
     }
 
+    /** What the recognizer's [raw] text for [samples] is worth: trimmed, and empty when it was invented. */
+    fun heard(raw: String, samples: FloatArray, sampleRate: Int = 16_000): String =
+        whisperText(raw, longestVoicedRun(samples, sampleRate))?.trim().orEmpty()
+
     /**
      * True for a live dictation that was an accidental shortcut: shorter than
      * [ACCIDENTAL_RECORDING_SECONDS] and without a run of speech long enough to be a word. A
