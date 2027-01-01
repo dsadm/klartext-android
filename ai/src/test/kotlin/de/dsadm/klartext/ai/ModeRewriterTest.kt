@@ -2,6 +2,7 @@ package de.dsadm.klartext.ai
 
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings
+import de.dsadm.klartext.core.ai.TextImprovementSettings
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -48,6 +49,34 @@ class ModeRewriterTest {
         assertTrue(system.indexOf("Eigennamen") < system.indexOf("gesprochenes Transkript"))
         assertTrue(system.endsWith("Gib nur den bearbeiteten Text zurück, ohne diese Markierungen."))
         assertEquals("Bearbeite diesen diktierten Text:\n⟦TEXT⟧\n$german\n⟦/TEXT⟧", client.user)
+    }
+
+    @Test
+    fun `the chosen tone reaches the sauber instruction in both languages`() = runTest {
+        val expected = mapOf(
+            TextImprovementSettings.TextTone.FORMAL to ("formellen, professionellen Ton" to "formal, professional tone"),
+            TextImprovementSettings.TextTone.NEUTRAL to ("neutralen, klaren Ton" to "neutral, clear tone"),
+            TextImprovementSettings.TextTone.CASUAL to ("lockeren, natürlichen Ton" to "relaxed, natural tone"),
+        )
+        for ((tone, texts) in expected) {
+            val de = FakeClient()
+            ModeRewriter(de, sauberTone = tone).rewrite(german, Mode.SAUBER, emptyList())
+            assertTrue(texts.first in de.system, "$tone: ${de.system}")
+            val en = FakeClient()
+            ModeRewriter(en, sauberTone = tone).rewrite(english, Mode.SAUBER, emptyList())
+            assertTrue(texts.second in en.system, "$tone: ${en.system}")
+        }
+    }
+
+    @Test
+    fun `the tone leaves gelassen and locker as they are`() = runTest {
+        for (mode in listOf(Mode.GELASSEN, Mode.LOCKER)) {
+            val plain = FakeClient()
+            ModeRewriter(plain).rewrite(german, mode, emptyList())
+            val formal = FakeClient()
+            ModeRewriter(formal, sauberTone = TextImprovementSettings.TextTone.FORMAL).rewrite(german, mode, emptyList())
+            assertEquals(plain.system, formal.system)
+        }
     }
 
     @Test

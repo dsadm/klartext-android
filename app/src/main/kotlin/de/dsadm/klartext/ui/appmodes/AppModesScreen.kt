@@ -31,6 +31,7 @@ import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.designsystem.KlartextIcons
 import de.dsadm.klartext.ui.common.RadioDialog
 import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
+import de.dsadm.klartext.core.ai.TextImprovementSettings.TextTone
 import de.dsadm.klartext.ui.common.ScreenTitle
 import de.dsadm.klartext.ui.common.SettingsScaffold
 import de.dsadm.klartext.ui.common.modeLabel
@@ -42,6 +43,7 @@ fun AppModesScreen(onUp: () -> Unit, onAppHinzufuegen: () -> Unit, viewModel: Ap
         zustand = zustand,
         onUp = onUp,
         onStandard = viewModel::standardSetzen,
+        onTon = viewModel::tonSetzen,
         onEmojis = viewModel::emojisSetzen,
         onZuordnen = viewModel::zuordnen,
         onEntfernen = viewModel::entfernen,
@@ -54,12 +56,14 @@ fun AppModesInhalt(
     zustand: AppModesZustand,
     onUp: () -> Unit,
     onStandard: (Mode) -> Unit,
+    onTon: (TextTone) -> Unit,
     onEmojis: (EmojiDensity?) -> Unit,
     onZuordnen: (String, Mode) -> Unit,
     onEntfernen: (String) -> Unit,
     onAppHinzufuegen: () -> Unit,
 ) {
     var pickDefault by rememberSaveable { mutableStateOf(false) }
+    var pickTone by rememberSaveable { mutableStateOf(false) }
     var pickEmojis by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -73,6 +77,13 @@ fun AppModesInhalt(
                     headlineContent = { Text(stringResource(R.string.appmodes_default)) },
                     supportingContent = { Text(modeLabel(zustand.defaultMode)) },
                     modifier = Modifier.clickable(role = Role.Button) { pickDefault = true },
+                )
+            }
+            item(key = "tone") {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.appmodes_tone)) },
+                    supportingContent = { Text(toneLabel(zustand.sauberTon)) },
+                    modifier = Modifier.clickable(role = Role.Button) { pickTone = true },
                 )
             }
             item(key = "emojis") {
@@ -124,6 +135,17 @@ fun AppModesInhalt(
         }
     }
 
+    if (pickTone) {
+        RadioDialog(
+            title = stringResource(R.string.appmodes_tone),
+            options = TextTone.entries,
+            selected = zustand.sauberTon,
+            label = { toneLabel(it) },
+            onSelect = { onTon(it); pickTone = false },
+            onDismiss = { pickTone = false },
+            dismissLabel = stringResource(R.string.cancel),
+        )
+    }
     if (pickEmojis) {
         RadioDialog(
             title = stringResource(R.string.appmodes_emojis),
@@ -168,6 +190,16 @@ fun AppModesInhalt(
         }
     }
 }
+
+/** "Lockerer Ton", not "Locker": that is the name of a Modus. */
+@Composable
+private fun toneLabel(tone: TextTone): String = stringResource(
+    when (tone) {
+        TextTone.FORMAL -> R.string.tone_formal
+        TextTone.NEUTRAL -> R.string.tone_neutral
+        TextTone.CASUAL -> R.string.tone_casual
+    },
+)
 
 @Composable
 private fun emojiLabel(density: EmojiDensity?): String = stringResource(

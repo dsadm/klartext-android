@@ -22,12 +22,14 @@ sealed interface RewriteResult {
  * goes to the provider, never text around the cursor.
  *
  * @param swissSpelling The "Schreibweise" setting resolved to Swiss; applies to German dictations only.
+ * @param sauberTone The tone Sauber writes in.
  * @param lockerEmojis How many emojis Locker adds; null makes Locker a casual tone without emojis.
  */
 class ModeRewriter(
     private val client: ChatClient,
     private val swissSpelling: Boolean = false,
     private val lockerEmojis: EmojiTextSettings.EmojiDensity? = EmojiTextSettings.EmojiDensity.MITTEL,
+    private val sauberTone: TextImprovementSettings.TextTone = TextImprovementSettings.TextTone.NEUTRAL,
 ) {
 
     suspend fun rewrite(transcript: String, mode: Mode, customTerms: List<String>): RewriteResult {
@@ -71,7 +73,7 @@ class ModeRewriter(
 
     private fun modeInstruction(mode: Mode, terms: List<String>, language: PromptLanguage): String = when (mode) {
         Mode.SAUBER -> ModePrompts.textImprovement(
-            TextImprovementSettings(customTerms = terms, tone = TextImprovementSettings.TextTone.NEUTRAL),
+            TextImprovementSettings(customTerms = terms, tone = sauberTone),
             language,
         )
         // Blitztext sends no terms in these two modes; Klartext's dictionary applies to every mode.

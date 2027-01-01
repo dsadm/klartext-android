@@ -7,6 +7,7 @@ import de.dsadm.klartext.ai.ProviderException
 import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings
+import de.dsadm.klartext.core.ai.TextImprovementSettings.TextTone
 import de.dsadm.klartext.core.support.GermanVariant
 import de.dsadm.klartext.core.text.WordList
 import de.dsadm.klartext.data.DictationSettings
@@ -97,6 +98,23 @@ class KlartextTest {
         val settings = cloud.copy(lockerEmojis = EmojiTextSettings.EmojiDensity.VIEL)
         klartext(settings, ChatClient { system, _ -> instruction = system; "Bin gleich da 🏃" }).of("Ich bin gleich da.", Mode.LOCKER)
         assertTrue("Setze großzügig Emojis ein" in instruction, instruction)
+    }
+
+    @Test
+    fun `the Sauber tone reaches the instruction, also the one read ahead`() = runTest {
+        val seen = mutableListOf<String>()
+        val client = object : ChatClient {
+            override suspend fun complete(system: String, user: String): String = "Ich komme morgen.".also { seen += system }
+            override suspend fun prepare(system: String) {
+                seen += system
+            }
+        }
+        val klartext = klartext(onDevice.copy(sauberTone = TextTone.FORMAL), client)
+        klartext.prepare(Mode.SAUBER)
+        klartext.of("Ich komme morgen.", Mode.SAUBER)
+        assertEquals(2, seen.size)
+        assertEquals(seen[0], seen[1])
+        assertTrue("formellen, professionellen Ton" in seen[0], seen[0])
     }
 
     @Test

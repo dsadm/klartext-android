@@ -312,4 +312,8 @@
     <string name="model_language_text">Das Sprachmodell für Sauber, Gelassen und Locker auf dem Gerät. Belegt %1$s.</string>
     <string name="save">Speichern</string>
     <string name="dictionary_edit_replacement">Ersetzung bearbeiten</string>
+    <string name="appmodes_tone">Ton bei Sauber</string>
+    <string name="tone_formal">Formeller Ton – professionell, etwa für Behörden und Kunden</string>
+    <string name="tone_neutral">Neutraler Ton – klar und sachlich</string>
+    <string name="tone_casual">Lockerer Ton – natürlich formuliert, bleibt aber Sauber</string>
 </resources>
