@@ -105,8 +105,9 @@ Seit 0.1.22:
 - **0.1.23** (27.12.2026): geschlossener Test im Play Store vorbereitet, Schritte in `docs/play-store.md`. Die CI prüft den Release-Build auf Namen, die nativer Code sucht.
 - **0.1.24** (01.01.2027): Das Wörterbuch ersetzt echte Wörter nicht mehr durch ähnliche Begriffe (#11), mit gebündelter Wortliste für Deutsch und Englisch (APK ca. 2,2 MB größer, ca. 7 MB Heap). Auf dem Gerät noch nicht geprüft, auch nicht die Ladezeit beim ersten Diktat.
 - **0.1.25** (01.01.2027): Kurze deutsche Diktate mit „will“, „an“ oder „also“ gelten nicht mehr als Englisch (#21, PR #23). Grenze: Kurze englische Sätze mit diesen Wörtern können als Deutsch gelten, wenn ihr Verb nicht in der Liste steht („Peter also sent an invoice.“); kurze deutsche mit englischen Wörtern gelten zum Teil weiter als Englisch („Peter will Call an Montag.“). Auf dem Gerät noch nicht geprüft.
+- **0.1.26** (01.01.2027): Wechselt die Antwort im Schreibschritt eindeutig von Deutsch zu Englisch oder umgekehrt, kommt es zum Rückfall (#22). Bei kurzen und gemischten Texten bleibt die Antwort stehen. Mit einem echten Anbieter und auf dem Gerät noch nicht geprüft.
 
-Offen: #12–#20 und #22. Für #22 gilt: Die Spracherkennung ist bei kurzen Sätzen nicht eindeutig.
+Offen: #12–#20.
 
 ## Entscheidungen
 
