@@ -249,6 +249,38 @@ class DictionaryTransferTest {
         assertTrue(DictionaryTransfer.MergeResult().message.startsWith("Im Text steht kein Wörterbuch."))
     }
 
+    // Several lines
+
+    @Test
+    fun `format writes line breaks as escapes`() {
+        assertEquals(
+            "Grußformel -> Gute Grüße\\nAnna",
+            DictionaryTransfer.format(terms = emptyList(), replacements = listOf(rule("Grußformel", "Gute Grüße\nAnna"))),
+        )
+    }
+
+    @Test
+    fun `round trip keeps line breaks and backslashes`() {
+        val rules = listOf(
+            rule("Grußformel", "Gute Grüße\nAnna\nBlackboat"),
+            rule("Windows", "Gute Grüße\r\nAnna"),
+            rule("Pfad", "C:\\new\\Ordner"),
+            rule("Escape", "ein \\n bleibt Text"),
+        )
+        val parsed = DictionaryTransfer.parse(DictionaryTransfer.format(terms = listOf("Blackboat"), replacements = rules))
+        assertEquals(listOf("Blackboat"), parsed.terms)
+        assertEquals(rules.map { it.copy(written = it.written.replace("\r\n", "\n")) }, parsed.replacements)
+    }
+
+    @Test
+    fun `parse reads a typed line break escape and keeps other backslashes`() {
+        assertEquals(listOf(rule("gs", "Gute Grüße\nAnna")), DictionaryTransfer.parse("gs -> Gute Grüße\\nAnna").replacements)
+        assertEquals(
+            listOf(rule("smiley", "¯\\_(ツ)_/¯"), rule("ende", "Schluss\\")),
+            DictionaryTransfer.parse("smiley -> ¯\\_(ツ)_/¯\nende -> Schluss\\").replacements,
+        )
+    }
+
     // Kotlin-side: Swift counts Characters (grapheme clusters), so emoji and decomposed umlauts
     // must not push a term over the 60-character limit earlier than in Blitztext.
     @Test

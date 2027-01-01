@@ -47,7 +47,7 @@
     <string name="dictionary_remove_replacement">Remove replacement for %1$s</string>
     <string name="dictionary_import">Import</string>
     <string name="dictionary_export">Export</string>
-    <string name="dictionary_footer">Klartext writes terms exactly as entered here, even when they are recognised slightly differently. Replacements only apply to whole words. The file is plain text with one term per line and replacements as “spoken -> written”.</string>
+    <string name="dictionary_footer">Klartext writes terms exactly as entered here, even when they are recognised slightly differently. Replacements only apply to whole words and can write several lines, such as a signature. The file is plain text with one term per line and replacements as “spoken -> written”.</string>
     <string name="dictionary_import_added">Added: %1$s and %2$s.</string>
     <string name="dictionary_import_nothing_new">Everything is already in the dictionary.</string>
     <string name="dictionary_import_invalid">The file doesn’t contain a dictionary. Expected one term per line.</string>
@@ -301,4 +301,6 @@
     <string name="provider_device_save_later">Once the model is loaded, you can save it as your provider.</string>
     <string name="provider_device_model_missing">model missing</string>
     <string name="model_language_text">The on-device language model for Clean, Calm and Casual. Takes up %1$s.</string>
+    <string name="save">Save</string>
+    <string name="dictionary_edit_replacement">Edit replacement</string>
 </resources>

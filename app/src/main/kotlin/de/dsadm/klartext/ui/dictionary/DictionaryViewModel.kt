@@ -54,10 +54,11 @@ class DictionaryViewModel @Inject constructor(private val repository: SettingsRe
 
     fun begriffEntfernen(term: String) = edit { it.copy(terms = it.terms - term) }
 
-    fun ersetzungHinzufuegen(spoken: String, written: String) = edit { dict ->
-        val rule = TermReplacement(spoken.trim(), written.trim())
+    /** Saves a new rule, or with [ersetzt] (the id before the edit) a changed one in its place. */
+    fun ersetzungSpeichern(spoken: String, written: String, ersetzt: String?) = edit { dict ->
+        val rule = TermReplacement.cleaned(spoken, written)
         if (rule.spoken.isEmpty() || rule.written.isEmpty()) dict
-        else dict.copy(replacements = dict.replacements.filterNot { it.id == rule.id } + rule)
+        else dict.copy(replacements = TermReplacement.saving(rule, replacing = ersetzt, rules = dict.replacements))
     }
 
     fun ersetzungEntfernen(rule: TermReplacement) = edit { it.copy(replacements = it.replacements - rule) }
