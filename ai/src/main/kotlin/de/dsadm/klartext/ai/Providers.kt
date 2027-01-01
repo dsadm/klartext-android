@@ -13,6 +13,10 @@ class Providers(private val keys: KeyVault, private val onDevice: OnDeviceModel?
 
     fun client(config: ProviderConfig): ChatClient = ChatClients.create(config, keys.get(config.kind), http, onDevice)
 
+    /** For long texts the user waits for in the app, e.g. meeting summaries. */
+    fun patientClient(config: ProviderConfig): ChatClient =
+        ChatClients.create(config, keys.get(config.kind), http, onDevice, patient = true)
+
     /** A client with a key the user just typed and has not saved yet. */
     fun client(config: ProviderConfig, apiKey: String?): ChatClient = ChatClients.create(config, apiKey, http, onDevice)
 

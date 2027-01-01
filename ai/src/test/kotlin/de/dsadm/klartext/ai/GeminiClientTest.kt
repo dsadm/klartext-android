@@ -51,6 +51,12 @@ class GeminiClientTest {
     """.trimIndent()
 
     @Test
+    fun `an answer cut off at the token limit is not usable`() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body(documentedResponse.replace("STOP", "MAX_TOKENS")).build())
+        assertEquals(ProviderError.BadResponse, errorOf(client()))
+    }
+
+    @Test
     fun `sends system instruction and user content to generateContent and joins the parts`() = runTest {
         server.enqueue(MockResponse.Builder().code(200).body(documentedResponse).build())
 

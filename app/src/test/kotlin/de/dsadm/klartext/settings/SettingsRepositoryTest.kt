@@ -3,12 +3,16 @@ package de.dsadm.klartext.settings
 import de.dsadm.klartext.core.ai.TextImprovementSettings.TextTone
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import de.dsadm.klartext.ai.ProviderConfig
+import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.testing.testPreferences
 import de.dsadm.klartext.testing.testSettings
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -42,6 +46,18 @@ class SettingsRepositoryTest {
         val read = stored("default_mode" to "custom-weg", "app_modes" to """{"a":"custom-weg","b":"SAUBER"}""").current()
         assertEquals(Mode.WOERTLICH, read.defaultMode)
         assertEquals(mapOf("b" to Mode.SAUBER), read.appModes)
+    }
+
+    @Test
+    fun `consent for meetings is for one provider and is replaced by the next`() = runTest {
+        val openAi = ProviderConfig(ProviderKind.OPENAI)
+        val mistral = ProviderConfig(ProviderKind.MISTRAL)
+        assertFalse(settings.current().allowsMeetings(openAi))
+        assertTrue(settings.current().allowsMeetings(ProviderConfig(ProviderKind.ON_DEVICE)))
+        settings.allowMeetings(openAi)
+        assertTrue(settings.current().allowsMeetings(openAi))
+        settings.allowMeetings(mistral)
+        assertFalse(settings.current().allowsMeetings(openAi))
     }
 
     @Test

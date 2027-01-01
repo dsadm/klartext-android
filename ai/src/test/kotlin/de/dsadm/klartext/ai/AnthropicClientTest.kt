@@ -47,6 +47,12 @@ class AnthropicClientTest {
     """.trimIndent()
 
     @Test
+    fun `an answer cut off at the token limit is not usable`() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body(documentedResponse.replace("end_turn", "max_tokens")).build())
+        assertEquals(ProviderError.BadResponse, assertThrows<ProviderException> { client().complete("s", "u") }.error)
+    }
+
+    @Test
     fun `sends top-level system and one user message to messages and returns the text blocks`() = runTest {
         server.enqueue(MockResponse.Builder().code(200).body(documentedResponse).build())
 

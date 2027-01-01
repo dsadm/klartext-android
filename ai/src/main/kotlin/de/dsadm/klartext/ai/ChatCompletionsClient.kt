@@ -37,6 +37,8 @@ internal class ChatCompletionsClient(
         // A declined request comes in its own field or as a filter stop, not as the answer.
         if (!message?.string("refusal").isNullOrEmpty()) throw ProviderException(ProviderError.BadResponse)
         if (choice?.string("finish_reason") == "content_filter") throw ProviderException(ProviderError.BadResponse)
+        // Cut off at the token limit: the end of the text would be missing without a word.
+        if (choice?.string("finish_reason") == "length") throw ProviderException(ProviderError.BadResponse)
         return nonBlank(message?.string("content"))
     }
 }

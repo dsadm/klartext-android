@@ -21,6 +21,7 @@ import de.dsadm.klartext.meeting.MeetingControl
 import de.dsadm.klartext.meeting.Meetings
 import de.dsadm.klartext.meeting.ServiceMeetingControl
 import de.dsadm.klartext.meeting.StoreArchive
+import de.dsadm.klartext.meeting.Summaries
 import de.dsadm.klartext.stt.file.AudioFileTranscriber
 import de.dsadm.klartext.stt.model.ModelFiles
 import de.dsadm.klartext.stt.model.ModelStore
@@ -120,6 +121,16 @@ object AppModule {
         store: MeetingStore,
         recognizers: RecognizerProvider,
     ): MeetingTranscriber = MeetingTranscriber(store, recognizers, MeetingTranscriber.speakerModelStore(context))
+
+    /** Meeting summaries through the user's Anbieter, with its own patient client for long texts. */
+    @Provides
+    @Singleton
+    fun summaries(store: MeetingStore, settings: SettingsRepository, providers: Providers, crashLog: CrashLog): Summaries = Summaries(
+        archive = StoreArchive(store),
+        settings = settings::current,
+        chatClient = { config -> withContext(Dispatchers.IO) { providers.patientClient(config) } },
+        recordError = crashLog::record,
+    )
 
     /** Saved Meetings from open to Abschrift; one instance, so renames save in order app-wide. */
     @Provides

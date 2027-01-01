@@ -176,7 +176,7 @@ private fun KlartextNav(start: List<NavKey>, request: NavKey?, onRequestDone: ()
             entry<HistoryRoute> { HistoryScreen(onUp = ::up) }
             entry<LaborRoute> { LaborScreen(onUp = ::up) }
             entry<MeetingsRoute> { MeetingsScreen(onUp = ::up, onOpen = { open(MeetingRoute(it)) }) }
-            entry<MeetingRoute> { route -> MeetingScreen(id = route.id, onUp = ::up, onModel = { open(ModelRoute) }) }
+            entry<MeetingRoute> { route -> MeetingScreen(id = route.id, onUp = ::up, onModel = { open(ModelRoute) }, onProvider = { open(ProviderRoute) }) }
         },
     )
 }

@@ -83,6 +83,7 @@ fun MeetingScreen(
     id: String,
     onUp: () -> Unit,
     onModel: () -> Unit,
+    onProvider: () -> Unit,
     viewModel: MeetingViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(id) { viewModel.open(id) }
@@ -103,7 +104,20 @@ fun MeetingScreen(
         onUmbenennen = viewModel::umbenennen,
         onMeldungGesehen = viewModel::meldungGesehen,
         onTeilen = { text -> shareText(context, text) },
+        zusammenfassung = ZusammenfassungAktionen(
+            onSchreiben = { viewModel.zusammenfassen(speakerLabels(context, seite)) },
+            onZustimmen = { viewModel.zustimmen(speakerLabels(context, seite)) },
+            onAblehnen = viewModel::ablehnen,
+            onAbbrechen = viewModel::zusammenfassungAbbrechen,
+            onAnbieter = onProvider,
+        ),
     )
+}
+
+/** "Sprecher 1", "Sprecher 2", … for everyone in the Abschrift; two at least, as examples for the Anbieter. */
+private fun speakerLabels(context: Context, seite: MeetingSeite): List<String> {
+    val count = (seite.zustand as? MeetingZustand.Abschrift)?.transcript?.speakerCount ?: 0
+    return List(maxOf(count, 2)) { context.getString(R.string.meeting_speaker, it + 1) }
 }
 
 private fun shareText(context: Context, text: String) {
@@ -123,8 +137,10 @@ fun MeetingInhalt(
     onUmbenennen: (Int, String) -> Unit,
     onMeldungGesehen: () -> Unit,
     onTeilen: (String) -> Unit,
+    zusammenfassung: ZusammenfassungAktionen,
 ) {
     val zustand = seite.zustand
+    val fasstZusammen = seite.zusammenfassung.laeuft
     val snackbar = remember { SnackbarHostState() }
     val nameFehler = stringResource(R.string.meeting_rename_failed)
     LaunchedEffect(seite.nameNichtGespeichert) {
@@ -133,13 +149,13 @@ fun MeetingInhalt(
             snackbar.showSnackbar(nameFehler)
         }
     }
-    // Transcribing a long meeting takes a while; the screen must not go off meanwhile, because
+    // Transcribing or summarizing a long meeting takes a while; the screen must not go off meanwhile, because
     // without a foreground service Android throttles (or stops) the work in the background.
-    if (zustand is MeetingZustand.Arbeitet) KeepScreenOn()
+    if (zustand is MeetingZustand.Arbeitet || fasstZusammen) KeepScreenOn()
     var umbenennen by rememberSaveable { mutableStateOf<Int?>(null) }
-    // Leaving cancels the transcription; a stray back swipe must not throw away an hour of work.
+    // Leaving cancels the work; a stray back swipe must not throw away an hour of work.
     // Saving can't be cancelled anyway, so then there is nothing to ask.
-    val fragtVorAbbruch = zustand is MeetingZustand.Arbeitet && !zustand.speichert
+    val fragtVorAbbruch = zustand is MeetingZustand.Arbeitet && !zustand.speichert || fasstZusammen
     var askLeave by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = fragtVorAbbruch) { askLeave = true }
     val up = { if (fragtVorAbbruch) askLeave = true else onUp() }
@@ -147,11 +163,15 @@ fun MeetingInhalt(
     if (askLeave && fragtVorAbbruch) {
         AlertDialog(
             onDismissRequest = { askLeave = false },
-            title = { Text(stringResource(R.string.meeting_leave_title)) },
-            text = { Text(stringResource(R.string.meeting_leave_text)) },
+            title = { Text(stringResource(if (fasstZusammen) R.string.summary_leave_title else R.string.meeting_leave_title)) },
+            text = { Text(stringResource(if (fasstZusammen) R.string.summary_leave_text else R.string.meeting_leave_text)) },
             confirmButton = { TextButton(onClick = { askLeave = false; onUp() }) { Text(stringResource(R.string.meeting_leave_confirm)) } },
-            dismissButton = { TextButton(onClick = { askLeave = false }) { Text(stringResource(R.string.meeting_leave_stay)) } },
+            dismissButton = { TextButton(onClick = { askLeave = false }) { Text(stringResource(if (fasstZusammen) R.string.summary_leave_stay else R.string.meeting_leave_stay)) } },
         )
+    }
+
+    seite.zusammenfassung.frage?.let { config ->
+        ZustimmungDialog(config, onJa = zusammenfassung.onZustimmen, onNein = zusammenfassung.onAblehnen)
     }
 
     SettingsScaffold(
@@ -192,6 +212,9 @@ fun MeetingInhalt(
                     }
                 }
                 is MeetingZustand.Abschrift -> {
+                    item(key = "zusammenfassung") {
+                        ZusammenfassungKarte(seite.zusammenfassung, zustand.transcript.names, zusammenfassung, onTeilen, wide)
+                    }
                     item(key = "aktionen") { Aktionen(zustand.transcript, seite.meeting?.hasAudio == true, onTeilen, wide) }
                     items(zustand.transcript.turns) { turn ->
                         Beitrag(turn, zustand.transcript, onName = { umbenennen = turn.speaker }, modifier = wide)
@@ -242,7 +265,7 @@ private fun Kopf(meeting: Meeting, modifier: Modifier) {
 }
 
 @Composable
-private fun Nachricht(text: String, modifier: Modifier, extra: @Composable () -> Unit = {}) {
+internal fun Nachricht(text: String, modifier: Modifier, extra: @Composable () -> Unit = {}) {
     Card(
         shape = KlartextShapes.Karte,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -412,7 +435,7 @@ private fun MeetingVorschau() {
                 ),
             ),
             onUp = {}, onModel = {}, onSprecher = {}, onAbschreiben = {}, onModelleLaden = {}, onAbbrechen = {}, onMeldungGesehen = {},
-            onUmbenennen = { _, _ -> }, onTeilen = {},
+            onUmbenennen = { _, _ -> }, onTeilen = {}, zusammenfassung = ZusammenfassungAktionen(),
         )
     }
 }

@@ -50,6 +50,23 @@ class ChatCompletionsClientTest {
     """.trimIndent()
 
     @Test
+    fun `an answer cut off at the token limit is not usable`() = runTest {
+        server.enqueue(MockResponse.Builder().code(200).body(documentedResponse.replace("\"stop\"", "\"length\"")).build())
+        val client = ChatClients.create(config(), apiKey = "sk-test", http = OkHttpClient())
+        assertEquals(ProviderError.BadResponse, assertThrows<ProviderException> { client.complete("s", "u") }.error)
+    }
+
+    @Test
+    fun `a patient client waits for minutes, the usual one for seconds`() {
+        val usual = ChatClients.http(OkHttpClient(), patient = false)
+        assertEquals(30_000, usual.callTimeoutMillis)
+        val patient = ChatClients.http(OkHttpClient(), patient = true)
+        assertEquals(300_000, patient.callTimeoutMillis)
+        // OkHttp gives up after ten silent seconds by default; a provider is silent until it has the answer.
+        assertEquals(300_000, patient.readTimeoutMillis)
+    }
+
+    @Test
     fun `sends system and user message to chat completions and returns the answer`() = runTest {
         server.enqueue(MockResponse.Builder().code(200).body(documentedResponse).build())
         val client = ChatClients.create(config(), apiKey = "sk-test", http = OkHttpClient())

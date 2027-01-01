@@ -3,6 +3,7 @@ package de.dsadm.klartext.meeting
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingProgress
+import de.dsadm.klartext.stt.meeting.MeetingSummary
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.meeting.SpeakerTurn
@@ -22,7 +23,7 @@ sealed interface Opened {
     data object Gone : Opened
     data class Ready(val meeting: Meeting) : Opened
     data class Unreadable(val meeting: Meeting) : Opened
-    data class Transcribed(val meeting: Meeting, val transcript: MeetingTranscript) : Opened
+    data class Transcribed(val meeting: Meeting, val transcript: MeetingTranscript, val summary: MeetingSummary? = null) : Opened
 }
 
 /** One step of turning an Aufnahme into a saved Abschrift. */
@@ -67,7 +68,9 @@ class Meetings(
     suspend fun open(id: String): Opened {
         val meeting = archive.find(id) ?: return Opened.Gone
         val transcript = if (meeting.hasTranscript) archive.transcript(id) else null
-        if (transcript != null) return Opened.Transcribed(dropAudioIfTranscribed(meeting, transcript, keepAudio()), transcript)
+        if (transcript != null) {
+            return Opened.Transcribed(dropAudioIfTranscribed(meeting, transcript, keepAudio()), transcript, archive.summary(id))
+        }
         return when {
             meeting.hasAudio -> Opened.Ready(meeting)
             meeting.hasTranscript -> Opened.Unreadable(meeting)

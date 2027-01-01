@@ -247,7 +247,7 @@
     <string name="meetings_empty">No meetings yet.</string>
     <string name="meetings_delete">Delete meeting from %1$s</string>
     <string name="meetings_delete_title">Delete meeting?</string>
-    <string name="meetings_delete_text">Audio and transcript are removed from this device right away.</string>
+    <string name="meetings_delete_text">Audio, transcript and summary are removed from this device right away.</string>
     <string name="meetings_delete_confirm">Delete</string>
     <string name="meetings_channel">Meeting recording</string>
     <string name="meetings_notification_title">Recording meeting</string>
@@ -336,4 +336,30 @@
     <string name="template_english_instruction">Translate the spoken transcript into natural, clear English.\nKeep tone, perspective and meaning, smooth out spoken repetitions. Do not invent anything.\nReturn only the translation.</string>
     <string name="template_summary">Short version</string>
     <string name="template_summary_instruction">Summarize the spoken transcript in two to three clear sentences, written in the language of the transcript.\nMost important first, names and deadlines stay. Do not invent anything.\nReturn only the summary.</string>
+    <!-- Meeting-Zusammenfassung -->
+    <string name="summary_title">Summary</string>
+    <string name="summary_intro">What it was about, what was decided and who does what, written by the provider you set up. Check that it is right.</string>
+    <string name="summary_start">Summarize</string>
+    <string name="summary_again">Write again</string>
+    <string name="summary_reading">Reading part %1$d of %2$d …</string>
+    <string name="summary_writing">Writing the summary …</string>
+    <plurals name="summary_wait">
+        <item quantity="one">About %d more minute on the device.</item>
+        <item quantity="other">About %d more minutes on the device.</item>
+    </plurals>
+    <string name="summary_keep_open">Keep this page open until the summary is done.</string>
+    <string name="summary_old_names">Speakers were renamed after this was written. It may still use old names.</string>
+    <string name="summary_kept">The earlier summary stays.</string>
+    <string name="summary_no_provider">Set up an AI provider first, online or on the device.</string>
+    <string name="summary_no_key">The provider\'s API key is missing.</string>
+    <string name="summary_network">The provider can\'t be reached or doesn\'t answer in time.</string>
+    <string name="summary_too_long">The meeting is too long for this provider. Nothing shortened was saved.</string>
+    <string name="summary_failed">The summary didn\'t work. The transcript stays.</string>
+    <string name="summary_open_provider">Open provider</string>
+    <string name="summary_consent_title">Send the transcript to %1$s?</string>
+    <string name="summary_consent_text">To summarize, the full text of the transcript with the speakers\' names goes to %1$s, including what other people said. The audio stays on the device. Make sure everyone involved agrees. Your consent also covers later meetings until you change the provider.</string>
+    <string name="summary_consent_yes">Agree and send</string>
+    <string name="summary_leave_title">Stop summarizing?</string>
+    <string name="summary_leave_text">The progress will be lost. The transcript and any earlier summary stay.</string>
+    <string name="summary_leave_stay">Keep summarizing</string>
 </resources>

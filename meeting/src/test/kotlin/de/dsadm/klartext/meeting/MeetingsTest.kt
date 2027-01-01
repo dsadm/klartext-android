@@ -4,6 +4,7 @@ import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.stt.meeting.Meeting
 import de.dsadm.klartext.stt.meeting.MeetingProgress
 import de.dsadm.klartext.stt.meeting.MeetingStage
+import de.dsadm.klartext.stt.meeting.MeetingSummary
 import de.dsadm.klartext.stt.meeting.MeetingTranscript
 import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.meeting.SpeakerTurn
@@ -27,6 +28,7 @@ class MeetingsTest {
     private class MemoryArchive : MeetingArchive {
         val meetings = mutableMapOf<String, Meeting>()
         val transcripts = mutableMapOf<String, MeetingTranscript?>()
+        val summaries = mutableMapOf<String, MeetingSummary>()
         /** What was written, in order: "save m", "delete audio m". */
         val writes = mutableListOf<String>()
         /** Set to hold the next save until the test completes it; later saves go through. */
@@ -49,6 +51,10 @@ class MeetingsTest {
             transcripts[id] = transcript
             meetings[id] = meetings.getValue(id).copy(hasTranscript = true)
             writes += "save $id"
+        }
+        override suspend fun summary(id: String) = summaries[id]
+        override suspend fun saveSummary(id: String, summary: MeetingSummary) {
+            summaries[id] = summary
         }
         override suspend fun deleteAudio(id: String) {
             meetings[id] = meetings.getValue(id).copy(hasAudio = false)
@@ -76,6 +82,13 @@ class MeetingsTest {
     )
 
     private val abschrift = MeetingTranscript(listOf(SpeakerTurn(0, "Hallo.")), createdAt = 5)
+
+    @Test
+    fun `a saved Zusammenfassung opens with its Abschrift`() = runTest {
+        archive.add("m", audio = false, transcript = abschrift)
+        archive.summaries["m"] = MeetingSummary("Gut.", 6)
+        assertEquals(MeetingSummary("Gut.", 6), (meetings().open("m") as Opened.Transcribed).summary)
+    }
 
     @Test
     fun `a meeting that is gone opens as gone`() = runTest {

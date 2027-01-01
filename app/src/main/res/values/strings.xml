@@ -256,7 +256,7 @@
     <string name="meetings_empty">Noch keine Meetings.</string>
     <string name="meetings_delete">Meeting vom %1$s löschen</string>
     <string name="meetings_delete_title">Meeting löschen?</string>
-    <string name="meetings_delete_text">Audio und Abschrift werden sofort vom Gerät entfernt.</string>
+    <string name="meetings_delete_text">Audio, Abschrift und Zusammenfassung werden sofort vom Gerät entfernt.</string>
     <string name="meetings_delete_confirm">Löschen</string>
     <string name="meetings_channel">Meeting-Aufnahme</string>
     <string name="meetings_notification_title">Meeting wird aufgenommen</string>
@@ -345,4 +345,30 @@
     <string name="template_english_instruction">Übersetze das gesprochene Transkript in natürliches, klares Englisch.\nBehalte Ton, Perspektive und Bedeutung, glätte gesprochene Wiederholungen. Erfinde nichts dazu.\nGib nur die Übersetzung zurück.</string>
     <string name="template_summary">Kurzfassung</string>
     <string name="template_summary_instruction">Fasse das gesprochene Transkript in zwei bis drei klaren Sätzen auf Deutsch zusammen.\nDas Wichtigste zuerst, Namen und Fristen bleiben erhalten. Erfinde nichts dazu.\nGib nur die Zusammenfassung zurück.</string>
+    <!-- Meeting-Zusammenfassung -->
+    <string name="summary_title">Zusammenfassung</string>
+    <string name="summary_intro">Worum es ging, was entschieden wurde und wer was macht, geschrieben vom eingerichteten Anbieter. Lies nach, ob alles stimmt.</string>
+    <string name="summary_start">Zusammenfassen</string>
+    <string name="summary_again">Neu erstellen</string>
+    <string name="summary_reading">Teil %1$d von %2$d wird gelesen …</string>
+    <string name="summary_writing">Zusammenfassung wird geschrieben …</string>
+    <plurals name="summary_wait">
+        <item quantity="one">Dauert auf dem Gerät noch etwa %d Minute.</item>
+        <item quantity="other">Dauert auf dem Gerät noch etwa %d Minuten.</item>
+    </plurals>
+    <string name="summary_keep_open">Lass diese Seite offen, bis die Zusammenfassung fertig ist.</string>
+    <string name="summary_old_names">Danach wurden Sprecher umbenannt. Hier können noch alte Namen stehen.</string>
+    <string name="summary_kept">Die bisherige Zusammenfassung bleibt.</string>
+    <string name="summary_no_provider">Richte zuerst einen KI-Anbieter ein, im Internet oder auf dem Gerät.</string>
+    <string name="summary_no_key">Für den Anbieter fehlt der API-Schlüssel.</string>
+    <string name="summary_network">Der Anbieter ist nicht erreichbar oder antwortet nicht rechtzeitig.</string>
+    <string name="summary_too_long">Das Meeting ist für diesen Anbieter zu lang. Es wurde nichts gekürzt gespeichert.</string>
+    <string name="summary_failed">Die Zusammenfassung hat nicht geklappt. Die Abschrift bleibt.</string>
+    <string name="summary_open_provider">Anbieter öffnen</string>
+    <string name="summary_consent_title">Abschrift an %1$s senden?</string>
+    <string name="summary_consent_text">Zum Zusammenfassen geht der ganze Text der Abschrift mit den Sprechernamen an %1$s, auch das, was andere gesagt haben. Das Audio bleibt auf dem Gerät. Kläre vorher, ob alle Beteiligten einverstanden sind. Die Zustimmung gilt auch für spätere Meetings, bis du den Anbieter wechselst.</string>
+    <string name="summary_consent_yes">Zustimmen und senden</string>
+    <string name="summary_leave_title">Zusammenfassen abbrechen?</string>
+    <string name="summary_leave_text">Der Fortschritt geht verloren. Die Abschrift und eine bisherige Zusammenfassung bleiben.</string>
+    <string name="summary_leave_stay">Weiter zusammenfassen</string>
 </resources>

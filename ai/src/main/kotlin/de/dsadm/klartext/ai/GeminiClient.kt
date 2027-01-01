@@ -35,6 +35,8 @@ internal class GeminiClient(
 
         // A blocked prompt has no candidates; a blocked answer has no text parts.
         val candidate = json.array("candidates")?.firstOrNull() as? JsonObject
+        // Cut off at the token limit: the end of the text would be missing without a word.
+        if (candidate?.string("finishReason") == "MAX_TOKENS") throw ProviderException(ProviderError.BadResponse)
         val text = candidate?.obj("content")?.array("parts").orEmpty()
             .mapNotNull { it as? JsonObject }
             .filterNot { (it["thought"] as? JsonPrimitive)?.content == "true" }

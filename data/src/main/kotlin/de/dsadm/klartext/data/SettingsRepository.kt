@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.dsadm.klartext.ai.ProviderConfig
+import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ai.EmojiTextSettings.EmojiDensity
 import de.dsadm.klartext.core.ai.TextImprovementSettings.TextTone
@@ -52,9 +53,23 @@ data class DictationSettings(
     val historyEnabled: Boolean = false,
     /** Keep a meeting's audio after its transcript is done. Off: the audio is deleted then. */
     val keepMeetingAudio: Boolean = false,
+    /** Who the user agreed to send meeting transcripts to; see [allowsMeetings]. */
+    val meetingConsent: String? = null,
 ) {
+    /**
+     * Whether meeting transcripts may go to [config]: with the user's consent for exactly this
+     * provider and address, or when the model is on the device and nothing leaves it.
+     */
+    fun allowsMeetings(config: ProviderConfig): Boolean =
+        config.kind == ProviderKind.ON_DEVICE || meetingConsent == consentId(config)
+
     /** Every mode to choose from: the built-in ones, then the user's own. */
     val modes: List<Mode> get() = Mode.builtIn + customModes
+
+    companion object {
+        /** The provider and where it is; another model at the same place needs no new consent. */
+        fun consentId(config: ProviderConfig): String = "${config.kind.name} ${config.baseUrl.trim().trimEnd('/')}"
+    }
 }
 
 /** Single source of truth for settings shared by the app and the keyboard. */
@@ -132,6 +147,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[KEEP_MEETING_AUDIO] = keep }
     }
 
+    /** The user agreed that meeting transcripts go to [config]. Replaces a consent for another provider. */
+    suspend fun allowMeetings(config: ProviderConfig) {
+        store.edit { it[MEETING_CONSENT] = DictationSettings.consentId(config) }
+    }
+
     private fun customModes(prefs: Preferences): List<Mode.Custom> =
         prefs[CUSTOM_MODES]?.let { decodeOrNull { json.decodeFromString(customModesSerializer, it) } }.orEmpty()
 
@@ -163,6 +183,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         sauberTone = TextTone.entries.firstOrNull { it.id == prefs[SAUBER_TONE] } ?: TextTone.NEUTRAL,
         historyEnabled = prefs[HISTORY] ?: false,
         keepMeetingAudio = prefs[KEEP_MEETING_AUDIO] ?: false,
+        meetingConsent = prefs[MEETING_CONSENT],
         provider = prefs[PROVIDER]?.let { decodeOrNull { json.decodeFromString(ProviderConfig.serializer(), it) } },
     ) }
 
@@ -185,6 +206,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val SAUBER_TONE = stringPreferencesKey("sauber_tone")
         private val HISTORY = booleanPreferencesKey("history_enabled")
         private val KEEP_MEETING_AUDIO = booleanPreferencesKey("keep_meeting_audio")
+        private val MEETING_CONSENT = stringPreferencesKey("meeting_consent")
         private const val EMOJIS_OFF = "aus"
         private val customModesSerializer = ListSerializer(Mode.Custom.serializer())
         private val appModesSerializer = MapSerializer(String.serializer(), String.serializer())
