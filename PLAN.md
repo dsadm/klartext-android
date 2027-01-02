@@ -97,7 +97,7 @@ Phase 1 gilt erst als fertig, wenn alle `:core`-Tests grün sind und Ticket 14 a
 
 # Phase 2
 
-Stand: 01.01.2027 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
+Stand: 02.01.2027 · Status Phase 1: fertig, Version 0.1.8 läuft auf dem Pixel 10 Pro XL.
 Status Phase 2: fertig. Tickets 15–21 und 23 erledigt (16 mit 17 umgesetzt), 22 (optional) zurückgestellt und für 0.2 als #18 und #19 umgesetzt. Dazu die Issues #1–#10 aus dem ANR-/JNI-Audit, den Modul-Umbauten und dem Abschluss-Review (#10: ViewModel-Tests über kleine Nahtstellen). Version 0.1.22 läuft auf dem Pixel 10 Pro XL: Labor, Umschreiben und der Umzug der Modelle nach innen (#3) sind auf dem Gerät geprüft. Der native Absturz aus 0.1.20 kam aus der Sprechertrennung (R8 hatte die vom nativen Code gesuchte Callback-Methode entfernt) und ist behoben.
 
 Seit 0.1.22:
@@ -108,7 +108,7 @@ Seit 0.1.22:
 - **0.1.26** (01.01.2027): Wechselt die Antwort im Schreibschritt eindeutig von Deutsch zu Englisch oder umgekehrt, kommt es zum Rückfall (#22). Bei kurzen und gemischten Texten bleibt die Antwort stehen. Mit einem echten Anbieter und auf dem Gerät noch nicht geprüft.
 - **0.1.27** (01.01.2027): Textregeln auf dem Stand von Blitztext 1.21.1 (#12, PR #26): Genitiv-s, Großschreibung nach Füllwörtern, Punkt nach Ersetzungen, unsichtbare Zeichen, Leerzeichen am Ende mehrzeiliger Felder. Blitztexts Testfälle laufen in `:core` mit, bewusste Abweichungen stehen in `core/src/test/resources/blitztext/README.md`. #12 bleibt offen bis zum Gerätetest: mehrere Diktate hintereinander in einem Chat und in einem mehrzeiligen Feld.
 
-**0.2.0** (vorbereitet am 01.01.2027, Branch `feature/version-0.2`, noch nicht veröffentlicht):
+**0.2.0** (02.01.2027, PR #27):
 
 - Wörterbuch: Ersetzungen bearbeiten und mehrzeilig schreiben (#13).
 - Ton für Sauber: formell, neutral, locker (#14).
