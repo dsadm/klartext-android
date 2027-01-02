@@ -1,5 +1,6 @@
 package de.dsadm.klartext.ui.meetings
 
+import androidx.lifecycle.viewModelScope
 import de.dsadm.klartext.ai.ChatClient
 import de.dsadm.klartext.ai.ProviderConfig
 import de.dsadm.klartext.ai.ProviderError
@@ -20,6 +21,7 @@ import de.dsadm.klartext.testing.testSettings
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -75,6 +77,13 @@ class MeetingViewModelTest {
         return vm
     }
 
+    /**
+     * Waits until everything started in [vm] has ended. The page shows a result a moment before its
+     * job ends, and a tap in between counts as a double tap. In the app both happen in one go on the
+     * main thread; here the work runs on the threads of the DataStore.
+     */
+    private suspend fun settled(vm: MeetingViewModel) = vm.viewModelScope.coroutineContext.job.children.forEach { it.join() }
+
     @Test
     fun `nothing is summarized or sent by itself, and a saved summary shows`() = runTest {
         val vm = transcribed(alt)
@@ -87,18 +96,21 @@ class MeetingViewModelTest {
         val vm = transcribed()
         vm.zusammenfassen(namen)
         vm.seite.awaitFirst { it.zusammenfassung.frage == ProviderConfig(ProviderKind.OPENAI) }
+        settled(vm)
         vm.ablehnen()
         assertEquals(Zusammenfassung(), vm.seite.value.zusammenfassung)
         assertEquals(0, asked.size)
 
         vm.zusammenfassen(namen)
         vm.seite.awaitFirst { it.zusammenfassung.frage != null }
+        settled(vm)
         vm.zustimmen(namen)
         val done = vm.seite.awaitFirst { it.zusammenfassung.text != null }.zusammenfassung
         assertEquals(Zusammenfassung(MeetingSummary("Zusammenfassung\nAlles gut.", 9)), done)
         assertEquals(listOf("Sprecher 1: Hallo zusammen"), asked)
 
         // Agreed once: no further question.
+        settled(vm)
         answer = { "Neu." }
         vm.zusammenfassen(namen)
         vm.seite.awaitFirst { it.zusammenfassung.text?.text == "Neu." }
