@@ -72,26 +72,25 @@ class DictionaryViewModel @Inject constructor(private val repository: SettingsRe
     fun importieren(text: String) {
         viewModelScope.launch {
             val entries = DictionaryTransfer.parse(text)
-            val current = repository.current().dictionary
-            val terms = current.terms.toMutableList()
-            val replacements = current.replacements.toMutableList()
-            val result = DictionaryTransfer.merge(entries, terms, replacements)
-            repository.setDictionary(Dictionary(terms, replacements))
-            importResult.value = when {
-                result.rejectedAsProse || result.found == 0 -> ImportErgebnis.KeinWoerterbuch
-                result.addedTerms + result.addedReplacements == 0 -> ImportErgebnis.NichtsNeues
-                else -> ImportErgebnis.Hinzugefuegt(result.addedTerms, result.addedReplacements)
+            var ergebnis: ImportErgebnis? = null
+            val saved = repository.updateDictionary { current ->
+                val terms = current.terms.toMutableList()
+                val replacements = current.replacements.toMutableList()
+                val result = DictionaryTransfer.merge(entries, terms, replacements)
+                ergebnis = when {
+                    result.rejectedAsProse || result.found == 0 -> ImportErgebnis.KeinWoerterbuch
+                    result.addedTerms + result.addedReplacements == 0 -> ImportErgebnis.NichtsNeues
+                    else -> ImportErgebnis.Hinzugefuegt(result.addedTerms, result.addedReplacements)
+                }
+                Dictionary(terms, replacements)
             }
+            if (saved) importResult.value = ergebnis
         }
     }
 
     fun importErgebnisGezeigt() = importResult.update { null }
 
     private fun edit(change: (Dictionary) -> Dictionary) {
-        viewModelScope.launch {
-            val current = repository.current().dictionary
-            val next = change(current)
-            if (next != current) repository.setDictionary(next)
-        }
+        viewModelScope.launch { repository.updateDictionary(change) }
     }
 }

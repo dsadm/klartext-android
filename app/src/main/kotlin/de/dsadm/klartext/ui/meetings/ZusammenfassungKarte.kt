@@ -170,6 +170,7 @@ private fun SummaryFailure.text(): Int = when (this) {
     SummaryFailure.TooLong -> R.string.summary_too_long
     is SummaryFailure.Provider -> when (error) {
         ProviderError.NoKey -> R.string.summary_no_key
+        ProviderError.InvalidKey -> R.string.provider_error_invalid_key
         ProviderError.Unauthorized -> R.string.provider_error_unauthorized
         ProviderError.RateLimited -> R.string.provider_error_rate_limited
         ProviderError.Network -> R.string.summary_network

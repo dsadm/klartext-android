@@ -44,6 +44,8 @@ object ChatClients {
         }
         val key = apiKey?.trim()?.takeIf { it.isNotEmpty() }
         if (config.kind.requiresKey && key == null) return failing(ProviderError.NoKey)
+        // Keys travel in a header, which takes only printable ASCII; OkHttp throws on anything else.
+        if (key != null && key.any { it !in ' '..'~' }) return failing(ProviderError.InvalidKey)
         // Like Blitztext: a key never crosses the network unencrypted.
         if (key != null && isInsecureAddress(config.baseUrl)) return failing(ProviderError.CleartextNotAllowed)
 

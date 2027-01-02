@@ -218,8 +218,7 @@ class MeetingViewModel @Inject constructor(
         val config = _seite.value.zusammenfassung.frage ?: return
         summary { it.copy(frage = null) }
         viewModelScope.launch {
-            settings.allowMeetings(config)
-            zusammenfassen(sprecher)
+            if (settings.allowMeetings(config)) zusammenfassen(sprecher)
         }
     }
 

@@ -12,6 +12,8 @@ import de.dsadm.klartext.core.support.GermanVariant
 import de.dsadm.klartext.core.text.WordList
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.data.Dictionary
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 
 class KlartextTest {
     private val cloud = DictationSettings(provider = ProviderConfig(ProviderKind.OPENAI))
@@ -43,6 +46,19 @@ class KlartextTest {
     fun `a voice message transcript is cleaned up like a dictation`() = runTest {
         val polished = klartext().of("  Wir treffen uns um 9 Uhr 30 im Büro.  ", Mode.WOERTLICH)
         assertEquals(Polished("Wir treffen uns um 9:30 Uhr im Büro."), polished)
+    }
+
+    @Test
+    fun `the Nachbearbeitung runs off the caller's thread`() = runTest {
+        val threads = mutableSetOf<Thread>()
+        val cpu = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = Dispatchers.Default.dispatch(context) {
+                threads += Thread.currentThread()
+                block.run()
+            }
+        }
+        Klartext({ DictationSettings() }, { error("not asked") }, {}, cpu = cpu).of("Hallo Welt", Mode.WOERTLICH)
+        assertTrue(threads.isNotEmpty() && Thread.currentThread() !in threads)
     }
 
     @Test

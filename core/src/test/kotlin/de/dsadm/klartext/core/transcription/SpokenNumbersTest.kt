@@ -14,6 +14,18 @@ class SpokenNumbersTest {
         }
     }
 
+    @Test
+    fun `a single digit split off before a unit belongs to the amount`() {
+        for ((spoken, written) in listOf(
+            "Das kostet zweihundert fünf Euro." to "Das kostet 205 Euro.",
+            "zweitausend fünf Euro" to "2005 Euro",
+            "hundert fünf Euro" to "105 Euro",
+            "zweihundert fünf %" to "205 %",
+            "zweihundert fünf Leute" to "200 fünf Leute",
+            "zweihundert fünf Euro-Scheine" to "200 fünf Euro-Scheine",
+        )) assertEquals(written, format(spoken), spoken)
+    }
+
     // Compounds with hundert and tausend
 
     @Test

@@ -232,7 +232,9 @@ class ShareViewModel @Inject constructor(
         val text = ready.text ?: return
         if (!saved.add(text)) return
         viewModelScope.launch {
-            if (settings.settings.first().historyEnabled) history.add(text, HistoryEntry.Source.SHARE, ready.mode)
+            if (settings.settings.first().historyEnabled) {
+                settings.failures.attemptQuietly { history.add(text, HistoryEntry.Source.SHARE, ready.mode) }
+            }
         }
     }
 }

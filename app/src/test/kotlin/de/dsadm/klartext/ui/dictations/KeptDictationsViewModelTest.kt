@@ -67,6 +67,14 @@ class KeptDictationsViewModelTest {
     }
 
     @Test
+    fun `a text that looked invented is written when the user asks again`() = runTest {
+        recognizer = SpeechRecognizer { "Bitte abonnieren!" }
+        val (vm, id) = viewModel()
+        vm.nochmal(id)
+        assertEquals(listOf("Bitte abonnieren!"), vm.zustand.awaitFirst { it.texte.isNotEmpty() && it.arbeitetAn == null }.texte.values.toList())
+    }
+
+    @Test
     fun `it writes in the mode of the Diktat and remembers the text if the history is on`() = runTest {
         settings.setProvider(ProviderConfig(ProviderKind.OPENAI))
         settings.setHistoryEnabled(true)

@@ -73,9 +73,6 @@ class AppModesViewModel @Inject constructor(
     fun entfernen(packageName: String) = edit { it - packageName }
 
     private fun edit(change: (Map<String, Mode>) -> Map<String, Mode>) {
-        viewModelScope.launch {
-            val current = repository.current().appModes
-            repository.setAppModes(change(current))
-        }
+        viewModelScope.launch { repository.updateAppModes(change) }
     }
 }

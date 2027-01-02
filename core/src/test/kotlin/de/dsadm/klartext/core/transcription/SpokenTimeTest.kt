@@ -26,6 +26,26 @@ class SpokenTimeTest {
     }
 
     @Test
+    fun `a range that counts something is no time`() {
+        for (text in listOf(
+            "ab 19 Uhr 20 bis 30 Leute", "Ab 18 Uhr 5 oder 6 Personen.",
+            "ab neunzehn Uhr zwanzig bis dreißig Leute", "ab achtzehn Uhr fünf oder sechs Personen",
+        )) assertEquals(text, format(text))
+        assertEquals("von 9:30 Uhr bis 11", format("von 9 Uhr 30 bis 11"))
+        assertEquals("um 9:30 Uhr oder spätestens Mittag", format("um 9 Uhr 30 oder spätestens Mittag"))
+        assertEquals("um 9:30 oder 10:30 Uhr".replace("9:30", "9:30 Uhr"), format("um 9 Uhr 30 oder 10 Uhr 30"))
+    }
+
+    @Test
+    fun `a small number before an adjective and its noun is a count`() {
+        for (text in listOf("Um neun Uhr zwei neue Kollegen begrüßen.", "Um 9 Uhr 2 neue Kollegen begrüßen.")) assertEquals(text, format(text))
+        assertEquals("um 9:05 Uhr eine Besprechung", format("um 9 Uhr 5 eine Besprechung"))
+        assertEquals("um 9:05 Uhr neue Kollegen", format("um 9 Uhr 05 neue Kollegen"))
+        assertEquals("um 9:30 Uhr neue Kollegen", format("um neun Uhr dreißig neue Kollegen"))
+        assertEquals("um 9:10 Uhr beim Arzt", format("um 9 Uhr 10 beim Arzt"))
+    }
+
+    @Test
     fun `invalid values stay`() {
         assertEquals("um 25 Uhr 10", format("um 25 Uhr 10"))
         assertEquals("um 10 Uhr 75", format("um 10 Uhr 75"))

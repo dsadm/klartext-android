@@ -19,7 +19,9 @@ import de.dsadm.klartext.text.Klartext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -101,8 +103,10 @@ class DiktatTest {
         var started = 0
         var cancelled = 0
         override fun hasPermission() = permission
-        override suspend fun start(): Boolean {
+        var onLimit = {}
+        override suspend fun start(onLimit: () -> Unit): Boolean {
             started++
+            this.onLimit = onLimit
             opening?.await()
             return opens
         }
@@ -179,15 +183,20 @@ class DiktatTest {
         var keepingFails = false
         var recognizerGone = false
 
-        val diktat = Diktat(
-            scope = scope,
+        val pending = Diktat.PendingHint()
+        val diktat = keyboard(scope, scope)
+
+        /** Another keyboard of the same process; Android ends the scope [keyboard] when it destroys it. */
+        fun keyboard(keyboard: CoroutineScope, writing: CoroutineScope) = Diktat(
+            scope = keyboard,
+            writing = writing,
             microphone = microphone,
             modelReady = { modelReady },
             recognizer = { recognizer.takeIf { modelReady && !recognizerGone } },
             meetingRunning = { meetingRunning },
             settings = { settings },
             // Unconfined: the word list loads in place, so runCurrent() does not miss it.
-            klartext = Klartext(settings = { settings }, chatClient = { client }, recordError = { throw it }, io = Dispatchers.Unconfined),
+            klartext = Klartext(settings = { settings }, chatClient = { client }, recordError = { throw it }, io = Dispatchers.Unconfined, cpu = Dispatchers.Unconfined),
             remember = { text, mode ->
                 if (rememberFails) error("history store broken")
                 remembered += text to mode
@@ -198,6 +207,8 @@ class DiktatTest {
             },
             recordError = { errors += it },
             keep = { kept += it },
+            pending = pending,
+            cpu = Dispatchers.Unconfined,
         )
 
         val phase get() = diktat.state.value.phase
@@ -300,6 +311,38 @@ class DiktatTest {
         diktat.press(4_000)
         t.runCurrent()
         assertEquals(listOf("Hallo Welt"), field.inserted)
+    }
+
+    // endregion
+
+    // region Longest duration
+
+    @Test
+    fun `at the longest duration the text is written and the user hears why`() = diktat { t ->
+        val field = t.open(FakeField())
+        diktat.press(0)
+        t.runCurrent()
+        microphone.onLimit()
+        t.runCurrent()
+        assertEquals(listOf("Hallo Welt"), field.inserted)
+        assertEquals(Hint(R.string.time_limit), hint)
+        // Letting go afterwards changes nothing, and the next press starts anew.
+        diktat.release(301_000)
+        t.dictate(from = 302_000)
+        assertEquals(listOf("Hallo Welt", "Hallo Welt"), field.inserted)
+        assertEquals(null, hint)
+    }
+
+    @Test
+    fun `a limit reported late does not end the next recording`() = diktat { t ->
+        t.open(FakeField())
+        t.dictate()
+        val late = microphone.onLimit
+        diktat.press(5_000)
+        t.runCurrent()
+        late()
+        t.runCurrent()
+        assertEquals(Phase.LISTENING, phase)
     }
 
     // endregion
@@ -487,6 +530,52 @@ class DiktatTest {
     }
 
     @Test
+    fun `a text finished after the user switched keyboards is kept, and the next keyboard says so`() = diktat { t ->
+        recognizer.recognition = CompletableDeferred()
+        val alive = CoroutineScope(t.backgroundScope.coroutineContext + Job(t.backgroundScope.coroutineContext[Job]))
+        val first = keyboard(alive, t.backgroundScope)
+        first.enter(FakeField(), restarting = false)
+        first.press(0)
+        t.runCurrent()
+        first.release(1_000)
+        t.runCurrent()
+
+        first.leave()
+        alive.cancel()
+        recognizer.recognition!!.complete(Unit)
+        t.runCurrent()
+        assertEquals(listOf("Hallo Welt"), kept)
+
+        val next = keyboard(t.backgroundScope, t.backgroundScope)
+        next.enter(FakeField(), restarting = false)
+        assertEquals(Hint(R.string.text_on_clipboard), next.state.value.hint)
+    }
+
+    @Test
+    fun `a recording goes on when its field restarts`() = diktat { t ->
+        t.open(FakeField(app = "chat.one"))
+        diktat.press(0)
+        t.runCurrent()
+
+        val restarted = t.open(FakeField(app = "chat.one"), restarting = true)
+        assertEquals(Phase.LISTENING, phase)
+        assertEquals(0, microphone.cancelled)
+        diktat.release(1_000)
+        t.runCurrent()
+        assertEquals(listOf("Hallo Welt"), restarted.inserted)
+    }
+
+    @Test
+    fun `a field that turns into a password field ends the recording`() = diktat { t ->
+        t.open(FakeField(app = "chat.one"))
+        diktat.press(0)
+        t.runCurrent()
+        t.open(FakeField(app = "chat.one", inputType = password), restarting = true)
+        assertEquals(Phase.IDLE, phase)
+        assertEquals(1, microphone.cancelled)
+    }
+
+    @Test
     fun `a field that restarts while writing still gets its text`() = diktat { t ->
         recognizer.recognition = CompletableDeferred()
         t.open(FakeField(app = "chat.one"))
@@ -639,12 +728,24 @@ class DiktatTest {
     }
 
     @Test
-    fun `an invented credit is dropped`() = diktat { t ->
+    fun `a credit over speech is not inserted, but the recording is kept`() = diktat { t ->
         recognizer.heard = { "Untertitel im Auftrag des ZDF, 2021" }
         val field = FakeField()
         t.open(field)
         t.dictate()
+        assertEquals(Hint(R.string.recognition_failed_kept, AppTarget.DICTATIONS), hint)
+        assertEquals(listOf(speech to Mode.WOERTLICH), recordings)
+        assertEquals(emptyList<String>(), field.inserted)
+    }
+
+    @Test
+    fun `a credit on hardly any speech is dropped`() = diktat { t ->
+        recognizer.heard = { "Untertitel im Auftrag des ZDF, 2021" }
+        microphone.samples = FloatArray(16_000) { if (it < 3_200) speech[it] else 0f }
+        val field = t.open(FakeField())
+        t.dictate()
         assertEquals(Hint(R.string.nothing_heard), hint)
+        assertEquals(0, recordings.size)
         assertEquals(emptyList<String>(), field.inserted)
     }
 
@@ -821,12 +922,13 @@ class DiktatTest {
     // region Errors
 
     @Test
-    fun `an unexpected error while writing is noted and does not take the keyboard down`() = diktat { t ->
+    fun `a history that can't be written is noted, but the inserted text counts as done`() = diktat { t ->
         settings = DictationSettings(historyEnabled = true)
         rememberFails = true
-        t.open(FakeField())
+        val field = t.open(FakeField())
         t.dictate()
-        assertEquals(Hint(R.string.recognition_failed), hint)
+        assertEquals(listOf("Hallo Welt"), field.inserted)
+        assertEquals(null, hint)
         assertEquals(Phase.IDLE, phase)
         assertEquals(listOf("history store broken"), errors.map { it.message })
     }

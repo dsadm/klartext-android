@@ -123,8 +123,9 @@ class ProviderViewModel @Inject constructor(
         val config = config() ?: return
         val typed = state.value.schluessel
         viewModelScope.launch {
-            if (typed.isNotBlank()) withContext(Dispatchers.IO) { providers.saveKey(config.kind, typed) }
-            repository.setProvider(config)
+            val keySaved = typed.isBlank() ||
+                repository.failures.attempt { withContext(Dispatchers.IO) { providers.saveKey(config.kind, typed) } }
+            if (!keySaved || !repository.setProvider(config)) return@launch
             state.update {
                 it.copy(
                     schluessel = "",
@@ -141,8 +142,7 @@ class ProviderViewModel @Inject constructor(
         viewModelScope.launch {
             if (modellLoeschen) gemma.delete()
             withContext(Dispatchers.IO) { providers.forgetAllKeys() }
-            repository.setProvider(null)
-            state.value = ProviderZustand(laedt = false)
+            if (repository.setProvider(null)) state.value = ProviderZustand(laedt = false)
         }
     }
 

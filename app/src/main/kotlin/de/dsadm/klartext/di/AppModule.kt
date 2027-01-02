@@ -12,6 +12,7 @@ import de.dsadm.klartext.data.CrashLog
 import de.dsadm.klartext.data.ErrorRecorder
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.KeptDictations
+import de.dsadm.klartext.data.SaveFailures
 import de.dsadm.klartext.data.SettingsRepository
 import de.dsadm.klartext.stt.RecognizerProvider
 import de.dsadm.klartext.stt.meeting.MeetingStore
@@ -77,7 +78,13 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun settingsRepository(@ApplicationContext context: Context): SettingsRepository = SettingsRepository(context)
+    fun settingsRepository(@ApplicationContext context: Context, failures: SaveFailures): SettingsRepository =
+        SettingsRepository(context, failures)
+
+    /** Settings and Verlauf that could not be saved; MainActivity tells the user. */
+    @Provides
+    @Singleton
+    fun saveFailures(crashLog: CrashLog): SaveFailures = SaveFailures(crashLog::record)
 
     @Provides
     @Singleton
@@ -109,7 +116,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun historyStore(@ApplicationContext context: Context): HistoryStore = HistoryStore(context)
+    fun historyStore(@ApplicationContext context: Context, failures: SaveFailures): HistoryStore = HistoryStore(context, failures)
 
     @Provides
     @Singleton

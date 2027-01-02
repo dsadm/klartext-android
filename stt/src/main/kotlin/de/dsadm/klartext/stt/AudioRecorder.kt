@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
 
 /**
  * Records 16 kHz mono float audio into memory. Nothing is written to disk.
- * Recording stops by itself after [maxSeconds] so a forgotten tap can't fill the memory.
+ * Recording stops by itself after [maxSeconds] so a forgotten tap can't fill the memory, and says so.
  *
  * Opening, starting and stopping the microphone are calls into the audio server that can take
  * hundreds of milliseconds, so they never run on the caller's thread: [start] and [stop] run one
@@ -30,8 +30,7 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
     override fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    /** Starts recording. Returns false when the microphone is not available. */
-    override suspend fun start(): Boolean = withContext(control) { open() }
+    override suspend fun start(onLimit: () -> Unit): Boolean = withContext(control) { open(onLimit) }
 
     /** Stops and returns everything recorded since [start]; empty when nothing was recording. */
     override suspend fun stop(): FloatArray = withContext(control) { finish() }
@@ -48,7 +47,7 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
     }
 
     @SuppressLint("MissingPermission") // checked via hasPermission() right before.
-    private fun open(): Boolean {
+    private fun open(onLimit: () -> Unit): Boolean {
         if (session != null || !hasPermission()) return false
         val rate = SpeechRecognizer.SAMPLE_RATE
         val minBytes = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
@@ -69,7 +68,7 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
             audio.release()
             return false
         }
-        session = Session(audio, rate, limit = rate * maxSeconds)
+        session = Session(audio, rate, limit = rate * maxSeconds, onLimit)
         return true
     }
 
@@ -80,13 +79,14 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
     }
 
     /** One recording. The reading thread owns [audio] and frees it when its loop ends. */
-    private class Session(private val audio: AudioRecord, rate: Int, private val limit: Int) {
+    private class Session(private val audio: AudioRecord, rate: Int, private val limit: Int, onLimit: () -> Unit) {
         @Volatile private var running = true
         private val lock = Any()
         private var buffer = FloatArray(rate * 10)
         private var size = 0
 
         private val reader = thread(name = "klartext-audio") {
+            var full = false
             try {
                 val chunk = FloatArray(rate / 10)
                 while (running) {
@@ -95,6 +95,7 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
                     synchronized(lock) {
                         if (size + read > limit) {
                             running = false
+                            full = true
                             return@synchronized
                         }
                         if (size + read > buffer.size) buffer = buffer.copyOf(maxOf(buffer.size * 2, size + read))
@@ -110,6 +111,7 @@ class AudioRecorder(private val context: Context, private val maxSeconds: Int = 
                 }
                 audio.release()
             }
+            if (full) onLimit()
         }
 
         /**

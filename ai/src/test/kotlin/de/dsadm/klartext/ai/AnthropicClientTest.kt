@@ -47,6 +47,17 @@ class AnthropicClientTest {
     """.trimIndent()
 
     @Test
+    fun `a key that no header can carry is reported, not thrown, for every provider`() = runTest {
+        for (kind in listOf(ProviderKind.ANTHROPIC, ProviderKind.OPENAI, ProviderKind.GEMINI)) {
+            for (key in listOf("sk-abc…xyz", "sk-ä", "sk-a\nb")) {
+                val client = ChatClients.create(ProviderConfig(kind, baseUrl = server.url("/v1").toString()), key, OkHttpClient())
+                assertEquals(ProviderError.InvalidKey, client.connectionTest(), "$kind")
+            }
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
     fun `an answer cut off at the token limit is not usable`() = runTest {
         server.enqueue(MockResponse.Builder().code(200).body(documentedResponse.replace("end_turn", "max_tokens")).build())
         assertEquals(ProviderError.BadResponse, assertThrows<ProviderException> { client().complete("s", "u") }.error)

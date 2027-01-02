@@ -293,6 +293,7 @@ private fun testText(test: TestErgebnis): String = stringResource(
         TestErgebnis.Ok -> R.string.provider_test_ok
         is TestErgebnis.Fehler -> when (test.error) {
             ProviderError.NoKey -> R.string.provider_error_no_key
+            ProviderError.InvalidKey -> R.string.provider_error_invalid_key
             ProviderError.Unauthorized -> R.string.provider_error_unauthorized
             ProviderError.RateLimited -> R.string.provider_error_rate_limited
             ProviderError.Network -> R.string.provider_error_network

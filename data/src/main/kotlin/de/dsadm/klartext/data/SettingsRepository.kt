@@ -2,6 +2,8 @@ package de.dsadm.klartext.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -25,7 +27,10 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore("settings")
+private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(
+    "settings",
+    corruptionHandler = SettingsRepository.corruptionHandler,
+)
 
 /** The user's dictionary: spellings for names and terms, plus fixed replacements. */
 data class Dictionary(
@@ -72,9 +77,12 @@ data class DictationSettings(
     }
 }
 
-/** Single source of truth for settings shared by the app and the keyboard. */
-class SettingsRepository(private val store: DataStore<Preferences>) {
-    constructor(context: Context) : this(context.applicationContext.settingsStore)
+/**
+ * Single source of truth for settings shared by the app and the keyboard. Everything that changes
+ * them returns false instead of throwing when it could not be saved; [failures] tells the user.
+ */
+class SettingsRepository(private val store: DataStore<Preferences>, val failures: SaveFailures = SaveFailures()) {
+    constructor(context: Context, failures: SaveFailures) : this(context.applicationContext.settingsStore, failures)
     private val json = Json { ignoreUnknownKeys = true }
 
     val settings: Flow<DictationSettings> = store.data
@@ -83,76 +91,64 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun current(): DictationSettings = settings.first()
 
-    suspend fun setDictionary(dictionary: Dictionary) {
-        store.edit {
+    private suspend fun save(change: (MutablePreferences) -> Unit): Boolean = failures.attempt { store.edit { change(it) } }
+
+    suspend fun setDictionary(dictionary: Dictionary): Boolean = updateDictionary { dictionary }
+
+    /** Reads and writes in one step, so two quick changes both stay. */
+    suspend fun updateDictionary(change: (Dictionary) -> Dictionary): Boolean = save {
+        val current = read(it).dictionary
+        val dictionary = change(current)
+        if (dictionary != current) {
             it[TERMS] = json.encodeToString(ListSerializer(String.serializer()), dictionary.terms)
             it[REPLACEMENTS] = json.encodeToString(ListSerializer(TermReplacement.serializer()), dictionary.replacements)
         }
     }
 
-    suspend fun setGermanVariant(variant: GermanVariant) {
-        store.edit { it[VARIANT] = variant.rawValue }
-    }
+    suspend fun setGermanVariant(variant: GermanVariant): Boolean = save { it[VARIANT] = variant.rawValue }
 
-    suspend fun setRemoveFillerWords(enabled: Boolean) {
-        store.edit { it[FILLERS] = enabled }
-    }
+    suspend fun setRemoveFillerWords(enabled: Boolean): Boolean = save { it[FILLERS] = enabled }
 
-    suspend fun setDefaultMode(mode: Mode) {
-        store.edit { it[DEFAULT_MODE] = mode.id }
-    }
+    suspend fun setDefaultMode(mode: Mode): Boolean = save { it[DEFAULT_MODE] = mode.id }
 
     /** Adds [mode], or replaces the one with its id in its place. */
-    suspend fun saveCustomMode(mode: Mode.Custom) {
-        store.edit {
-            val modes = customModes(it)
-            val known = modes.any { m -> m.id == mode.id }
-            it[CUSTOM_MODES] = json.encodeToString(customModesSerializer, if (known) modes.map { m -> if (m.id == mode.id) mode else m } else modes + mode)
-        }
+    suspend fun saveCustomMode(mode: Mode.Custom): Boolean = save {
+        val modes = customModes(it)
+        val known = modes.any { m -> m.id == mode.id }
+        it[CUSTOM_MODES] = json.encodeToString(customModesSerializer, if (known) modes.map { m -> if (m.id == mode.id) mode else m } else modes + mode)
     }
 
     /** Apps with this mode go back to the default mode; if it was the default itself, that becomes Wörtlich. */
-    suspend fun deleteCustomMode(id: String) {
-        store.edit {
-            it[CUSTOM_MODES] = json.encodeToString(customModesSerializer, customModes(it).filterNot { m -> m.id == id })
-            if (it[DEFAULT_MODE] == id) it.remove(DEFAULT_MODE)
-            val apps = storedAppModes(it)
-            if (apps != null && id in apps.values) it[APP_MODES] = json.encodeToString(appModesSerializer, apps.filterValues { m -> m != id })
-        }
+    suspend fun deleteCustomMode(id: String): Boolean = save {
+        it[CUSTOM_MODES] = json.encodeToString(customModesSerializer, customModes(it).filterNot { m -> m.id == id })
+        if (it[DEFAULT_MODE] == id) it.remove(DEFAULT_MODE)
+        val apps = storedAppModes(it)
+        if (apps != null && id in apps.values) it[APP_MODES] = json.encodeToString(appModesSerializer, apps.filterValues { m -> m != id })
     }
 
-    suspend fun setAppModes(modes: Map<String, Mode>) {
-        store.edit { it[APP_MODES] = json.encodeToString(appModesSerializer, modes.mapValues { (_, m) -> m.id }) }
+    suspend fun setAppModes(modes: Map<String, Mode>): Boolean = updateAppModes { modes }
+
+    /** Reads and writes in one step, so two quick changes both stay. */
+    suspend fun updateAppModes(change: (Map<String, Mode>) -> Map<String, Mode>): Boolean = save {
+        it[APP_MODES] = json.encodeToString(appModesSerializer, change(read(it).appModes).mapValues { (_, m) -> m.id })
     }
 
     /** Leaving the provider the user agreed to send meetings to ends that consent. */
-    suspend fun setProvider(config: ProviderConfig?) {
-        store.edit {
-            if (it[MEETING_CONSENT] != config?.let(DictationSettings::consentId)) it.remove(MEETING_CONSENT)
-            if (config == null) it.remove(PROVIDER) else it[PROVIDER] = json.encodeToString(ProviderConfig.serializer(), config)
-        }
+    suspend fun setProvider(config: ProviderConfig?): Boolean = save {
+        if (it[MEETING_CONSENT] != config?.let(DictationSettings::consentId)) it.remove(MEETING_CONSENT)
+        if (config == null) it.remove(PROVIDER) else it[PROVIDER] = json.encodeToString(ProviderConfig.serializer(), config)
     }
 
-    suspend fun setLockerEmojis(density: EmojiDensity?) {
-        store.edit { it[LOCKER_EMOJIS] = density?.id ?: EMOJIS_OFF }
-    }
+    suspend fun setLockerEmojis(density: EmojiDensity?): Boolean = save { it[LOCKER_EMOJIS] = density?.id ?: EMOJIS_OFF }
 
-    suspend fun setSauberTone(tone: TextTone) {
-        store.edit { it[SAUBER_TONE] = tone.id }
-    }
+    suspend fun setSauberTone(tone: TextTone): Boolean = save { it[SAUBER_TONE] = tone.id }
 
-    suspend fun setHistoryEnabled(enabled: Boolean) {
-        store.edit { it[HISTORY] = enabled }
-    }
+    suspend fun setHistoryEnabled(enabled: Boolean): Boolean = save { it[HISTORY] = enabled }
 
-    suspend fun setKeepMeetingAudio(keep: Boolean) {
-        store.edit { it[KEEP_MEETING_AUDIO] = keep }
-    }
+    suspend fun setKeepMeetingAudio(keep: Boolean): Boolean = save { it[KEEP_MEETING_AUDIO] = keep }
 
     /** The user agreed that meeting transcripts go to [config]. Replaces a consent for another provider. */
-    suspend fun allowMeetings(config: ProviderConfig) {
-        store.edit { it[MEETING_CONSENT] = DictationSettings.consentId(config) }
-    }
+    suspend fun allowMeetings(config: ProviderConfig): Boolean = save { it[MEETING_CONSENT] = DictationSettings.consentId(config) }
 
     private fun customModes(prefs: Preferences): List<Mode.Custom> =
         prefs[CUSTOM_MODES]?.let { decodeOrNull { json.decodeFromString(customModesSerializer, it) } }.orEmpty()
@@ -196,6 +192,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     companion object {
+        /** An unreadable file can't be rescued; starting over beats settings that can never be saved again. */
+        val corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+
         private val TERMS = stringPreferencesKey("dictionary_terms")
         private val REPLACEMENTS = stringPreferencesKey("dictionary_replacements")
         private val VARIANT = stringPreferencesKey("german_variant")

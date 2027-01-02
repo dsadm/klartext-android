@@ -21,8 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -30,6 +32,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dagger.hilt.android.AndroidEntryPoint
+import de.dsadm.klartext.data.SaveFailures
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.nav.AppModesRoute
@@ -69,6 +72,7 @@ import de.dsadm.klartext.ui.model.ModelScreen
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var setupFacts: SetupFactsReader
+    @Inject lateinit var saveFailures: SaveFailures
 
     /** A page asked for while the app is already open (notification, keyboard hint). */
     private var request by mutableStateOf<NavKey?>(null)
@@ -76,6 +80,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                saveFailures.events.collect { Toast.makeText(this@MainActivity, R.string.save_failed, Toast.LENGTH_LONG).show() }
+            }
+        }
         val fixed: List<NavKey>? = when {
             // After rotation or process death the saved back stack wins; the start list is ignored.
             savedInstanceState != null -> listOf(HomeRoute)

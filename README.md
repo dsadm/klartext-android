@@ -24,7 +24,7 @@ Die Spracherkennung läuft lokal auf deinem Gerät (Parakeet über sherpa-onnx).
 - *Sauber*, *Gelassen*, *Locker* und eigene Modi nutzen deinen eigenen Anbieter: OpenAI, Anthropic, Gemini, Mistral, OpenRouter oder ein OpenAI-kompatibler Server wie Ollama. Dein API-Key liegt verschlüsselt auf dem Gerät (Schlüssel im Android Keystore) und kommt nicht ins Backup. Zum Anbieter geht nur der erkannte Text, nie das Audio und nie der übrige Text im Feld. Klappt der Anbieter nicht, fügt Klartext den wörtlichen Text ein.
 - **Modus pro App**, z. B. WhatsApp → Locker, Gmail → Sauber.
 - **Wörterbuch** für eigene Schreibweisen und feste Ersetzungen, auch über mehrere Zeilen, z. B. eine Signatur.
-- **Nicht erkannte Diktate**: Scheitert die Erkennung mit einem Fehler, bleibt die Aufnahme bis zu 24 Stunden verschlüsselt auf dem Gerät (höchstens fünf). In der App kannst du sie noch einmal abschreiben oder löschen.
+- **Nicht erkannte Diktate**: Scheitert die Erkennung mit einem Fehler oder liefert sie trotz Sprache keinen brauchbaren Text, bleibt die Aufnahme bis zu 24 Stunden verschlüsselt auf dem Gerät (höchstens fünf). In der App kannst du sie noch einmal abschreiben oder löschen.
 - In **Passwortfeldern** wird nie diktiert.
 
 ### Teilen mit Klartext
@@ -53,7 +53,7 @@ Die vollständige Erklärung steht in [docs/datenschutz/index.html](docs/datensc
 - **Zum Anbieter geht nur Text**, und nur mit einem Cloud-Anbieter: in Sauber, Gelassen, Locker und eigenen Modi der erkannte Text mit der Anweisung und deinen Wörterbuch-Begriffen, beim Zusammenfassen die Abschrift mit den Sprechernamen, erst nach Zustimmung. Nie das Audio, nie der übrige Text im Feld. Mit „Auf dem Gerät“ geht gar nichts weg.
 - **API-Keys** liegen verschlüsselt auf dem Gerät (Schlüssel im Android Keystore) und kommen nicht ins Backup.
 - **Verlauf**: standardmäßig aus; eingeschaltet AES-GCM-verschlüsselt mit einem Keystore-Schlüssel, nicht im Backup, nach 7 Tagen gelöscht.
-- **Nicht erkannte Diktate**: nur wenn die Erkennung mit einem Fehler endet, AES-GCM-verschlüsselt mit einem Keystore-Schlüssel, nicht im Backup, nach 24 Stunden gelöscht, sobald Tastatur oder App das nächste Mal geöffnet wird.
+- **Nicht erkannte Diktate**: nur wenn die Erkennung mit einem Fehler oder trotz Sprache ohne brauchbaren Text endet, AES-GCM-verschlüsselt mit einem Keystore-Schlüssel, nicht im Backup, nach 24 Stunden gelöscht, sobald Tastatur oder App das nächste Mal geöffnet wird.
 - **Geteilte Audios** werden nur gelesen, nicht gespeichert.
 - **Zwischenablage**: Nur wenn das Textfeld weg ist, bis der Text fertig ist (z. B. beim langsamen Modell auf dem Gerät), legt Klartext ihn dort ab, als vertraulich markiert, damit er nicht verloren geht.
 - **Meetings**: Die Aufnahme liegt verschlüsselt im privaten Speicher der App und wird nach erfolgreicher Abschrift gelöscht, außer du schaltest „Audio behalten“ ein. Abschrift und Zusammenfassung sind ebenfalls verschlüsselt und werden mit dem Meeting gelöscht.

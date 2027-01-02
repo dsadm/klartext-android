@@ -39,6 +39,7 @@ data class Polished(val text: String, val fallback: Fallback? = null)
  * @param recordError Notes an unexpected error in the Schreibschritt or while loading the word list, e.g. in the CrashLog.
  * @param loadWords Reads the real words the Wörterbuch must not change. Called at most once, on [io].
  * @param io Where [loadWords] runs; tests with virtual time replace it.
+ * @param cpu Where the Nachbearbeitung runs, as callers are on the main thread; tests with virtual time replace it.
  */
 class Klartext(
     private val settings: suspend () -> DictationSettings,
@@ -46,6 +47,7 @@ class Klartext(
     private val recordError: (Throwable) -> Unit,
     private val loadWords: () -> WordList = WordList::bundled,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val cpu: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val wordsMutex = Mutex()
     private var words: WordList? = null
@@ -53,11 +55,16 @@ class Klartext(
     /**
      * Null when nothing is left after the Nachbearbeitung. A Schreibschritt that fails, for
      * whatever reason, never throws: the cleaned text comes back with the reason (Rückfall).
-     * An error in the Nachbearbeitung is a bug and is thrown.
+     * An error in the Nachbearbeitung is a bug and is thrown. With [keepCredits] a text like
+     * "Bitte abonnieren!" stays: the user has confirmed there is something to write.
      */
-    suspend fun of(heard: String, mode: Mode): Polished? {
+    suspend fun of(heard: String, mode: Mode, keepCredits: Boolean = false): Polished? {
         val current = settings()
-        val cleaned = postProcessor(current, realWords(current)).process(HallucinationFilter.removingTrailingCredits(heard)).trim()
+        val words = realWords(current)
+        val cleaned = withContext(cpu) {
+            val spoken = if (keepCredits) heard else HallucinationFilter.removingTrailingCredits(heard)
+            postProcessor(current, words).process(spoken).trim()
+        }
         if (cleaned.isEmpty()) return null
         if (!mode.needsProvider) return Polished(cleaned)
         val config = current.provider ?: return Polished(cleaned, Fallback.NoProvider)

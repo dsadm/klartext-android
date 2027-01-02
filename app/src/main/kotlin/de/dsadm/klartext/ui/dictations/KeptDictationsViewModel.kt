@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.history.HistoryEntry
 import de.dsadm.klartext.core.transcription.HallucinationFilter
+import de.dsadm.klartext.core.transcription.HallucinationFilter.Heard
 import de.dsadm.klartext.data.ErrorRecorder
 import de.dsadm.klartext.data.HistoryStore
 import de.dsadm.klartext.data.KeptDictation
@@ -15,6 +16,7 @@ import de.dsadm.klartext.stt.SpeechRecognizer
 import de.dsadm.klartext.text.Fallback
 import de.dsadm.klartext.text.Klartext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -96,12 +98,17 @@ class KeptDictationsViewModel @Inject constructor(
     private suspend fun transcribe(id: String): Versuch {
         val recording = kept.open(id) ?: return Versuch(misserfolg = Misserfolg.WEG)
         val recognizer = recognizer.get() ?: return Versuch(misserfolg = Misserfolg.MODELL_FEHLT)
-        val heard = HallucinationFilter.heard(recognizer.transcribe(recording.samples), recording.samples)
+        val raw = recognizer.transcribe(recording.samples)
+        val heard = withContext(Dispatchers.Default) { HallucinationFilter.heard(raw, recording.samples) }
         val current = settings.current()
         // The mode may have been deleted since.
         val mode = Mode.find(recording.modeId, current.customModes) ?: current.defaultMode
-        val polished = heard.ifEmpty { null }?.let { klartext.of(it, mode) }
-            ?: return Versuch(misserfolg = Misserfolg.NICHTS_GEHOERT)
+        val polished = when (heard) {
+            is Heard.Text -> klartext.of(heard.text, mode)
+            // The user asks for it a second time, so this is what they said.
+            is Heard.OnlyCredits -> klartext.of(heard.raw, mode, keepCredits = true)
+            Heard.Nothing -> null
+        } ?: return Versuch(misserfolg = Misserfolg.NICHTS_GEHOERT)
         withContext(NonCancellable) {
             polished.fallback?.let { rueckfall -> rueckfaelle.update { it + (id to rueckfall) } }
             kept.replaceByText(id, polished.text)

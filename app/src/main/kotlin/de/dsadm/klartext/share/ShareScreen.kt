@@ -252,6 +252,7 @@ internal fun fallbackText(fallback: Fallback): Int = when (fallback) {
     Fallback.NoProvider -> R.string.share_fallback_no_provider
     is Fallback.Provider -> when (fallback.error) {
         ProviderError.NoKey -> R.string.share_fallback_no_key
+        ProviderError.InvalidKey -> R.string.share_fallback_invalid_key
         ProviderError.Unauthorized -> R.string.share_fallback_unauthorized
         ProviderError.CleartextNotAllowed -> R.string.share_fallback_cleartext
         ProviderError.RateLimited -> R.string.share_fallback_rate_limited
