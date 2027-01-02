@@ -10,6 +10,7 @@ import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.model.ModelFiles
 import de.dsadm.klartext.stt.model.ModelStatus
 import de.dsadm.klartext.text.Klartext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -71,7 +72,7 @@ fun meetings(
 ) = Meetings(
     archive = archive,
     transcribe = transcribe,
-    klartext = Klartext(settings = { settings.settings.first() }, chatClient = { error("Wörtlich never asks the Anbieter") }, recordError = { errors += it }),
+    klartext = Klartext(settings = { settings.settings.first() }, chatClient = { error("Wörtlich never asks the Anbieter") }, recordError = { errors += it }, cpu = Dispatchers.Unconfined),
     keepAudio = { settings.settings.first().keepMeetingAudio },
     recordError = { errors += it },
 )

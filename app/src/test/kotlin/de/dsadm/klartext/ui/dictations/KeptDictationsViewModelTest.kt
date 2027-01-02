@@ -15,6 +15,7 @@ import de.dsadm.klartext.testing.awaitFirst
 import de.dsadm.klartext.testing.testSettings
 import de.dsadm.klartext.text.Fallback
 import de.dsadm.klartext.text.Klartext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -46,7 +47,7 @@ class KeptDictationsViewModelTest {
             KeptDictationsViewModel(
                 kept,
                 { recognizer },
-                Klartext(settings::current, { client }, { errors += it }),
+                Klartext(settings::current, { client }, { errors += it }, cpu = Dispatchers.Unconfined),
                 settings,
                 history,
                 { errors += it },

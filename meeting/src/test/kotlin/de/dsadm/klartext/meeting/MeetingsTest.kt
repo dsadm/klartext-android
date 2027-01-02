@@ -10,6 +10,7 @@ import de.dsadm.klartext.stt.meeting.MeetingTranscription
 import de.dsadm.klartext.stt.meeting.SpeakerTurn
 import de.dsadm.klartext.text.Klartext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -75,7 +76,7 @@ class MeetingsTest {
     ) = Meetings(
         archive = archive,
         transcribe = transcribe,
-        klartext = Klartext(settings = { DictationSettings() }, chatClient = { error("Wörtlich never asks the Anbieter") }, recordError = { errors += it }),
+        klartext = Klartext(settings = { DictationSettings() }, chatClient = { error("Wörtlich never asks the Anbieter") }, recordError = { errors += it }, cpu = Dispatchers.Unconfined),
         keepAudio = { keepAudio },
         recordError = { errors += it },
         now = { 1_000 },
