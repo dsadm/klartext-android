@@ -22,6 +22,7 @@
     <string name="nothing_heard">Ich habe nichts gehört. Halte den Knopf und sprich etwas lauter.</string>
     <string name="recognition_failed">Die Erkennung hat nicht geklappt. Versuch es noch mal.</string>
     <string name="text_on_clipboard">Das Feld war weg, darum liegt dein Text in der Zwischenablage.</string>
+    <string name="time_limit">Nach 5 Minuten endet ein Diktat. Halte den Knopf, um weiterzusprechen.</string>
     <string name="password_field">In Passwortfeldern diktiert Klartext nicht.</string>
 
     <string name="key_abc">ABC</string>
@@ -30,6 +31,7 @@
     <string name="key_delete">Löschen</string>
     <string name="fallback_no_provider">Wörtlich eingefügt, weil noch kein Anbieter eingerichtet ist – tippe hier, um ihn einzurichten.</string>
     <string name="fallback_no_key">Wörtlich eingefügt, weil für deinen Anbieter kein Schlüssel hinterlegt ist.</string>
+    <string name="fallback_invalid_key">Wörtlich eingefügt, weil der Schlüssel für deinen Anbieter ungültige Zeichen enthält.</string>
     <string name="fallback_unauthorized">Wörtlich eingefügt, weil dein Anbieter den Schlüssel abgelehnt hat.</string>
     <string name="fallback_cleartext">Wörtlich eingefügt, weil die Adresse deines Anbieters unverschlüsselt ist.</string>
     <string name="fallback_rate_limited">Wörtlich eingefügt, weil dein Anbieter gerade keine Anfragen mehr annimmt.</string>

@@ -134,6 +134,7 @@
     <string name="provider_test_running">Teste die Verbindung …</string>
     <string name="provider_test_ok">Verbindung klappt.</string>
     <string name="provider_error_no_key">Trag zuerst einen API-Schlüssel ein.</string>
+    <string name="provider_error_invalid_key">Der Schlüssel enthält ungültige Zeichen. Kopiere ihn noch mal vollständig.</string>
     <string name="provider_error_unauthorized">Der Anbieter hat den Schlüssel abgelehnt. Prüfe ihn und versuch es noch mal.</string>
     <string name="provider_error_rate_limited">Zu viele Anfragen oder das Guthaben ist aufgebraucht.</string>
     <string name="provider_error_network">Der Anbieter ist nicht erreichbar. Prüfe Adresse und Verbindung.</string>
@@ -200,6 +201,7 @@
     <string name="share_failed_too_long">Die Aufnahme ist länger als 30 Minuten. Das ist mir zu lang.</string>
     <string name="share_fallback_no_provider">Wörtlich gelassen, weil noch kein Anbieter eingerichtet ist.</string>
     <string name="share_fallback_no_key">Wörtlich gelassen, weil für deinen Anbieter kein Schlüssel hinterlegt ist.</string>
+    <string name="share_fallback_invalid_key">Wörtlich gelassen, weil der Schlüssel für deinen Anbieter ungültige Zeichen enthält.</string>
     <string name="share_fallback_unauthorized">Wörtlich gelassen, weil dein Anbieter den Schlüssel abgelehnt hat.</string>
     <string name="share_fallback_cleartext">Wörtlich gelassen, weil die Adresse deines Anbieters unverschlüsselt ist.</string>
     <string name="share_fallback_rate_limited">Wörtlich gelassen, weil dein Anbieter gerade keine Anfragen mehr annimmt.</string>
@@ -372,6 +374,7 @@
     <string name="summary_leave_text">Der Fortschritt geht verloren. Die Abschrift und eine bisherige Zusammenfassung bleiben.</string>
     <string name="summary_leave_stay">Weiter zusammenfassen</string>
     <!-- Aufbewahrte Diktate -->
+    <string name="save_failed">Das konnte Klartext nicht speichern. Vielleicht ist der Speicher voll.</string>
     <string name="kept_title">Aufbewahrte Diktate</string>
     <plurals name="kept_summary">
         <item quantity="one">%d Diktat, höchstens 24 Stunden lang</item>

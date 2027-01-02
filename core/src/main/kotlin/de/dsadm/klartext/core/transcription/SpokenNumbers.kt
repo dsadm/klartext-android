@@ -408,9 +408,10 @@ object SpokenNumbers {
                 val endsOnMagnitude = current.endsWith("hundert") || current.endsWith("tausend")
                 val startsOnMagnitude = word.startsWith("hundert") || word.startsWith("tausend")
                 // Split at a magnitude only: "drei hundert", "zwölftausend fünfhundert", but
-                // never "fünf zehn" or "zwei drei".
+                // never "fünf zehn" or "zwei drei". A single digit belongs to it only before a
+                // unit: "zweihundert fünf Euro", but not "zwölftausend fünf Leute".
                 val boundary = if (endsOnMagnitude) {
-                    startsOnMagnitude || next.hasMagnitude || next.value >= 10
+                    startsOnMagnitude || next.hasMagnitude || next.value >= 10 || unitWordAfter(last + 1) || symbolFollows(last + 1)
                 } else {
                     startsOnMagnitude
                 }
@@ -434,17 +435,21 @@ object SpokenNumbers {
          * no number of its own follows it ("zwei Euro fünfzig", "ein Meter achtzig").
          */
         private fun unitFollows(k: Int): Boolean {
+            if (!unitWordAfter(k)) return false
             val u = k + 1
-            if (u >= tokens.size || !joined(k) || tokens[u].word !in unitWords) return false
-            val end = tokens[u].end
-            if (end + 1 < text.length && text[end] == '-' && isLetter(text[end + 1])) {
-                return false
-            }
             if (u + 1 < tokens.size && joined(u)) {
                 val next = group(u + 1, maxValue = 999_999)
                 if (next != null && !next.isArticle) return false
             }
             return true
+        }
+
+        /** A unit is the next word after token `k`, not part of a longer compound. */
+        private fun unitWordAfter(k: Int): Boolean {
+            val u = k + 1
+            if (u >= tokens.size || !joined(k) || tokens[u].word !in unitWords) return false
+            val end = tokens[u].end
+            return !(end + 1 < text.length && text[end] == '-' && isLetter(text[end + 1]))
         }
 
         /** "zwanzig %", "dreissig €". */

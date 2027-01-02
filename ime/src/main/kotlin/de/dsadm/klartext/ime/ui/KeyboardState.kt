@@ -18,8 +18,8 @@ data class KeyboardState(
 }
 
 /**
- * A screen timeout closes the keyboard, and a closed keyboard drops the dictation it was recording
- * or writing; so the screen stays on until the text is in.
+ * A screen timeout closes the keyboard, and a closed keyboard drops the dictation it was recording;
+ * one it was writing ends on the clipboard. So the screen stays on until the text is in.
  */
 val KeyboardState.Phase.keepsScreenOn: Boolean get() = this != KeyboardState.Phase.IDLE
 

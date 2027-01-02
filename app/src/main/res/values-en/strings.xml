@@ -125,6 +125,7 @@
     <string name="provider_test_running">Testing the connection …</string>
     <string name="provider_test_ok">Connection works.</string>
     <string name="provider_error_no_key">Enter an API key first.</string>
+    <string name="provider_error_invalid_key">The key contains invalid characters. Copy it again in full.</string>
     <string name="provider_error_unauthorized">The provider rejected the key. Check it and try again.</string>
     <string name="provider_error_rate_limited">Too many requests, or your credit is used up.</string>
     <string name="provider_error_network">The provider can\'t be reached. Check the address and your connection.</string>
@@ -191,6 +192,7 @@
     <string name="share_failed_too_long">The recording is longer than 30 minutes. That is too long for me.</string>
     <string name="share_fallback_no_provider">Kept verbatim because no provider is set up yet.</string>
     <string name="share_fallback_no_key">Kept verbatim because there is no key for your provider.</string>
+    <string name="share_fallback_invalid_key">Kept verbatim because the key for your provider contains invalid characters.</string>
     <string name="share_fallback_unauthorized">Kept verbatim because your provider rejected the key.</string>
     <string name="share_fallback_cleartext">Kept verbatim because your provider\'s address is not encrypted.</string>
     <string name="share_fallback_rate_limited">Kept verbatim because your provider is not taking requests right now.</string>
@@ -363,6 +365,7 @@
     <string name="summary_leave_text">The progress will be lost. The transcript and any earlier summary stay.</string>
     <string name="summary_leave_stay">Keep summarizing</string>
     <!-- Aufbewahrte Diktate -->
+    <string name="save_failed">Klartext couldn\'t save that. The storage may be full.</string>
     <string name="kept_title">Kept dictations</string>
     <plurals name="kept_summary">
         <item quantity="one">%d dictation, for 24 hours at most</item>

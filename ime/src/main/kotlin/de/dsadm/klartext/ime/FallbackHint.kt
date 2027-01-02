@@ -10,6 +10,7 @@ fun Fallback.hint(): Hint = when (this) {
     Fallback.NoProvider -> Hint(R.string.fallback_no_provider, AppTarget.PROVIDER)
     is Fallback.Provider -> when (error) {
         ProviderError.NoKey -> Hint(R.string.fallback_no_key, AppTarget.PROVIDER)
+        ProviderError.InvalidKey -> Hint(R.string.fallback_invalid_key, AppTarget.PROVIDER)
         ProviderError.Unauthorized -> Hint(R.string.fallback_unauthorized, AppTarget.PROVIDER)
         ProviderError.CleartextNotAllowed -> Hint(R.string.fallback_cleartext, AppTarget.PROVIDER)
         ProviderError.RateLimited -> Hint(R.string.fallback_rate_limited)

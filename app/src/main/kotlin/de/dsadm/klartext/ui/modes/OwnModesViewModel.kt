@@ -48,8 +48,7 @@ class OwnModesViewModel @Inject constructor(private val settings: SettingsReposi
     /** Runs to the end even though the editor closes right away. */
     private fun save(mode: Mode.Custom, then: () -> Unit = {}) {
         viewModelScope.launch {
-            withContext(NonCancellable) { settings.saveCustomMode(mode) }
-            then()
+            if (withContext(NonCancellable) { settings.saveCustomMode(mode) }) then()
         }
     }
 }

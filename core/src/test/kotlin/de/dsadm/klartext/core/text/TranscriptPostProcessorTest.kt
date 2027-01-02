@@ -355,6 +355,14 @@ class TranscriptPostProcessorTest {
     }
 
     @Test
+    fun `lists that differ only in their digits are no stutter`() {
+        for (text in listOf("Die Zahlen für Q1, Q2, Q3 und Q4 fehlen noch.", "Wir laufen 5km, 10km, 20km.", "A1, A2, A3", "3 3 3")) {
+            assertEquals(text, TranscriptPostProcessor.collapseStutters(text))
+        }
+        assertEquals("Q1 fehlt", TranscriptPostProcessor.collapseStutters("Q1 Q1 Q1 fehlt"))
+    }
+
+    @Test
     fun `stutters keep deliberate repetition`() {
         assertEquals("Nein. Nein. Nein.", processor().process("Nein. Nein. Nein."))
         assertEquals("Es kostet 10 10 10 Euro.", processor().process("Es kostet 10 10 10 Euro."))

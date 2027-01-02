@@ -57,10 +57,16 @@ object HallucinationFilter {
         "vielen dank", "danke", "danke schön", "dankeschön", "tschüss", "tschüs",
         "bis zum nächsten mal", "bis bald", "bis dann", "das war s", "ende",
         "thank you", "thanks", "thank you very much", "you", "bye", "bye bye",
-        "okay", "ok", "ja", "hmm", "hm", "mhm",
+        "hmm", "hm", "mhm",
         "musik", "music", "applaus", "applause", "lachen",
         "swr", "wdr", "zdf", "ard",
     )
+
+    /**
+     * Answers people give quickly: a spoken "Ja." is one run of about 0.2 s, so only a recording
+     * without a word-long run ([MINIMUM_VOICED_SECONDS]) makes them invented.
+     */
+    val quickAnswers: Set<String> = setOf("okay", "ok", "ja")
 
     /**
      * Shorter than this, the longest run of speech is no word: a quick "Ja." is one run of
@@ -92,6 +98,7 @@ object HallucinationFilter {
         val key = phraseKey(text)
         if (key.isEmpty()) return false
         if (key in credits) return true
+        if (key in quickAnswers) return hasNoSpeech(longestVoicedRun)
         return longestVoicedRun < DOUBTFUL_BELOW_SECONDS && key in doubtfulPhrases
     }
 
@@ -113,9 +120,28 @@ object HallucinationFilter {
         return meter.longestRun
     }
 
-    /** What the recognizer's [raw] text for [samples] is worth: trimmed, and empty when it was invented. */
-    fun heard(raw: String, samples: FloatArray, sampleRate: Int = 16_000): String =
-        whisperText(raw, longestVoicedRun(samples, sampleRate))?.trim().orEmpty()
+    /** What the recognizer's text for a recording is worth, see [heard]. */
+    sealed interface Heard {
+        /** Trimmed, never empty. */
+        data class Text(val text: String) : Heard
+
+        /** Nobody said anything. */
+        data object Nothing : Heard
+
+        /** Someone spoke, but the text is only credits. [raw] in case they really said that. */
+        data class OnlyCredits(val raw: String) : Heard
+    }
+
+    /** What the recognizer's [raw] text for [samples] is worth. */
+    fun heard(raw: String, samples: FloatArray, sampleRate: Int = 16_000): Heard {
+        val run = longestVoicedRun(samples, sampleRate)
+        val text = whisperText(raw, run)?.trim() ?: return Heard.Nothing
+        return when {
+            text.isNotEmpty() -> Heard.Text(text)
+            raw.isBlank() || run < DOUBTFUL_BELOW_SECONDS -> Heard.Nothing
+            else -> Heard.OnlyCredits(raw.trim())
+        }
+    }
 
     /**
      * True for a live dictation that was an accidental shortcut: shorter than

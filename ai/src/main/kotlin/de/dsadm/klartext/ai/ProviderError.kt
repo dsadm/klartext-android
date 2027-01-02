@@ -4,6 +4,8 @@ package de.dsadm.klartext.ai
 sealed interface ProviderError {
     /** The provider needs a key and none is stored. */
     data object NoKey : ProviderError
+    /** The key holds characters no key has, e.g. "…" from a shortened display or a line break; it can't even be sent. */
+    data object InvalidKey : ProviderError
     /** 401/403: the key was rejected. */
     data object Unauthorized : ProviderError
     /** 429: too many requests or the credit is used up. */

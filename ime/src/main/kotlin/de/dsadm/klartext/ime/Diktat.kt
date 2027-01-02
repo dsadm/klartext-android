@@ -4,6 +4,7 @@ import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.core.ModeSelection
 import de.dsadm.klartext.core.text.InsertionFitter
 import de.dsadm.klartext.core.transcription.HallucinationFilter
+import de.dsadm.klartext.core.transcription.HallucinationFilter.Heard
 import de.dsadm.klartext.data.DictationSettings
 import de.dsadm.klartext.ime.MicGesture.Action
 import de.dsadm.klartext.ime.ui.AppTarget
@@ -16,8 +17,10 @@ import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.text.Polished
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -27,16 +30,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
 
 /**
  * One Diktat after another in the keyboard: press the mic, speak, and the Klartext lands at the
  * cursor of the field it was dictated in.
  *
- * Switches threads nowhere itself: the slow dependencies ([modelReady], [recognizer], the
- * recognizer's work, the on-device model) move off the caller's thread on their own.
+ * The slow dependencies ([modelReady], [recognizer], the recognizer's work, [klartext]) move off
+ * the caller's thread on their own; only judging the recording itself is moved to [cpu] here.
  */
 class Diktat(
+    /** Ends with the keyboard: recording, warming up. */
     private val scope: CoroutineScope,
+    /**
+     * Outlives the keyboard, on the same thread as [scope]: what was spoken is written to the end even
+     * if the user switches to another keyboard meanwhile, which destroys this one.
+     */
+    private val writing: CoroutineScope,
     private val microphone: Microphone,
     private val modelReady: suspend () -> Boolean,
     private val recognizer: suspend () -> SpeechRecognizer?,
@@ -49,7 +59,15 @@ class Diktat(
     private val recordError: (Throwable) -> Unit,
     /** Keeps a finished text the field can no longer take, e.g. on the clipboard. */
     private val keep: (String) -> Unit,
+    /** Shared by all keyboards of the process, so the next one can say what the last one kept. */
+    private val pending: PendingHint = PendingHint(),
+    private val cpu: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    /** A hint about a text or a recording kept while no field was open; shown in the next field. */
+    class PendingHint {
+        var hint: Hint? = null
+    }
+
     private val _state = MutableStateFlow(KeyboardState())
     val state: StateFlow<KeyboardState> = _state.asStateFlow()
 
@@ -62,9 +80,6 @@ class Diktat(
     /** Changes whenever the keyboard moves to another field; a restart of the same field keeps it. */
     private var fieldToken = Any()
 
-    /** A hint about a text or a recording kept while no field was open; shown in the next field. */
-    private var pendingHint: Hint? = null
-
     /** The microphone being opened for the current press; its result is the hint when that failed. */
     private var opening: Deferred<Hint?>? = null
 
@@ -74,9 +89,16 @@ class Diktat(
     /** Completed by a tap on the mic while the Schreibschritt runs. */
     private var skip: CompletableDeferred<Unit>? = null
 
-    /** The keyboard opened in [field]. On a [restarting] field a tapped Modus stays. */
+    /** Changes with every recording, so one that is over can't end the next. */
+    private var recording = Any()
+
+    /**
+     * The keyboard opened in [field]. On a [restarting] field a tapped Modus stays and a recording
+     * goes on, unless it has become a field that takes no dictation.
+     */
     fun enter(field: Field, restarting: Boolean) {
-        stopListening()
+        val goesOn = restarting && this.field?.app == field.app && FieldPolicy.allowsDictation(field.inputType)
+        if (!goesOn) stopListening()
         if (!restarting) {
             fieldToken = Any()
             modeTapped = false
@@ -87,13 +109,13 @@ class Diktat(
         _state.update {
             it.copy(
                 dictationAllowed = allowed,
-                hint = pendingHint,
+                hint = pending.hint,
                 modes = current.modes,
                 mode = (if (restarting) Mode.find(it.mode.id, current.customModes) else null)
                     ?: ModeSelection.forApp(field.app, current.appModes, current.defaultMode),
             )
         }
-        pendingHint = null
+        pending.hint = null
         if (allowed) warmUp()
     }
 
@@ -164,10 +186,11 @@ class Diktat(
         // Show "listening" at once. The model check reads the disk and opening the microphone talks
         // to the audio server; both can take a moment and must not freeze the keyboard.
         _state.update { it.copy(phase = Phase.LISTENING, hint = null) }
+        val current = Any().also { recording = it }
         opening = scope.async {
             val failure = when {
                 !modelReady() -> Hint(R.string.need_model, AppTarget.SETUP)
-                !microphone.start() -> Hint(R.string.mic_unavailable)
+                !microphone.start(onLimit = { scope.launch { limitReached(current) } }) -> Hint(R.string.mic_unavailable)
                 else -> null
             }
             if (failure != null) {
@@ -191,20 +214,28 @@ class Diktat(
         preparing = scope.launch { klartext.prepare(mode) }
     }
 
-    private fun finishListening() {
+    /** The recording is as long as it may be: write what there is instead of listening in vain. */
+    private fun limitReached(ended: Any) {
+        if (ended !== recording || _state.value.phase != Phase.LISTENING) return
+        gesture.cancel()
+        finishListening(Hint(R.string.time_limit))
+    }
+
+    /** [done] is shown when everything went well. */
+    private fun finishListening(done: Hint? = null) {
         if (_state.value.phase != Phase.LISTENING) return
         val opened = opening ?: return
         opening = null
         val token = fieldToken
         val mode = _state.value.mode
         _state.update { it.copy(phase = Phase.WORKING) }
-        scope.launch {
+        writing.launch {
             val hint = try {
-                opened.await() ?: transcribeAndInsert(token, mode)
+                opened.await() ?: transcribeAndInsert(token, mode) ?: done
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // A bug in the Nachbearbeitung, the Verlauf or our own code must not take the keyboard down.
+                // A bug in the Nachbearbeitung or our own code must not take the keyboard down.
                 recordError(e)
                 Hint(R.string.recognition_failed)
             }
@@ -212,7 +243,7 @@ class Diktat(
                 hint == null -> _state.update { it.copy(phase = Phase.IDLE) }
                 // What was kept concerns the user wherever they are now; with no field open, the next one says it.
                 hint.text == R.string.text_on_clipboard || hint.target == AppTarget.DICTATIONS -> if (field != null) show(hint) else {
-                    pendingHint = hint
+                    pending.hint = hint
                     _state.update { it.copy(phase = Phase.IDLE) }
                 }
                 // In another field by now: any other hint there would be about something else.
@@ -225,7 +256,7 @@ class Diktat(
     /** Recognises the recording and inserts its Klartext. Returns the hint to show, if any. */
     private suspend fun transcribeAndInsert(token: Any, mode: Mode): Hint? {
         val samples = microphone.stop()
-        val accidental = HallucinationFilter.isAccidentalRecording(samples, SpeechRecognizer.SAMPLE_RATE)
+        val accidental = withContext(cpu) { HallucinationFilter.isAccidentalRecording(samples, SpeechRecognizer.SAMPLE_RATE) }
         val raw = try {
             val recognizer = recognizer() ?: return when {
                 !accidental && kept(samples, mode) -> Hint(R.string.need_model_kept, AppTarget.DICTATIONS)
@@ -242,8 +273,15 @@ class Diktat(
                 else -> Hint(R.string.recognition_failed)
             }
         }
-        val heard = HallucinationFilter.heard(raw, samples, SpeechRecognizer.SAMPLE_RATE)
-        if (heard.isEmpty()) return Hint(R.string.nothing_heard)
+        val heard = when (val heard = withContext(cpu) { HallucinationFilter.heard(raw, samples, SpeechRecognizer.SAMPLE_RATE) }) {
+            is Heard.Text -> heard.text
+            Heard.Nothing -> return Hint(R.string.nothing_heard)
+            // Someone spoke, so what they said isn't thrown away for looking invented.
+            is Heard.OnlyCredits -> return when {
+                kept(samples, mode) -> Hint(R.string.recognition_failed_kept, AppTarget.DICTATIONS)
+                else -> Hint(R.string.recognition_failed)
+            }
+        }
         val (polished, verbatim) = write(heard, mode) ?: return Hint(R.string.nothing_heard)
         // Only into the field it was dictated in (also after that field restarted): never into another
         // chat the user has moved on to. There it is kept instead, so a slow Schreibschritt loses nothing.
@@ -265,7 +303,16 @@ class Diktat(
             }
         }
         // A Rückfall inserted the verbatim text, so that is what the Verlauf keeps.
-        if (settings().historyEnabled) remember(text, if (verbatim || polished.fallback != null) Mode.WOERTLICH else mode)
+        if (settings().historyEnabled) {
+            try {
+                remember(text, if (verbatim || polished.fallback != null) Mode.WOERTLICH else mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The text is in the field. Saying it failed would only make the user dictate it again.
+                recordError(e)
+            }
+        }
         if (stillThere == null) return Hint(R.string.text_on_clipboard)
         return polished.fallback?.hint()
     }

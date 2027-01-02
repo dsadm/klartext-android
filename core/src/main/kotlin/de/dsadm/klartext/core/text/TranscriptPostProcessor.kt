@@ -733,12 +733,14 @@ data class TranscriptPostProcessor(
          * "ich ich ich ich glaube" -> "ich glaube": three or more equal words in a row (case and
          * punctuation ignored) are a stutter. The first one stays with its case, the last one
          * hands over its punctuation. Two in a row are valid German ("das das"), and a sentence
-         * end in between means deliberate repetition ("Nein. Nein. Nein.").
+         * end in between means deliberate repetition ("Nein. Nein. Nein."). Digits count, so
+         * "Q1, Q2, Q3" is a list; a bare number is never a stutter.
          */
         fun collapseStutters(text: String): String {
             val tokens = tokenize(text)
             val words = tokens.map { token ->
-                graphemes(text.substring(token.coreStart, token.coreEnd)).filter(::isLetter).joinToString("").lowercase()
+                val characters = graphemes(text.substring(token.coreStart, token.coreEnd))
+                if (characters.none(::isLetter)) "" else characters.filter { isLetter(it) || isNumber(it) }.joinToString("").lowercase()
             }
 
             val result = StringBuilder()

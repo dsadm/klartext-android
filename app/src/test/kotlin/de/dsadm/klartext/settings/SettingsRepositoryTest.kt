@@ -6,10 +6,19 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import de.dsadm.klartext.ai.ProviderConfig
 import de.dsadm.klartext.ai.ProviderKind
 import de.dsadm.klartext.core.Mode
+import de.dsadm.klartext.data.SaveFailures
 import de.dsadm.klartext.data.SettingsRepository
+import de.dsadm.klartext.testing.fullDisk
 import de.dsadm.klartext.testing.testPreferences
 import de.dsadm.klartext.testing.testSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,6 +27,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /** What the settings read back; lives here because the real DataStore is set up in this module. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsRepositoryTest {
     @TempDir
     lateinit var dir: File
@@ -106,6 +116,37 @@ class SettingsRepositoryTest {
         settings.saveCustomMode(email)
         settings.deleteCustomMode(email.id)
         assertEquals(SettingsRepository.DEFAULT_APP_MODES, settings.current().appModes)
+    }
+
+    @Test
+    fun `quick changes don't overwrite each other`() = runTest {
+        withContext(Dispatchers.Default) {
+            repeat(20) { i ->
+                launch { settings.updateDictionary { it.copy(terms = it.terms + "Begriff $i") } }
+                launch { settings.updateAppModes { it + ("app.$i" to Mode.SAUBER) } }
+            }
+        }
+        assertEquals(20, settings.current().dictionary.terms.size)
+        assertEquals(20, settings.current().appModes.keys.count { it.startsWith("app.") })
+    }
+
+    @Test
+    fun `a change that can't be saved is reported, not thrown`() = runTest {
+        val errors = mutableListOf<Throwable>()
+        val full = SettingsRepository(fullDisk(testPreferences(dir)), SaveFailures { errors += it })
+        val told = async(UnconfinedTestDispatcher(testScheduler)) { full.failures.events.first() }
+        assertFalse(full.setDefaultMode(Mode.SAUBER))
+        told.await()
+        assertEquals(listOf("No space left on device"), errors.map { it.message })
+        assertEquals(Mode.WOERTLICH, full.current().defaultMode)
+    }
+
+    @Test
+    fun `a damaged file starts over and can be saved again`() = runTest {
+        File(dir, "settings.preferences_pb").writeBytes(ByteArray(40) { -1 })
+        assertEquals(Mode.WOERTLICH, settings.current().defaultMode)
+        assertTrue(settings.setDefaultMode(Mode.SAUBER))
+        assertEquals(Mode.SAUBER, settings.current().defaultMode)
     }
 
     @Test

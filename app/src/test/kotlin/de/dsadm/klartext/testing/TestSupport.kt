@@ -1,6 +1,8 @@
 package de.dsadm.klartext.testing
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import de.dsadm.klartext.data.Sealer
 import de.dsadm.klartext.data.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +24,7 @@ import androidx.datastore.preferences.core.PreferencesSerializer
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
+import java.io.IOException
 
 /**
  * viewModelScope runs on Dispatchers.Main; on the JVM that is a test dispatcher. ViewModels made
@@ -57,8 +60,18 @@ fun testSettings(dir: File) = SettingsRepository(testPreferences(dir))
 
 /** The DataStore under [testSettings], for putting in what an older version stored. */
 fun testPreferences(dir: File) = PreferenceDataStoreFactory.create(
+    corruptionHandler = SettingsRepository.corruptionHandler,
     storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { File(dir, "settings.preferences_pb").toOkioPath() },
 )
+
+/** Settings on a full disk: reading works, every change fails. */
+fun fullDisk(stored: DataStore<Preferences>) = object : DataStore<Preferences> {
+    override val data = stored.data
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        transform(stored.data.first())
+        throw IOException("No space left on device")
+    }
+}
 
 /** Stands in for the Android Keystore: reversible, and the bytes on disk are not the plain text. */
 object ReversingSealer : Sealer {

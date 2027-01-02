@@ -26,9 +26,10 @@ import java.util.UUID
 class HistoryStore(
     directory: File,
     private val sealer: Sealer = KeystoreSealer(KEY_ALIAS),
+    private val failures: SaveFailures = SaveFailures(),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    constructor(context: Context) : this(context.applicationContext.filesDir)
+    constructor(context: Context, failures: SaveFailures) : this(context.applicationContext.filesDir, failures = failures)
 
     private val file = File(directory, FILE_NAME)
     private val mutex = Mutex()
@@ -39,17 +40,23 @@ class HistoryStore(
     /** Current entries, newest first; null until [refresh] ran once. */
     val entries: StateFlow<List<HistoryEntry>?> = state.asStateFlow()
 
-    suspend fun refresh() = update { it }
+    /** Reads the entries and drops the old ones. Never throws: the keyboard does this whenever it starts. */
+    suspend fun refresh() {
+        // After a failure the screen must not wait for entries forever.
+        if (!failures.attemptQuietly { update { it } }) state.compareAndSet(null, emptyList())
+    }
 
+    /** Throws when the entry can't be stored. */
     suspend fun add(text: String, source: HistoryEntry.Source, mode: Mode) {
         val entry = HistoryEntry(UUID.randomUUID().toString(), text.trim(), clock(), source, mode.id, (mode as? Mode.Custom)?.name)
         update { History.adding(entry, it, clock()) }
     }
 
-    suspend fun delete(id: String) = update { list -> list.filterNot { it.id == id } }
+    /** When it can't be stored, the entry stays and the user hears about it ([SaveFailures]); so does [restore]. */
+    suspend fun delete(id: String) = failures.attempt { update { list -> list.filterNot { it.id == id } } }
 
     /** Puts a just deleted [entry] back (undo); the retention rules still apply. */
-    suspend fun restore(entry: HistoryEntry) = update { list -> list.filterNot { it.id == entry.id } + entry }
+    suspend fun restore(entry: HistoryEntry) = failures.attempt { update { list -> list.filterNot { it.id == entry.id } + entry } }
 
     /** Deletes every entry and the file itself, e.g. when the history is switched off. */
     suspend fun clear() = withContext(Dispatchers.IO) {
@@ -61,8 +68,10 @@ class HistoryStore(
 
     private suspend fun update(change: (List<HistoryEntry>) -> List<HistoryEntry>) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            val next = History.kept(change(read()), clock())
-            write(next)
+            val stored = read()
+            val next = History.kept(change(stored), clock())
+            // Mostly nothing changed, and then nothing has to be written that could fail.
+            if (next != stored) write(next)
             state.value = next
         }
     }

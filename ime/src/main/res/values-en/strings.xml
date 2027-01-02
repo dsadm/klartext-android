@@ -21,6 +21,7 @@
     <string name="nothing_heard">I didn’t hear anything. Hold the button and speak a bit louder.</string>
     <string name="recognition_failed">Recognition didn’t work. Please try again.</string>
     <string name="text_on_clipboard">The field was gone, so your text is on the clipboard.</string>
+    <string name="time_limit">A dictation ends after 5 minutes. Hold the button to go on.</string>
     <string name="password_field">Klartext doesn’t dictate into password fields.</string>
 
     <string name="key_abc_description">Back to previous keyboard</string>
@@ -28,6 +29,7 @@
     <string name="key_delete">Delete</string>
     <string name="fallback_no_provider">Inserted word for word because no provider is set up yet; tap here to set one up.</string>
     <string name="fallback_no_key">Inserted word for word because no key is stored for your provider.</string>
+    <string name="fallback_invalid_key">Inserted word for word because the key for your provider contains invalid characters.</string>
     <string name="fallback_unauthorized">Inserted word for word because your provider rejected the key.</string>
     <string name="fallback_cleartext">Inserted word for word because your provider\'s address is not encrypted.</string>
     <string name="fallback_rate_limited">Inserted word for word because your provider is not taking requests right now.</string>

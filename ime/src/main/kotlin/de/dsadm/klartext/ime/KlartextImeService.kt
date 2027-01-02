@@ -48,12 +48,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import android.content.Intent
+import android.widget.Toast
+import android.content.res.Configuration
 import de.dsadm.klartext.core.Mode
 import de.dsadm.klartext.designsystem.KlartextTheme
 import de.dsadm.klartext.ime.ui.KeyboardActions
 import de.dsadm.klartext.ime.ui.KeyboardContent
 import de.dsadm.klartext.ime.ui.AppTarget
 import de.dsadm.klartext.ime.ui.keepsScreenOn
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * The dictation keyboard. Hosts Compose, so it provides the lifecycle, saved-state and
@@ -87,11 +91,14 @@ class KlartextImeService :
         settingsRepository.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, DictationSettings())
     }
 
+    private var configurationChanging = false
+
     private val recorder by lazy { AudioRecorder(this) }
 
     private val diktat by lazy {
         Diktat(
             scope = lifecycleScope,
+            writing = writing,
             microphone = recorder,
             modelReady = { withContext(Dispatchers.IO) { modelStore.isReady } },
             recognizer = { withContext(Dispatchers.IO) { recognizers.get() } },
@@ -102,6 +109,7 @@ class KlartextImeService :
             keepRecording = { samples, mode -> keptDictations.keep(samples, mode.id) },
             recordError = crashLog::record,
             keep = ::keepOnClipboard,
+            pending = pendingHint,
         )
     }
 
@@ -112,7 +120,11 @@ class KlartextImeService :
                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
             }
         }
-        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+        applicationContext.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+        // The user has moved on to another keyboard, which can't show our hint.
+        if (lifecycleRegistry.currentState == Lifecycle.State.DESTROYED) {
+            Toast.makeText(applicationContext, R.string.text_on_clipboard, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onCreate() {
@@ -153,9 +165,19 @@ class KlartextImeService :
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         moveLifecycle(Lifecycle.Event.ON_RESUME)
-        diktat.enter(EditorField(info, currentInputConnection), restarting)
+        diktat.enter(EditorField(info, currentInputConnection), restarting || configurationChanging)
         // Kept recordings go after a day even if the app is never opened and this service lives on.
         lifecycleScope.launch { keptDictations.refresh() }
+    }
+
+    /** Rotating rebuilds the keyboard in here and opens it as if in a new field, though it is the same one. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        configurationChanging = true
+        try {
+            super.onConfigurationChanged(newConfig)
+        } finally {
+            configurationChanging = false
+        }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -228,6 +250,12 @@ class KlartextImeService :
 
     private val inputMethodManager: InputMethodManager
         get() = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+
+    private companion object {
+        /** Not [lifecycleScope]: Android destroys this service as soon as the user switches keyboards. */
+        val writing = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val pendingHint = Diktat.PendingHint()
+    }
 
     /** The field the keyboard opened in, around the connection valid for it. */
     private class EditorField(info: EditorInfo, private val connection: InputConnection?) : Field {

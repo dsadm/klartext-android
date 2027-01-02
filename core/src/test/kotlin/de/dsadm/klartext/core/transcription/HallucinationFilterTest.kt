@@ -210,6 +210,26 @@ class HallucinationFilterTest {
     }
 
     @Test
+    fun `a quick answer counts, on a click it is invented`() {
+        val quick = tone(seconds = 0.2, total = 1.0)
+        for (answer in listOf("Ja.", "Okay.", "OK")) {
+            assertEquals(HallucinationFilter.Heard.Text(answer), HallucinationFilter.heard(answer, quick))
+            assertEquals(HallucinationFilter.Heard.Nothing, HallucinationFilter.heard(answer, FloatArray(64_000)))
+        }
+        assertEquals(HallucinationFilter.Heard.Nothing, HallucinationFilter.heard("Thank you.", quick))
+    }
+
+    @Test
+    fun `only credits over real speech are told apart from silence`() {
+        val speech = tone(seconds = 2.0, total = 2.0)
+        for (credit in listOf("Bitte abonnieren!", "Thanks for watching! Please subscribe.")) {
+            assertEquals(HallucinationFilter.Heard.OnlyCredits(credit), HallucinationFilter.heard(credit, speech))
+            assertEquals(HallucinationFilter.Heard.Nothing, HallucinationFilter.heard(credit, FloatArray(64_000)))
+        }
+        assertEquals(HallucinationFilter.Heard.Nothing, HallucinationFilter.heard(" ", speech))
+    }
+
+    @Test
     fun `thresholds are kept verbatim`() {
         assertEquals(0.15, HallucinationFilter.MINIMUM_VOICED_SECONDS)
         assertEquals(0.3, HallucinationFilter.DOUBTFUL_BELOW_SECONDS)
