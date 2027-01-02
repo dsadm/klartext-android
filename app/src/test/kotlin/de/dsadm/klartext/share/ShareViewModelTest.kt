@@ -16,6 +16,7 @@ import de.dsadm.klartext.testing.awaitFirst
 import de.dsadm.klartext.testing.testSettings
 import de.dsadm.klartext.text.Klartext
 import de.dsadm.klartext.ui.meetings.FakeModelFiles
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -72,7 +73,7 @@ class ShareViewModelTest {
         audio = audio,
         speechModel = speech,
         settings = settings,
-        klartext = Klartext(settings = { settings.settings.first() }, chatClient = { client }, recordError = { errors += it }),
+        klartext = Klartext(settings = { settings.settings.first() }, chatClient = { client }, recordError = { errors += it }, cpu = Dispatchers.Unconfined),
         history = history,
         crashLog = { errors += it },
     ))
